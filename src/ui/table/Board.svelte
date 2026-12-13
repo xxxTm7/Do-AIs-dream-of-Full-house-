@@ -1,6 +1,8 @@
 <script lang="ts">
   import type { Seat } from '../../engine/state';
   import type { PlayerView } from '../../engine/view';
+  import type { Callout } from '../game/controller.svelte';
+  import Callouts from './Callouts.svelte';
   import CenterInfo from './CenterInfo.svelte';
   import MeldRow from './MeldRow.svelte';
   import River from './River.svelte';
@@ -12,8 +14,9 @@
     view: PlayerView;
     /** 表示する一辺の大きさ（px） */
     size: number;
+    callouts?: Callout[];
   }
-  let { view, size }: Props = $props();
+  let { view, size, callouts = [] }: Props = $props();
 
   const LOGICAL = 720;
   const n = $derived(view.rules.players);
@@ -62,6 +65,7 @@
       </div>
     {/each}
     <CenterInfo {view} {posOf} {turnSeat} />
+    <Callouts {callouts} {posOf} />
   </div>
 </div>
 

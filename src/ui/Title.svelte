@@ -4,6 +4,17 @@
   import type { Seat } from '../engine/state';
   import type { RuleConfig } from '../rules/types';
   import type { GameSetup } from './game/controller.svelte';
+  import { tileId, type TileKind } from '../engine/tile';
+  import Tile from './table/Tile.svelte';
+
+  // フルハウス（同じ牌3枚と2枚）。七筒の刻子と中の対子
+  const HERO = [
+    tileId(15 as TileKind, 1),
+    tileId(15 as TileKind, 2),
+    tileId(15 as TileKind, 3),
+    tileId(33 as TileKind, 1),
+    tileId(33 as TileKind, 2),
+  ];
 
   interface Props {
     canResume: boolean;
@@ -13,11 +24,22 @@
     onRules: (rules: RuleConfig) => void;
     onLevels: (levels: AiLevel[]) => void;
     onEditRules: () => void;
+    onOpen: (screen: 'settings' | 'stats' | 'help') => void;
     onStart: (setup: GameSetup) => void;
     onResume: () => void;
   }
-  let { canResume, rules, levels, onPlayers, onRules, onLevels, onEditRules, onStart, onResume }: Props =
-    $props();
+  let {
+    canResume,
+    rules,
+    levels,
+    onPlayers,
+    onRules,
+    onLevels,
+    onEditRules,
+    onOpen,
+    onStart,
+    onResume,
+  }: Props = $props();
 
   const players = $derived(rules.players);
   /** 自分から見た下家・対面・上家（三麻は対面なし） */
@@ -54,6 +76,9 @@
 </script>
 
 <main class="title">
+  <div class="hero" aria-hidden="true">
+    {#each HERO as t, i (t)}<span class="h{i}"><Tile tile={t} /></span>{/each}
+  </div>
   <h1>Do AIs dream of<br />Full house?</h1>
   <p class="lead">AI と打つ麻雀。ブラウザの中だけで動きます。</p>
 
@@ -121,6 +146,12 @@
       {canResume ? '新しく始める（途中の対局は消えます）' : '対局を始める'}
     </button>
   </form>
+
+  <nav class="more" aria-label="その他">
+    <button onclick={() => onOpen('help')}>役と遊び方</button>
+    <button onclick={() => onOpen('stats')}>戦績</button>
+    <button onclick={() => onOpen('settings')}>設定</button>
+  </nav>
 </main>
 
 <style>
@@ -128,6 +159,20 @@
     max-width: 520px;
     margin: 0 auto;
     padding: max(32px, env(safe-area-inset-top)) 20px 40px;
+  }
+  .hero {
+    --tile-w: clamp(40px, 11vw, 54px);
+    display: flex;
+    align-items: flex-end;
+    gap: 2px;
+    margin-bottom: 22px;
+  }
+  .hero .h3 {
+    margin-left: calc(var(--tile-w) * 0.28);
+  }
+  .hero .h3,
+  .hero .h4 {
+    transform: translateY(-6px);
   }
   h1 {
     margin: 0 0 8px;
@@ -208,6 +253,21 @@
     background: none;
     font-weight: 400;
     font-size: 15px;
+  }
+  .more {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-top: 20px;
+  }
+  .more button {
+    min-height: 44px;
+    border-radius: 10px;
+    border: 1px solid var(--table-line);
+    background: none;
+    color: var(--text-dim);
+    font-size: 14px;
+    cursor: pointer;
   }
   .secondary small {
     color: var(--text-dim);

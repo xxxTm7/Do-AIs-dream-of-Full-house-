@@ -9,8 +9,11 @@ import { defaultAction, type Decision, type DecisionRequest, type Player } from 
 import { GameRunner, type RunnerNote } from '../../runner/runner';
 import { aiSeatSeed } from '../../runner/seed';
 import { WorkerAiPlayer } from '../../runner/worker-ai';
-import type { Action } from '../../engine/actions';
+import type { Action, GameEvent } from '../../engine/actions';
+import { aiPaceFactor } from '../display.svelte';
+import { playCall, playRiichi, playTile, playWin } from '../sound';
 import { clearSave, saveGame } from '../../storage/save';
+import { recordGame } from '../../storage/stats';
 
 export interface GameSetup {
   rules: RuleConfig;
@@ -24,6 +27,22 @@ export interface ResumeData {
   actions: Action[];
   notes: RunnerNote[];
 }
+
+export type CalloutKind = 'call' | 'riichi' | 'win' | 'yakuman';
+export interface Callout {
+  id: number;
+  seat: Seat;
+  text: string;
+  kind: CalloutKind;
+}
+
+const CALL_NAMES: Record<string, string> = {
+  chi: 'チー',
+  pon: 'ポン',
+  minkan: 'カン',
+  kakan: 'カン',
+  ankan: 'カン',
+};
 
 /** AI の行動の後の待ち時間（ms） */
 const AI_PACE = { discard: 420, call: 650, other: 500 };
@@ -49,6 +68,9 @@ export class GameController {
   saveFailed = $state(false);
   /** 持ち時間（ms）。持ち時間なしのルールや、手番でないときは null */
   clock = $state.raw<{ turn: number; bank: number } | null>(null);
+  /** 発声（ポン・立直・ロンなど）の表示 */
+  callouts = $state.raw<Callout[]>([]);
+  private calloutSeq = 0;
   private bankMs = 0;
   private tick: ReturnType<typeof setInterval> | null = null;
   private answer: ((a: PlayerAction) => void) | null = null;
@@ -72,19 +94,20 @@ export class GameController {
     this.runner = new GameRunner(initial, {
       players: this.players,
       ...(resume ? { actions: resume.actions, notes: resume.notes } : {}),
-      onApplied: async ({ action, state }) => {
+      onApplied: async ({ action, state, events }) => {
         this.state = state;
         this.persist();
+        this.react(events);
         if (action.by !== 'system' && action.by !== this.humanSeat) {
           const t = action.act.type;
           if (t === 'pass') return;
-          await sleep(
+          const base =
             t === 'discard'
               ? AI_PACE.discard
               : t === 'pon' || t === 'chi' || t === 'minkan'
                 ? AI_PACE.call
-                : AI_PACE.other,
-          );
+                : AI_PACE.other;
+          await sleep(base * aiPaceFactor());
         }
       },
       beforeSystem: async (s, act) => {
@@ -101,8 +124,48 @@ export class GameController {
     await this.runner.run();
     if (!this.disposed) {
       this.state = this.runner.state;
-      if (this.state.pending.kind === 'gameEnd') clearSave();
+      if (this.state.pending.kind === 'gameEnd') {
+        clearSave();
+        recordGame(this.state, this.runner.actions, this.humanSeat);
+      }
     }
+  }
+
+  /** イベントに応じて音と発声表示を出す（演出のみ。進行には影響しない） */
+  private react(events: GameEvent[]): void {
+    for (const ev of events) {
+      if (ev.type === 'discard') {
+        if (ev.riichi) {
+          this.callout(ev.seat, '立直', 'riichi');
+          playRiichi();
+        } else playTile();
+      } else if (ev.type === 'call') {
+        this.callout(ev.seat, CALL_NAMES[ev.meld.type] ?? '', 'call');
+        playCall();
+      } else if (ev.type === 'kita') {
+        this.callout(ev.seat, '北', 'call');
+        playCall();
+      } else if (ev.type === 'roundEnd' && ev.result.type === 'win') {
+        const yakuman = ev.result.wins.some((w) => w.score.yakumanMultiplier > 0);
+        for (const w of ev.result.wins) {
+          this.callout(
+            w.winner,
+            w.loser === null ? 'ツモ' : 'ロン',
+            w.score.yakumanMultiplier > 0 ? 'yakuman' : 'win',
+          );
+        }
+        playWin(yakuman);
+      }
+    }
+  }
+
+  private callout(seat: Seat, text: string, kind: CalloutKind): void {
+    const c: Callout = { id: ++this.calloutSeq, seat, text, kind };
+    this.callouts = [...this.callouts, c];
+    setTimeout(
+      () => (this.callouts = this.callouts.filter((x) => x.id !== c.id)),
+      kind === 'call' ? 1100 : 1700,
+    );
   }
 
   /** HumanPlayer から呼ばれる */

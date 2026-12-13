@@ -7,6 +7,9 @@
   import type { GameController } from './controller.svelte';
   import HandBar from './HandBar.svelte';
   import ResultOverlay from './ResultOverlay.svelte';
+  import AssistLine from './AssistLine.svelte';
+  import { waitInfo } from './assist';
+  import { display } from '../display.svelte';
 
   interface Props {
     ctrl: GameController;
@@ -17,6 +20,13 @@
   const view = $derived(ctrl.view);
   const legal = $derived(ctrl.prompt?.legal ?? []);
   let riichiMode = $state(false);
+  let preview = $state<TileId | null>(null);
+  const assist = $derived.by(() => {
+    if (!display.showWaits || !view.round) return null;
+    const hasDrawn = view.round.myDrawn !== null || view.round.myHand.length % 3 === 2;
+    if (hasDrawn) return preview === null ? null : waitInfo(view, preview);
+    return waitInfo(view);
+  });
   $effect(() => {
     void ctrl.prompt;
     riichiMode = false;
@@ -28,6 +38,7 @@
 
   function act(a: PlayerAction) {
     riichiMode = false;
+    preview = null;
     ctrl.choose(a);
   }
   function discard(tile: TileId, riichi: boolean) {
@@ -46,7 +57,7 @@
     {#if ctrl.saveFailed}<span class="warn" role="status">この端末に途中経過を保存できません</span>{/if}
   </header>
   <div class="area" bind:clientWidth={areaW} bind:clientHeight={areaH}>
-    {#if areaW > 0}<Board {view} size={boardSize} />{/if}
+    {#if areaW > 0}<Board {view} size={boardSize} callouts={ctrl.callouts} />{/if}
   </div>
   <div class="controls">
     <div class="actions">
@@ -57,7 +68,8 @@
       {/if}
       <ActionBar {view} {legal} {riichiMode} onAction={act} onRiichi={(on) => (riichiMode = on)} />
     </div>
-    <HandBar {view} {legal} {riichiMode} onDiscard={discard} />
+    {#if display.showWaits}<AssistLine info={assist} preview={preview !== null} />{/if}
+    <HandBar {view} {legal} {riichiMode} onDiscard={discard} onPreview={(t) => (preview = t)} />
   </div>
   {#if ctrl.waitingNext || view.pending.kind === 'gameEnd'}
     <ResultOverlay {view} onNext={() => ctrl.next()} {onExit} />

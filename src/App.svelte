@@ -7,10 +7,14 @@
   import { GameController, type GameSetup } from './ui/game/controller.svelte';
   import RuleEditor from './ui/RuleEditor.svelte';
   import Title from './ui/Title.svelte';
+  import Settings from './ui/Settings.svelte';
+  import Stats from './ui/Stats.svelte';
+  import Help from './ui/help/Help.svelte';
+  import { unlockAudio } from './ui/sound';
 
   const prefs = loadPrefs();
   let ctrl = $state<GameController | null>(null);
-  let editing = $state(false);
+  let screen = $state<'title' | 'rules' | 'settings' | 'stats' | 'help'>('title');
   let canResume = $state(hasSave());
   let message = $state('');
   // 丸ごと差し替えるだけなので raw（Proxy にしない。structuredClone できるように）
@@ -57,12 +61,21 @@
   }
 </script>
 
+<!-- 効果音は最初の操作の後でないと鳴らせない -->
+<svelte:window onpointerdown={unlockAudio} onkeydown={unlockAudio} />
+
 {#if ctrl}
   {#key ctrl}
     <GameScreen {ctrl} onExit={exit} />
   {/key}
-{:else if editing}
-  <RuleEditor {rules} onChange={setRules} onClose={() => (editing = false)} />
+{:else if screen === 'rules'}
+  <RuleEditor {rules} onChange={setRules} onClose={() => (screen = 'title')} />
+{:else if screen === 'settings'}
+  <Settings onClose={() => (screen = 'title')} />
+{:else if screen === 'stats'}
+  <Stats onClose={() => (screen = 'title')} />
+{:else if screen === 'help'}
+  <Help {rules} onClose={() => (screen = 'title')} />
 {:else}
   {#if message}<p class="message" role="status">{message}</p>{/if}
   <Title
@@ -72,7 +85,8 @@
     onPlayers={setPlayers}
     onRules={setRules}
     onLevels={setLevels}
-    onEditRules={() => (editing = true)}
+    onEditRules={() => (screen = 'rules')}
+    onOpen={(s) => (screen = s)}
     onStart={start}
     onResume={resume}
   />

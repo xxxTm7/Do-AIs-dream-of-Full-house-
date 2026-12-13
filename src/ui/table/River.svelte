@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Discard } from '../../engine/state';
   import type { RedFiveCounts } from '../../engine/tile';
+  import { discardIn } from '../motion';
   import Tile from './Tile.svelte';
 
   interface Props {
@@ -29,7 +30,7 @@
 
 <div class="river">
   {#each shown as { d, sideways } (d.tile)}
-    <span class="slot" class:last={d.tile === lastTile}>
+    <span class="slot" class:last={d.tile === lastTile} in:discardIn>
       <Tile tile={d.tile} {red} {sideways} dim={d.tsumogiri} />
     </span>
   {/each}

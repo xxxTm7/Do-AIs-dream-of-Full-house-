@@ -2,6 +2,7 @@
   import type { PlayerAction } from '../../engine/actions';
   import type { TileId } from '../../engine/tile';
   import type { PlayerView } from '../../engine/view';
+  import { dropIn, flipMove } from '../motion';
   import Tile from '../table/Tile.svelte';
 
   interface Props {
@@ -10,8 +11,10 @@
     /** 立直の打牌を選んでいる */
     riichiMode: boolean;
     onDiscard: (tile: TileId, riichi: boolean) => void;
+    /** 切る牌の検討（ホバー・1回目のタップ） */
+    onPreview?: (tile: TileId | null) => void;
   }
-  let { view, legal, riichiMode, onDiscard }: Props = $props();
+  let { view, legal, riichiMode, onDiscard, onPreview }: Props = $props();
 
   const r = $derived(view.round);
   const red = $derived(view.rules.redFives);
@@ -37,9 +40,11 @@
     if (!discardable.has(tile)) return;
     if (lastPointer === 'touch' && selected !== tile) {
       selected = tile;
+      onPreview?.(tile);
       return;
     }
     selected = null;
+    onPreview?.(null);
     onDiscard(tile, riichiMode);
   }
 </script>
@@ -51,22 +56,30 @@
       class="slot"
       class:selected={selected === t}
       disabled={!ok}
+      animate:flipMove
       onpointerdown={(e) => (lastPointer = e.pointerType)}
+      onpointerenter={(e) => e.pointerType === 'mouse' && ok && onPreview?.(t)}
+      onpointerleave={(e) => e.pointerType === 'mouse' && onPreview?.(null)}
       onclick={() => onTile(t)}
     >
       <Tile tile={t} {red} dim={discardable.size > 0 && !ok} />
     </button>
   {/each}
   {#if drawn !== null}
-    <button
-      class="slot drawn"
-      class:selected={selected === drawn}
-      disabled={!discardable.has(drawn)}
-      onpointerdown={(e) => (lastPointer = e.pointerType)}
-      onclick={() => onTile(drawn)}
-    >
-      <Tile tile={drawn} {red} dim={discardable.size > 0 && !discardable.has(drawn)} />
-    </button>
+    {#key drawn}
+      <button
+        in:dropIn
+        class="slot drawn"
+        class:selected={selected === drawn}
+        disabled={!discardable.has(drawn)}
+        onpointerdown={(e) => (lastPointer = e.pointerType)}
+        onpointerenter={(e) => e.pointerType === 'mouse' && discardable.has(drawn) && onPreview?.(drawn)}
+        onpointerleave={(e) => e.pointerType === 'mouse' && onPreview?.(null)}
+        onclick={() => onTile(drawn)}
+      >
+        <Tile tile={drawn} {red} dim={discardable.size > 0 && !discardable.has(drawn)} />
+      </button>
+    {/key}
   {/if}
 </div>
 
