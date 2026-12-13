@@ -22,3 +22,6 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+      # AI 同士の自動対局（例外・不変条件違反・牌譜の再現性の検査）
+      - run: npm run selfplay -- --games 60 --seed ci4
+      - run: npm run selfplay -- --games 60 --players 3 --seed ci3

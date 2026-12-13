@@ -29,3 +29,7 @@ MIT 174、Apache-2.0 18、BSD-2-Clause 8、ISC 8、BSD-3-Clause 2、BlueOak-1.0.
 ### 注意: MPL-2.0
 
 `lightningcss`（とプラットフォーム別バイナリ）は MPL-2.0。Vite 8 の必須依存で、ビルド時の CSS 処理にだけ使われ、配布物には含まれない。MPL-2.0 はファイル単位のコピーレフトで、義務が生じるのは MPL のファイル自体を改変して配布する場合に限られる。GPL・AGPL ではないので方針上は不可ではないが、「MIT・Apache-2.0 など」の範囲に入るかは作成者の判断が必要。避ける場合は Vite 7 系に固定する。
+
+### 注意: wrangler（デプロイ時のみ）
+
+デプロイコマンド `npx wrangler deploy` は Cloudflare のビルド環境で wrangler（MIT OR Apache-2.0）を取得して実行する。wrangler → miniflare → sharp の配布バイナリ（@img/sharp-libvips-*）は LGPL-3.0-or-later。リポジトリの依存・配布物には含まれない。詳細は docs/deploy.md。
