@@ -10,6 +10,8 @@ export interface Paifu {
   rules: RuleConfig;
   seed: string;
   actions: Action[];
+  /** 対局中の注記（AI 思考の打ち切りなど）。再生には使わない */
+  notes?: { index: number; seat: number; text: string }[];
 }
 
 export function replay(paifu: Paifu): GameState {

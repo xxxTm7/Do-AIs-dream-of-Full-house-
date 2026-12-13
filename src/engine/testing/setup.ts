@@ -55,6 +55,9 @@ export function setupRound(
       ids.push(t as TileId);
     }
   });
+  handIds.forEach((ids, i) => {
+    if (ids.length !== 13) throw new Error(`席${i}の手牌が${ids.length}枚（13枚必要）: ${hands[i]}`);
+  });
   const rest = [...pool] as TileId[];
   const deadSize = deadWallSize(rules);
   const dead = [...indicator, ...rest.splice(0, deadSize - indicator.length)];

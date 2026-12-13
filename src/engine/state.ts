@@ -120,6 +120,7 @@ export interface RoundState {
 
 export interface FinalStanding {
   seat: Seat;
+  /** 0 始まり（0 がトップ） */
   rank: number;
   score: number;
   /** ウマ・オカ込みの最終ポイント（千点単位） */

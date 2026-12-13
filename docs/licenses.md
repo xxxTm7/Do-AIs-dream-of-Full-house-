@@ -19,10 +19,12 @@
 | globals | MIT | Lint |
 | prettier, prettier-plugin-svelte | MIT | 整形 |
 | @tsconfig/svelte | MIT | 設定 |
+| tsx | MIT | 自動対局スクリプトの実行（M3） |
+| @types/node | MIT | スクリプトの型 |
 
 ## 間接依存の集計
 
-MIT 146、Apache-2.0 18、BSD-2-Clause 8、ISC 8、BSD-3-Clause 2、BlueOak-1.0.0 2（許容的）、MPL-2.0 12。
+MIT 174、Apache-2.0 18、BSD-2-Clause 8、ISC 8、BSD-3-Clause 2、BlueOak-1.0.0 2（許容的）、MPL-2.0 12。
 
 ### 注意: MPL-2.0
 

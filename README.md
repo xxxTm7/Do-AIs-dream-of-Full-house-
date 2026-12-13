@@ -17,6 +17,7 @@ npm test           # ユニットテスト
 npm run typecheck  # 型検査
 npm run lint       # Lint
 npm run build      # 本番ビルド（dist/）
+npm run selfplay -- --games 1000 --players 4 --length tonpuu   # AI 同士の自動対局と検査
 ```
 
 ## 構成

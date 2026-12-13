@@ -24,7 +24,7 @@ export default tseslint.config(
   },
   {
     // engine は決定的でなければならない: Math.random・時刻・DOM を禁止
-    files: ['src/engine/**/*.ts', 'src/rules/**/*.ts'],
+    files: ['src/engine/**/*.ts', 'src/rules/**/*.ts', 'src/ai/**/*.ts'],
     rules: {
       'no-restricted-properties': [
         'error',
@@ -36,6 +36,26 @@ export default tseslint.config(
         { name: 'document', message: 'engine は DOM に依存しない' },
         { name: 'window', message: 'engine は DOM に依存しない' },
         { name: 'localStorage', message: '保存は storage/ で行う' },
+      ],
+    },
+  },
+  {
+    // AI が参照してよいのは PlayerView と合法手だけ。GameState を扱うモジュールの import を禁止する
+    files: ['src/ai/**/*.ts'],
+    ignores: ['src/ai/**/*.test.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex:
+                '(^|/)engine/(reducer|legal|analysis|game|paifu|invariants|settlement|progression|index|testing/.*)$',
+              message: 'AI は GameState を扱うモジュールを使わない（PlayerView だけを見る）',
+            },
+            { regex: '(^|/)(runner|ui|storage)/', message: 'AI は runner・UI・保存に依存しない' },
+          ],
+        },
       ],
     },
   },
