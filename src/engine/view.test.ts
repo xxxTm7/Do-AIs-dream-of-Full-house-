@@ -11,7 +11,7 @@ import { redactEvent, toPlayerView } from './view';
 function midRound(seed: string, steps: number): GameState {
   let s = apply(newGame(STANDARD_4P, seed), { by: 'system', act: { type: 'startRound' } }).state;
   for (let i = 0; i < steps; i++) {
-    const p = s.round!.pending;
+    const p = s.pending;
     if (p.kind !== 'turn') break;
     s = apply(s, { by: p.seat, act: simpleBotAction(s, p.seat) }).state;
   }
@@ -77,15 +77,17 @@ describe('PlayerView の情報隔離', () => {
   });
 
   it('他家のツモ牌と配牌はイベントから伏せられる', () => {
-    expect(redactEvent({ type: 'draw', seat: 1, tile: 5 as TileId }, 0)).toEqual({
+    expect(redactEvent({ type: 'draw', seat: 1, tile: 5 as TileId, rinshan: false }, 0)).toEqual({
       type: 'draw',
       seat: 1,
       tile: null,
+      rinshan: false,
     });
-    expect(redactEvent({ type: 'draw', seat: 0, tile: 5 as TileId }, 0)).toEqual({
+    expect(redactEvent({ type: 'draw', seat: 0, tile: 5 as TileId, rinshan: false }, 0)).toEqual({
       type: 'draw',
       seat: 0,
       tile: 5,
+      rinshan: false,
     });
     expect(redactEvent({ type: 'deal', seat: 2, hand: [1 as TileId], count: 13 }, 0)).toEqual({
       type: 'deal',

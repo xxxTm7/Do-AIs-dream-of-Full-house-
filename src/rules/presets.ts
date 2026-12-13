@@ -41,3 +41,19 @@ export const STANDARD_4P: Readonly<RuleConfig> = Object.freeze<RuleConfig>({
   sanma: null,
   timeLimit: null,
 });
+
+/** 標準三麻（開発指示書4章の初期値＋docs/design.md の決定事項。積み棒はロン200・ツモ各100） */
+export const STANDARD_3P: Readonly<RuleConfig> = Object.freeze<RuleConfig>({
+  ...structuredClone(STANDARD_4P),
+  players: 3,
+  startingPoints: 35000,
+  returnPoints: 35000,
+  uma: [15, 0, -15],
+  extension: { enabled: true, targetPoints: 40000 },
+  redFives: { m: 0, p: 1, s: 1 },
+  honbaPoints: 200,
+  notenPenaltyTotal: 2000,
+  abortiveDraws: { kyuushu: true, suukaikan: true, suufon: false, suuchaRiichi: false },
+  rinshanCount: 8,
+  sanma: { kita: true, tsumoLoss: true },
+});
