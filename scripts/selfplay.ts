@@ -46,6 +46,7 @@ const checkEvery = Number(values['check-every']);
 interface Stats {
   games: number;
   rankSum: number;
+  rankSqSum: number;
   ranks: number[];
   points: number;
   wins: number;
@@ -61,6 +62,7 @@ const statOf = (l: AiLevel): Stats => {
     s = {
       games: 0,
       rankSum: 0,
+      rankSqSum: 0,
       ranks: new Array(players).fill(0),
       points: 0,
       wins: 0,
@@ -114,6 +116,7 @@ for (let g = 0; g < games; g++) {
     const s = statOf(seatLevel(st.seat));
     s.games++;
     s.rankSum += st.rank + 1;
+    s.rankSqSum += (st.rank + 1) ** 2;
     s.ranks[st.rank]!++;
     s.points += st.points;
   }
@@ -143,13 +146,13 @@ console.log(`ルール: ${players}人 ${length}  対局: ${games}  局: ${rounds
 console.log(
   `エラー: ${errors}  思考打ち切り: ${cutoffs}/${decisions}  所要: ${sec.toFixed(1)}s（${((1000 * sec) / Math.max(1, decisions)).toFixed(3)}ms/判断）`,
 );
-console.log('難易度  対局  平均順位  順位分布  平均pt  和了率  放銃率  立直/局  副露/局');
+console.log('難易度  対局  平均順位（95%区間）  順位分布  平均pt  和了率  放銃率  立直/局  副露/局');
 for (const [l, s] of byLevel) {
   console.log(
     [
       l.padEnd(12),
       String(s.games).padStart(5),
-      (s.rankSum / s.games).toFixed(3).padStart(8),
+      `${(s.rankSum / s.games).toFixed(3)}±${(1.96 * Math.sqrt(Math.max(0, s.rankSqSum / s.games - (s.rankSum / s.games) ** 2) / s.games)).toFixed(3)}`,
       s.ranks.map((r) => pct(r, s.games)).join('/'),
       (s.points / s.games).toFixed(1).padStart(6),
       pct(s.wins, s.rounds),

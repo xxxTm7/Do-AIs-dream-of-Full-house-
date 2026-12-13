@@ -69,3 +69,40 @@ describe('初級AI', () => {
     expect(legalActions(s, 0)).toContainEqual(d.action);
   });
 });
+
+describe('難易度による違い', () => {
+  /** 席1が立直し、9s と 1z を捨てている局面。自分（席0）はバラバラの手 */
+  function riichiScene() {
+    const s = setupRound(STANDARD_4P, ['1m4m7m2p5p8p3s6s9s1z5z6z7z', '*13', '*13', '*13'], ['2m']);
+    const r = s.round!;
+    const p1 = r.players[1]!;
+    p1.riichi = { double: false, ippatsu: false, accepted: true };
+    // 席1の河に 9s を置く（山から持ってくる）
+    const idx = r.live.findIndex((t) => kindOf(t) === 26);
+    const nine = r.live.splice(idx, 1)[0]!;
+    p1.discards.push({ tile: nine, tsumogiri: false, riichi: true });
+    r.live.push(p1.hand.pop()!);
+    return s;
+  }
+
+  it('中級・上級は立直に対して遠い手なら現物を切る', () => {
+    const s = riichiScene();
+    for (const level of ['intermediate', 'advanced'] as const) {
+      expect(tileName(ask(s, 0, level).action), level).toBe('9s');
+    }
+  });
+
+  it('初級は立直を気にせず効率で切る', () => {
+    const s = riichiScene();
+    expect(tileName(ask(s, 0, 'beginner').action)).not.toBe('9s');
+  });
+
+  it('どの難易度も合法手を返し、同じ入力には同じ行動', () => {
+    const s = riichiScene();
+    for (const level of ['intro', 'beginner', 'intermediate', 'advanced'] as const) {
+      const a = ask(s, 0, level).action;
+      expect(legalActions(s, 0)).toContainEqual(a);
+      expect(ask(s, 0, level).action).toEqual(a);
+    }
+  });
+});
