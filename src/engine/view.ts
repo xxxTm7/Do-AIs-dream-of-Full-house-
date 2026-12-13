@@ -30,6 +30,7 @@ export interface PlayerView {
   extension: boolean;
   pending: ViewPending;
   round: {
+    dice: [number, number];
     wallRemaining: number;
     rinshanRemaining: number;
     kanCount: number;
@@ -67,6 +68,7 @@ export function toPlayerView(state: GameState, seat: Seat): PlayerView {
     round:
       r && me
         ? {
+            dice: r.dice,
             wallRemaining: r.live.length,
             rinshanRemaining: r.dead.rinshan.length,
             kanCount: r.kans.length,

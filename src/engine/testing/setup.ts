@@ -77,6 +77,7 @@ export function setupRound(
   players[dealer]!.drawn = drawIds[0]!;
   const rc = rules.rinshanCount;
   s.round = {
+    dice: [3, 4],
     live,
     dead: {
       indicators: dead.slice(0, 5),

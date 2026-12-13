@@ -1,0 +1,69 @@
+import type { TileId } from '../../engine/tile';
+import type { PlayerView } from '../../engine/view';
+import { deadWallSize } from '../../engine/wall';
+
+/** 山の1幢（上下2枚）の表示状態 */
+export interface WallStack {
+  /** 上段・下段に牌が残っているか */
+  top: boolean;
+  bottom: boolean;
+  /** 上段が表向きのドラ表示牌ならその牌 */
+  indicator: TileId | null;
+  dead: boolean;
+}
+
+/**
+ * 牌山の表示。席ごとの辺に、その席から見て右から左の順で幢を並べる。
+ * 配牌・ツモは時計回り（親から見て右の辺へ進む向き）に、サイコロで決まる切れ目から取る。
+ * 牌の並び（何がどこにあるか）は表示しない。見えるのは枚数とドラ表示牌だけ。
+ */
+export function wallLayout(view: PlayerView): WallStack[][] {
+  const r = view.round;
+  const n = view.rules.players;
+  const total = n === 4 ? 136 : 108;
+  const perSide = total / 2 / n;
+  const ringStacks = perSide * n;
+  const sides: WallStack[][] = Array.from({ length: n }, () =>
+    Array.from({ length: perSide }, () => ({ top: false, bottom: false, indicator: null, dead: false })),
+  );
+  if (!r) return sides;
+
+  // リング上の幢の位置 → 席と辺の中の位置。リングは席0の辺から時計回り（席0 → 席n-1 → …）
+  const at = (ringIndex: number): WallStack => {
+    const i = ((ringIndex % ringStacks) + ringStacks) % ringStacks;
+    const sidePos = Math.floor(i / perSide);
+    const seat = (n - sidePos) % n;
+    return sides[seat]![i % perSide]!;
+  };
+  const sideOffset = (seat: number): number => ((n - seat) % n) * perSide;
+
+  const sum = r.dice[0] + r.dice[1];
+  const breakSeat = (view.table.dealer + sum - 1) % n;
+  const start = sideOffset(breakSeat) + Math.min(sum, perSide - 1);
+
+  const deadTiles = deadWallSize(view.rules);
+  const deadStacks = deadTiles / 2;
+  const live = total - deadTiles;
+  const rinshanDraws = r.kanCount + r.players.reduce((a, p) => a + p.kita.length, 0);
+  const tail = Math.min(rinshanDraws, live);
+  const front = live - r.wallRemaining - tail;
+
+  // 山（ツモ順に i 番目の牌は、切れ目から floor(i/2) 幢目の上段（偶数）か下段（奇数））
+  for (let i = front; i < live - tail; i++) {
+    const s = at(start + Math.floor(i / 2));
+    if (i % 2 === 0) s.top = true;
+    else s.bottom = true;
+  }
+  // 王牌（切れ目の手前の幢）。ドラ表示牌は嶺上牌の幢の次から
+  for (let k = 0; k < deadStacks; k++) {
+    const s = at(start - deadStacks + k);
+    s.top = true;
+    s.bottom = true;
+    s.dead = true;
+  }
+  const rinshanStacks = view.rules.rinshanCount / 2;
+  r.doraIndicators.forEach((tile, i) => {
+    at(start - deadStacks + rinshanStacks + i).indicator = tile;
+  });
+  return sides;
+}

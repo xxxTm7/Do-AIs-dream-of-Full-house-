@@ -101,6 +101,8 @@ export type Pending =
   | { kind: 'gameEnd'; result: GameResult };
 
 export interface RoundState {
+  /** サイコロの出目（表示用。山の切り位置を決める。牌の並びとは独立） */
+  dice: [number, number];
   live: TileId[];
   dead: DeadWall;
   /** 公開済みのドラ表示牌の枚数 */

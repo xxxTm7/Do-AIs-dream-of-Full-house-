@@ -1,0 +1,115 @@
+<script lang="ts">
+  import type { PlayerAction } from '../../engine/actions';
+  import type { TileId } from '../../engine/tile';
+  import type { PlayerView } from '../../engine/view';
+  import Tile from '../table/Tile.svelte';
+
+  interface Props {
+    view: PlayerView;
+    legal: PlayerAction[];
+    /** 立直の打牌を選んでいる */
+    riichiMode: boolean;
+    onDiscard: (tile: TileId, riichi: boolean) => void;
+  }
+  let { view, legal, riichiMode, onDiscard }: Props = $props();
+
+  const r = $derived(view.round);
+  const red = $derived(view.rules.redFives);
+  const hand = $derived(r ? [...r.myHand].sort((a, b) => a - b) : []);
+  const drawn = $derived(r?.myDrawn ?? null);
+  const discardable = $derived(
+    new Set(
+      legal
+        .filter((a) => a.type === 'discard' && (riichiMode ? a.riichi === true : a.riichi !== true))
+        .map((a) => (a.type === 'discard' ? a.tile : -1)),
+    ),
+  );
+
+  /** タッチでは1回目で選び、2回目で切る（誤タップ防止）。マウスとキーボードは1回で切る */
+  let selected = $state<TileId | null>(null);
+  let lastPointer = 'mouse';
+  $effect(() => {
+    // 選べる牌が変わったら選択を解除
+    if (selected !== null && !discardable.has(selected)) selected = null;
+  });
+
+  function onTile(tile: TileId) {
+    if (!discardable.has(tile)) return;
+    if (lastPointer === 'touch' && selected !== tile) {
+      selected = tile;
+      return;
+    }
+    selected = null;
+    onDiscard(tile, riichiMode);
+  }
+</script>
+
+<div class="hand" class:riichi-mode={riichiMode} role="group" aria-label="自分の手牌">
+  {#each hand as t (t)}
+    {@const ok = discardable.has(t)}
+    <button
+      class="slot"
+      class:selected={selected === t}
+      disabled={!ok}
+      onpointerdown={(e) => (lastPointer = e.pointerType)}
+      onclick={() => onTile(t)}
+    >
+      <Tile tile={t} {red} dim={discardable.size > 0 && !ok} />
+    </button>
+  {/each}
+  {#if drawn !== null}
+    <button
+      class="slot drawn"
+      class:selected={selected === drawn}
+      disabled={!discardable.has(drawn)}
+      onpointerdown={(e) => (lastPointer = e.pointerType)}
+      onclick={() => onTile(drawn)}
+    >
+      <Tile tile={drawn} {red} dim={discardable.size > 0 && !discardable.has(drawn)} />
+    </button>
+  {/if}
+</div>
+
+<style>
+  .hand {
+    --tile-w: clamp(24px, min(calc((100vw - 32px) / 15), 9dvh), 54px);
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    padding: 4px 8px 0;
+    min-height: calc(var(--tile-w) * 4 / 3 + 20px);
+  }
+  .slot {
+    appearance: none;
+    border: 0;
+    background: none;
+    padding: 12px 1px 6px;
+    margin: 0;
+    min-height: 44px;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .slot:disabled {
+    cursor: default;
+  }
+  .slot :global(.tile) {
+    transition: transform 160ms ease-out;
+  }
+  @media (hover: hover) {
+    .slot:not(:disabled):hover :global(.tile) {
+      transform: translateY(-6px);
+    }
+  }
+  .slot.selected :global(.tile) {
+    transform: translateY(-12px);
+  }
+  .drawn {
+    margin-left: calc(var(--tile-w) * 0.35);
+  }
+  .riichi-mode .slot:not(:disabled) :global(.tile) {
+    box-shadow:
+      0 0 0 2px var(--accent),
+      0 4px 8px rgb(0 0 0 / 0.3);
+  }
+</style>

@@ -30,6 +30,7 @@ import {
 } from './state';
 import { kindOf, type TileId, type TileKind } from './tile';
 import { createWall } from './wall';
+import { createRng } from './rng';
 
 export interface ApplyResult {
   state: GameState;
@@ -67,6 +68,8 @@ export function apply(state: GameState, action: Action): ApplyResult {
 function startRound(s: GameState, ev: GameEvent[]): void {
   const seats = seatsOf(s.rules);
   const wall = createWall(`${s.seed}#${s.roundSeq}`, s.rules);
+  const diceRng = createRng(`${s.seed}#${s.roundSeq}#dice`);
+  const dice: [number, number] = [diceRng.nextInt(6) + 1, diceRng.nextInt(6) + 1];
   s.roundSeq += 1;
   const players: PlayerRoundState[] = seats.map(() => ({
     hand: [],
@@ -81,6 +84,7 @@ function startRound(s: GameState, ev: GameEvent[]): void {
     pao: {},
   }));
   const round: RoundState = {
+    dice,
     live: wall.live,
     dead: wall.dead,
     revealedIndicators: 1,
@@ -102,6 +106,7 @@ function startRound(s: GameState, ev: GameEvent[]): void {
     table: { ...s.table },
     doraIndicators: round.dead.indicators.slice(0, 1),
     scores: [...s.scores],
+    dice,
   });
   for (const seat of order) ev.push({ type: 'deal', seat, hand: [...players[seat]!.hand], count: HAND_SIZE });
   draw(s, s.table.dealer, false, ev);

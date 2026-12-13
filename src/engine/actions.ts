@@ -31,7 +31,13 @@ export type Action = { by: Seat; act: PlayerAction } | { by: 'system'; act: Syst
  * プレイヤーや UI に渡す前に view.ts の redactEvent を通す。
  */
 export type GameEvent =
-  | { type: 'roundStart'; table: TableState; doraIndicators: TileId[]; scores: number[] }
+  | {
+      type: 'roundStart';
+      table: TableState;
+      doraIndicators: TileId[];
+      scores: number[];
+      dice: [number, number];
+    }
   | { type: 'deal'; seat: Seat; hand: TileId[] | null; count: number }
   | { type: 'draw'; seat: Seat; tile: TileId | null; rinshan: boolean }
   | { type: 'discard'; seat: Seat; tile: TileId; tsumogiri: boolean; riichi: boolean }
