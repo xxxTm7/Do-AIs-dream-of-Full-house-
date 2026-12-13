@@ -1,17 +1,29 @@
 import { STANDARD_3P, STANDARD_4P } from './presets';
+import { rangeErrors } from './fields';
 import type { RuleConfig } from './types';
 
 /**
  * 外部から来たルール（保存データ・JSON 読み込み）の構造を検査する。
- * 既定のプリセットと同じキー・同じ型であることだけを確かめ、知らないキーは拒否する。
- * 値の範囲の検査は M6 で追加する。
+ * 既定のプリセットと同じキー・同じ型であることと、値の範囲（fields.ts）を確かめる。知らないキーは拒否する。
  */
 export function parseRules(x: unknown): RuleConfig | null {
-  if (!isPlainObject(x)) return null;
+  return checkRules(x).rules;
+}
+
+/** 形と値の範囲を検査し、問題があれば理由を返す */
+export function checkRules(
+  x: unknown,
+): { rules: RuleConfig; errors: [] } | { rules: null; errors: string[] } {
+  if (!isPlainObject(x)) return { rules: null, errors: ['ルールの形式が正しくありません'] };
   const players = x['players'];
-  if (players !== 3 && players !== 4) return null;
+  if (players !== 3 && players !== 4) return { rules: null, errors: ['人数は3か4にしてください'] };
   const template = players === 3 ? STANDARD_3P : STANDARD_4P;
-  return sameShape(x, template, NULLABLE) ? (structuredClone(x) as unknown as RuleConfig) : null;
+  if (!sameShape(x, template, NULLABLE)) {
+    return { rules: null, errors: ['項目の名前か型が正しくありません（知らない項目・足りない項目を含む）'] };
+  }
+  const rules = structuredClone(x) as unknown as RuleConfig;
+  const errors = rangeErrors(rules);
+  return errors.length === 0 ? { rules, errors: [] } : { rules: null, errors };
 }
 
 /** null を取りうるキー（その場合の形の見本） */

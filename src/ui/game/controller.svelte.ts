@@ -5,7 +5,7 @@ import type { GameState, Seat } from '../../engine/state';
 import { toPlayerView, type PlayerView } from '../../engine/view';
 import type { RuleConfig } from '../../rules/types';
 import { LocalAiPlayer } from '../../runner/local-ai';
-import type { Decision, DecisionRequest, Player } from '../../runner/player';
+import { defaultAction, type Decision, type DecisionRequest, type Player } from '../../runner/player';
 import { GameRunner, type RunnerNote } from '../../runner/runner';
 import { aiSeatSeed } from '../../runner/seed';
 import { WorkerAiPlayer } from '../../runner/worker-ai';
@@ -47,6 +47,10 @@ export class GameController {
   /** 局の結果の表示中（「次へ」待ち） */
   waitingNext = $state(false);
   saveFailed = $state(false);
+  /** 持ち時間（ms）。持ち時間なしのルールや、手番でないときは null */
+  clock = $state.raw<{ turn: number; bank: number } | null>(null);
+  private bankMs = 0;
+  private tick: ReturnType<typeof setInterval> | null = null;
   private answer: ((a: PlayerAction) => void) | null = null;
   private proceed: (() => void) | null = null;
   private readonly runner: GameRunner;
@@ -58,6 +62,7 @@ export class GameController {
     this.humanSeat = setup.humanSeat;
     const initial = resume?.state ?? newGame(setup.rules, setup.seed);
     this.state = initial;
+    this.bankMs = (setup.rules.timeLimit?.bankSec ?? 0) * 1000;
     const useWorker = typeof Worker !== 'undefined';
     this.players = setup.levels.map((level, seat) => {
       if (level === null) return new HumanPlayer(this);
@@ -109,11 +114,38 @@ export class GameController {
     }
     this.prompt = req;
     this.answer = answer;
+    this.startClock(req);
+  }
+
+  private startClock(req: DecisionRequest): void {
+    const tl = this.setup.rules.timeLimit;
+    if (!tl) return;
+    const started = performance.now();
+    const turnMs = tl.perTurnSec * 1000;
+    const bankAtStart = this.bankMs;
+    const update = () => {
+      const elapsed = performance.now() - started;
+      const turn = Math.max(0, turnMs - elapsed);
+      const bank = Math.max(0, bankAtStart - Math.max(0, elapsed - turnMs));
+      this.bankMs = bank;
+      this.clock = { turn, bank };
+      // 時間切れはツモ切り・パス（アガリやめの確認は続行しない＝やめる）
+      if (turn === 0 && bank === 0) this.choose(defaultAction(req));
+    };
+    this.tick = setInterval(update, 100);
+    update();
+  }
+
+  private stopClock(): void {
+    if (this.tick !== null) clearInterval(this.tick);
+    this.tick = null;
+    this.clock = null;
   }
 
   choose(action: PlayerAction): void {
     const answer = this.answer;
     if (!answer) return;
+    this.stopClock();
     this.answer = null;
     this.prompt = null;
     answer(action);
@@ -139,6 +171,7 @@ export class GameController {
 
   dispose(): void {
     this.disposed = true;
+    this.stopClock();
     this.runner.stop();
     this.players.forEach((p) => p.dispose?.());
     // 待っている Promise を解放する（stop 済みなので行動は適用されない）

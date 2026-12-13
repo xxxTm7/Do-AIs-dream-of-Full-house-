@@ -2,26 +2,46 @@
   import { AI_LEVEL_NAMES, AI_LEVELS, type AiLevel } from '../ai/types';
   import { randomSeed } from '../engine/rng';
   import type { Seat } from '../engine/state';
-  import { STANDARD_3P, STANDARD_4P } from '../rules/presets';
   import type { RuleConfig } from '../rules/types';
   import type { GameSetup } from './game/controller.svelte';
 
   interface Props {
     canResume: boolean;
+    rules: RuleConfig;
+    levels: AiLevel[];
+    onPlayers: (players: 3 | 4) => void;
+    onRules: (rules: RuleConfig) => void;
+    onLevels: (levels: AiLevel[]) => void;
+    onEditRules: () => void;
     onStart: (setup: GameSetup) => void;
     onResume: () => void;
   }
-  let { canResume, onStart, onResume }: Props = $props();
+  let { canResume, rules, levels, onPlayers, onRules, onLevels, onEditRules, onStart, onResume }: Props =
+    $props();
 
-  let players = $state<3 | 4>(4);
-  let length = $state<'tonpuu' | 'hanchan'>('tonpuu');
-  /** 自分から見た下家・対面・上家の難易度 */
-  let levels = $state<AiLevel[]>(['beginner', 'beginner', 'beginner']);
-  const opponents = $derived(players === 4 ? ['下家', '対面', '上家'] : ['下家', '上家']);
+  const players = $derived(rules.players);
+  /** 自分から見た下家・対面・上家（三麻は対面なし） */
+  const opponents = $derived(
+    players === 4
+      ? [
+          { name: '下家', idx: 0 },
+          { name: '対面', idx: 1 },
+          { name: '上家', idx: 2 },
+        ]
+      : [
+          { name: '下家', idx: 0 },
+          { name: '上家', idx: 2 },
+        ],
+  );
+
+  function setLevel(idx: number, l: AiLevel) {
+    const next = [...levels];
+    next[idx] = l;
+    onLevels(next);
+  }
 
   function start() {
     const seed = randomSeed();
-    const rules: RuleConfig = { ...structuredClone(players === 4 ? STANDARD_4P : STANDARD_3P), length };
     // 座順（起家）はランダム
     const pick = new Uint32Array(1);
     crypto.getRandomValues(pick);
@@ -29,7 +49,7 @@
     const seatLevels: (AiLevel | null)[] = Array.from({ length: players }, () => null);
     const opp = players === 4 ? levels : [levels[0]!, levels[2]!];
     for (let i = 1; i < players; i++) seatLevels[(humanSeat + i) % players] = opp[i - 1]!;
-    onStart({ rules, seed, humanSeat, levels: seatLevels });
+    onStart({ rules: structuredClone(rules), seed, humanSeat, levels: seatLevels });
   }
 </script>
 
@@ -50,27 +70,54 @@
   >
     <fieldset>
       <legend>人数</legend>
-      <label><input type="radio" bind:group={players} value={4} /> 四人麻雀</label>
-      <label><input type="radio" bind:group={players} value={3} /> 三人麻雀</label>
+      <label>
+        <input type="radio" name="players" checked={players === 4} onchange={() => onPlayers(4)} /> 四人麻雀
+      </label>
+      <label>
+        <input type="radio" name="players" checked={players === 3} onchange={() => onPlayers(3)} /> 三人麻雀
+      </label>
     </fieldset>
     <fieldset>
       <legend>長さ</legend>
-      <label><input type="radio" bind:group={length} value="tonpuu" /> 東風戦</label>
-      <label><input type="radio" bind:group={length} value="hanchan" /> 半荘戦</label>
+      <label>
+        <input
+          type="radio"
+          name="length"
+          checked={rules.length === 'tonpuu'}
+          onchange={() => onRules({ ...rules, length: 'tonpuu' })}
+        /> 東風戦
+      </label>
+      <label>
+        <input
+          type="radio"
+          name="length"
+          checked={rules.length === 'hanchan'}
+          onchange={() => onRules({ ...rules, length: 'hanchan' })}
+        /> 半荘戦
+      </label>
     </fieldset>
     <fieldset>
       <legend>AI の強さ</legend>
-      {#each opponents as name, i (name)}
-        {@const idx = players === 4 ? i : i === 0 ? 0 : 2}
+      {#each opponents as o (o.name)}
         <label class="level">
-          <span>{name}</span>
-          <select bind:value={levels[idx]}>
+          <span>{o.name}</span>
+          <select value={levels[o.idx]} onchange={(e) => setLevel(o.idx, e.currentTarget.value as AiLevel)}>
             {#each AI_LEVELS as l (l)}<option value={l}>{AI_LEVEL_NAMES[l]}</option>{/each}
           </select>
         </label>
       {/each}
     </fieldset>
-    <button class={canResume ? 'secondary' : 'primary'} type="submit">
+    <button type="button" class="secondary" onclick={onEditRules}>
+      ルールを見る・変える
+      <small>
+        配給 {rules.startingPoints.toLocaleString('ja-JP')}点・赤{rules.redFives.m +
+          rules.redFives.p +
+          rules.redFives.s}枚・{rules.kuitan ? '喰いタンあり' : '喰いタンなし'}{rules.timeLimit
+          ? '・持ち時間あり'
+          : ''}
+      </small>
+    </button>
+    <button class={canResume ? 'secondary strong' : 'primary'} type="submit">
       {canResume ? '新しく始める（途中の対局は消えます）' : '対局を始める'}
     </button>
   </form>
@@ -154,9 +201,16 @@
     color: var(--table-deep);
   }
   .secondary {
+    display: grid;
+    gap: 2px;
+    padding: 8px 12px;
     border: 1px solid rgb(255 255 255 / 0.2);
     background: none;
     font-weight: 400;
     font-size: 15px;
+  }
+  .secondary small {
+    color: var(--text-dim);
+    font-size: 12px;
   }
 </style>

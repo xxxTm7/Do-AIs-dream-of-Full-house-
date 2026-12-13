@@ -50,6 +50,11 @@
   </div>
   <div class="controls">
     <div class="actions">
+      {#if ctrl.clock}
+        <p class="clock" class:low={ctrl.clock.turn === 0} role="timer" aria-live="off">
+          {Math.ceil(ctrl.clock.turn / 1000)}<small>+{Math.ceil(ctrl.clock.bank / 1000)}秒</small>
+        </p>
+      {/if}
       <ActionBar {view} {legal} {riichiMode} onAction={act} onRiichi={(on) => (riichiMode = on)} />
     </div>
     <HandBar {view} {legal} {riichiMode} onDiscard={discard} />
@@ -81,6 +86,25 @@
     color: var(--text-dim);
     font-size: 14px;
     cursor: pointer;
+  }
+  .clock {
+    margin: 0 auto 4px;
+    width: max-content;
+    padding: 2px 12px;
+    border-radius: 999px;
+    background: var(--panel);
+    font-size: 18px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .clock small {
+    margin-left: 4px;
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--text-dim);
+  }
+  .clock.low {
+    color: var(--danger);
   }
   .warn {
     font-size: 13px;
