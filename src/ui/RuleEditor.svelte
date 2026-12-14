@@ -55,7 +55,7 @@
       await navigator.clipboard.writeText(exportRulesJson(rules));
       notice = 'JSON をコピーしました';
     } catch {
-      notice = 'コピーできませんでした。下の欄に書き出したので選択してコピーしてください';
+      notice = 'コピーできませんでした。下の欄から選んでコピーしてください';
       importText = exportRulesJson(rules);
     }
   }
@@ -82,7 +82,7 @@
     input.value = '';
     if (!file) return;
     if (file.size > 64 * 1024) {
-      importErrors = ['ファイルが大きすぎます（64KB まで）'];
+      importErrors = ['64KB を超えるファイルは読めません'];
       return;
     }
     load(await file.text());
@@ -91,7 +91,7 @@
 
 <main class="page editor">
   <header class="page-head">
-    <h1>ルール（{rules.players === 4 ? '四人' : '三人'}麻雀）</h1>
+    <h1>{rules.players === 4 ? '四人' : '三人'}麻雀のルール</h1>
     <button class="btn btn-primary" onclick={onClose}>完了</button>
   </header>
 
@@ -180,7 +180,7 @@
     <div class="field">
       <label class="row">
         <span class="label">
-          持ち時間あり<small>あなたの手番だけに適用。切れるとツモ切り・パスになる</small>
+          持ち時間あり<small>切れるとツモ切り・パス</small>
         </span>
         <input
           type="checkbox"
@@ -217,7 +217,7 @@
       </div>
       <div class="field">
         <label class="row">
-          <span class="label">追加の持ち時間<small>局をまたいで減っていく</small></span>
+          <span class="label">追加の持ち時間<small>局をまたいで減る</small></span>
           <span class="num">
             <input
               class="field-input"

@@ -45,7 +45,7 @@
     if (!loaded) {
       clearSave();
       canResume = false;
-      message = '保存されていた対局を読み込めなかったため、削除しました。';
+      message = '途中の対局を読み込めず、削除しました';
       return;
     }
     const { saved, state, notes } = loaded;

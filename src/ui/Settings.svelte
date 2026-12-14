@@ -36,7 +36,7 @@
   </header>
   <section>
     <fieldset class="page-section">
-      <legend>演出のエフェクト<small>立直・和了・役満のときに出る線と粒子</small></legend>
+      <legend>演出のエフェクト<small>立直・和了・役満の演出</small></legend>
       <div class="seg">
         {#each EFFECTS as o (o.value)}
           <label><input type="radio" bind:group={display.effects} value={o.value} />{o.label}</label>
@@ -50,7 +50,7 @@
           <label><input type="radio" bind:group={display.motion} value={o.value} />{o.label}</label>
         {/each}
       </div>
-      <p class="hint">端末の「視差効果を減らす」が有効なときは、動きを短くしエフェクトを出しません。</p>
+      <p class="hint">端末の「動きを減らす」設定に従います</p>
     </fieldset>
     <fieldset class="page-section">
       <legend>AI の打つ速さ</legend>

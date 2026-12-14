@@ -223,7 +223,7 @@
       <section class="hero" class:still>
         <p class="badge"><span>AI</span>ブラウザの中だけで動く麻雀</p>
         <h1>Do AIs <span class="dim">dream</span> of<br />Full house?</h1>
-        <p class="lead">コンピュータの 3 人（三人麻雀は 2 人）と打てます。インストールも登録もいりません。</p>
+        <p class="lead">登録もインストールもいらない。開いてすぐ、AI と打つ。</p>
         <dl class="figures">
           {#each figures as f (f.label)}
             <div>
@@ -320,11 +320,7 @@
             <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
           </button>
           {#if canResume}
-            <HoldButton
-              label="新しく始める"
-              hint="途中の対局は消えます。長押しで始めます"
-              onConfirm={start}
-            />
+            <HoldButton label="新しく始める" hint="長押しで開始。途中の対局は消えます" onConfirm={start} />
           {:else}
             <button class="btn btn-primary wide" type="submit">対局を始める</button>
           {/if}
@@ -333,7 +329,7 @@
     </main>
 
     <footer class="foot">
-      <span>通信なし・ブラウザの中だけで動きます</span>
+      <span>通信なし</span>
       <button class="link" onclick={() => onOpen('help')}>クレジット</button>
     </footer>
   </div>

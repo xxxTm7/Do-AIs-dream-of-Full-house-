@@ -37,7 +37,7 @@
             <section class="win">
               <h2 id={i === 0 ? 'result-title' : undefined}>
                 {seatName(w.winner)}の{w.loser === null ? 'ツモ' : 'ロン'}
-                {#if w.loser !== null}<span class="from">（{seatName(w.loser)}から）</span>{/if}
+                {#if w.loser !== null}<span class="from">{seatName(w.loser)}から</span>{/if}
               </h2>
               <div class="hand">
                 {#each sortTiles(w.hand.filter((t) => t !== w.winningTile)) as t (t)}<Tile

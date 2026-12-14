@@ -198,7 +198,7 @@
   {/each}
 
   {#if transfers.length === 0}
-    <p class="none">点数の移動はありません</p>
+    <p class="none">移動なし</p>
   {/if}
 
   <figcaption class="sr">

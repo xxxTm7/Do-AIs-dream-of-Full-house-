@@ -79,7 +79,7 @@
       width={w}
       height={h}
       role="img"
-      aria-label="順位の推移（直近 {records.length} 局）"
+      aria-label="順位の推移、直近 {records.length} 局"
       onpointermove={pick}
       onpointerdown={pick}
       onpointerleave={(e) => e.pointerType === 'mouse' && (hover = null)}

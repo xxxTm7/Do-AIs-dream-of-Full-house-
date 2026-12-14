@@ -9,18 +9,18 @@
   let { ctrl }: Props = $props();
 
   const BASE: { key: keyof AutoPlay; label: string; hint: string }[] = [
-    { key: 'win', label: '自動和了', hint: 'ロン・ツモができるときは自動で和了します' },
-    { key: 'noCalls', label: '鳴きなし', hint: 'ポン・チー・カンを自動で見送ります（ロンは見送りません）' },
+    { key: 'win', label: '自動和了', hint: '和了できるときは自動で和了' },
+    { key: 'noCalls', label: '鳴きなし', hint: 'ポン・チー・カンを見送る。ロンは見送らない' },
     {
       key: 'tsumogiri',
       label: 'ツモ切り',
-      hint: 'ツモった牌をそのまま切ります（和了できるときと鳴いた後は止まります）',
+      hint: 'ツモった牌をそのまま切る。和了できるときと鳴いた後は止まる',
     },
   ];
   const KITA = {
     key: 'kita' as const,
     label: '自動北抜き',
-    hint: '北を引いたら自動で抜きます（国士無双などで北を手に残したいときはオフにしてください）',
+    hint: '北を引いたら自動で抜く',
   };
   // 北抜きのある三麻だけ「自動北抜き」を出す
   const ITEMS = $derived(ctrl.view.rules.sanma?.kita ? [...BASE, KITA] : BASE);
@@ -31,7 +31,7 @@
     class="btn btn-quiet toggle"
     class:on={display.autoSort}
     aria-pressed={display.autoSort}
-    title="手牌を自動で並べ替えます（オフのときは新しい牌を右端に置きます）"
+    title="手牌を自動で並べる。オフなら新しい牌は右端"
     onclick={() => (display.autoSort = !display.autoSort)}
   >
     <span class="mark" aria-hidden="true"></span>自動整理

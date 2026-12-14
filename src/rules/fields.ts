@@ -73,7 +73,7 @@ export const RULE_SECTIONS: RuleSection[] = [
         step: 1000,
         unit: '点',
       },
-      { kind: 'bool', path: 'tobi', label: 'トビ終了', help: '0点未満になったら終了（ちょうど0点は続行）' },
+      { kind: 'bool', path: 'tobi', label: 'トビ終了', help: '0点未満で終了。0点ちょうどは続行' },
       { kind: 'bool', path: 'tenpaiRenchan', label: 'テンパイ連荘', help: '流局時に親がテンパイなら連荘' },
       { kind: 'bool', path: 'agariYame', label: 'アガリやめ' },
       { kind: 'bool', path: 'tenpaiYame', label: 'テンパイやめ' },

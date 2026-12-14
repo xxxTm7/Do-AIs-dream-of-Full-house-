@@ -5,7 +5,7 @@ export const WIND_CHARS = ['東', '南', '西', '北'];
 
 export function roundLabel(t: TableState, extension: boolean): string {
   const base = `${WIND_CHARS[t.roundWind]}${t.roundNumber + 1}局`;
-  return extension ? `${base}（延長）` : base;
+  return extension ? `${base} 延長` : base;
 }
 
 export const DRAW_REASON_NAMES: Record<DrawReason, string> = {
