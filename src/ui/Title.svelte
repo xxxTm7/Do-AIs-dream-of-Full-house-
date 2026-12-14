@@ -400,22 +400,27 @@
     font-size: 13px;
     color: var(--muted);
   }
-  /* 光が指を追うガラスの札 */
+  /* 光が指を追うガラスの札。枠は付けず、四辺を背景へぼかして溶け込ませる */
   .card {
     --lx: 30%;
     --ly: 20%;
+    --fade: 28px;
     display: grid;
     gap: 8px;
-    padding: 14px 18px 12px;
-    border-radius: var(--radius-card);
+    padding: 22px 30px 20px;
     background:
       radial-gradient(260px 180px at var(--lx) var(--ly), oklch(100% 0 0 / 0.1), transparent 70%),
       color-mix(in oklch, var(--paper-2) 45%, transparent);
-    box-shadow:
-      inset 0 0 0 1px var(--rule-2),
-      inset 0 1px 0 oklch(100% 0 0 / 0.14);
     -webkit-backdrop-filter: blur(14px);
     backdrop-filter: blur(14px);
+    -webkit-mask-image:
+      linear-gradient(90deg, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent),
+      linear-gradient(transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent);
+    -webkit-mask-composite: source-in;
+    mask-image:
+      linear-gradient(90deg, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent),
+      linear-gradient(transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent);
+    mask-composite: intersect;
   }
 
   /* 右: 対局の準備（ガラスの面） */
