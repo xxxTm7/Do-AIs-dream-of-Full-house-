@@ -185,7 +185,6 @@
           {/each}
         </dl>
         <div class="card" onpointermove={moveLight} role="presentation">
-          <p class="card-head">役満の牌姿</p>
           <YakumanReel />
         </div>
       </section>
@@ -407,7 +406,7 @@
     --ly: 20%;
     display: grid;
     gap: 8px;
-    padding: 14px 0 12px;
+    padding: 14px 18px 12px;
     border-radius: var(--radius-card);
     background:
       radial-gradient(260px 180px at var(--lx) var(--ly), oklch(100% 0 0 / 0.1), transparent 70%),
@@ -417,12 +416,6 @@
       inset 0 1px 0 oklch(100% 0 0 / 0.14);
     -webkit-backdrop-filter: blur(14px);
     backdrop-filter: blur(14px);
-  }
-  .card-head {
-    margin: 0;
-    padding: 0 18px;
-    font-size: 12px;
-    color: var(--muted);
   }
 
   /* 右: 対局の準備（ガラスの面） */

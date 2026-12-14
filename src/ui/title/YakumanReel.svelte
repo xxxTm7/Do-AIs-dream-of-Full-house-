@@ -1,4 +1,4 @@
-<!-- 役満の牌姿が横に流れ続ける帯。開くたびにランダムな順・形で 10 手を作り、2 周分並べて切れ目なく流す -->
+<!-- 役満の牌姿を 1 手ずつフェードで入れ替える。開くたびにランダムな順・形で 10 手を作り、順に繰り返す -->
 <script lang="ts">
   import Tile from '../table/Tile.svelte';
   import { yakumanSequence, type YakumanHand } from './yakuman-hands';
@@ -6,9 +6,22 @@
   import { STANDARD_4P } from '../../rules/presets';
   import { titleStill } from './title-motion.svelte';
 
+  import { fade } from 'svelte/transition';
+
+  /** 1 手を見せる時間と、入れ替えのフェードの長さ */
+  const SHOW_MS = 4200;
+  const FADE_MS = 900;
+
   const hands = yakumanSequence(10).map((h) => ({ ...h, name: nameOf(h) }));
-  const loop = [...hands, ...hands];
   const still = $derived(titleStill());
+  let index = $state(0);
+  const current = $derived(hands[index % hands.length]!);
+
+  $effect(() => {
+    if (still) return;
+    const id = setInterval(() => (index += 1), SHOW_MS);
+    return () => clearInterval(id);
+  });
 
   /** 役満の名前は点数計算の結果から取る（四暗刻と字一色など、重なる場合は並べる） */
   function nameOf(h: YakumanHand): string {
@@ -39,42 +52,36 @@
   }
 </script>
 
-<div class="reel" class:still aria-hidden="true">
-  <div class="track" style:--n={hands.length}>
-    {#each loop as h, i (i)}
-      <figure class="hand">
-        <div class="tiles">
-          {#each h.hand as t (t)}<Tile tile={t} />{/each}
-          <span class="win"><Tile tile={h.winning} /></span>
-        </div>
-        <figcaption>{h.name}</figcaption>
-      </figure>
-    {/each}
-  </div>
+<div class="reel" aria-hidden="true">
+  {#key index}
+    <figure
+      class="hand"
+      in:fade={{ duration: still ? 0 : FADE_MS }}
+      out:fade={{ duration: still ? 0 : FADE_MS }}
+    >
+      <div class="tiles">
+        {#each current.hand as t (t)}<Tile tile={t} />{/each}
+        <span class="win"><Tile tile={current.winning} /></span>
+      </div>
+      <figcaption>{current.name}</figcaption>
+    </figure>
+  {/key}
 </div>
 
 <style>
+  /* 入れ替わる 2 手を同じ場所に重ねて、前の手が消えるのと次の手が浮かぶのを同時に見せる */
   .reel {
-    position: relative;
-    overflow: hidden;
+    display: grid;
+    container-type: inline-size;
     padding: 4px 0;
-    /* 両端を薄くして、帯が窓の外へ流れていくように見せる */
-    mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
   }
-  .track {
-    --tile-w: clamp(18px, 2vw, 24px);
-    display: flex;
-    width: max-content;
-    animation: flow calc(var(--n) * 7s) linear infinite;
-  }
-  .still .track {
-    animation-play-state: paused;
-  }
-  /* 間隔は右の余白で取る（2 周分の幅のちょうど半分ずらすと切れ目なくつながる） */
   .hand {
-    margin: 0 36px 0 0;
+    grid-area: 1 / 1;
+    margin: 0;
     display: grid;
     gap: 6px;
+    /* 14 枚とアガリ牌の間隔が札の幅に収まる大きさ */
+    --tile-w: clamp(14px, calc((100cqi - 14px) / 14.4), 30px);
   }
   .tiles {
     display: flex;
@@ -82,21 +89,12 @@
     gap: 1px;
   }
   .win {
+    display: flex;
     margin-left: calc(var(--tile-w) * 0.3);
   }
   figcaption {
     font-family: var(--font-figure);
     font-size: 12px;
     color: var(--muted);
-  }
-  @keyframes flow {
-    to {
-      transform: translateX(-50%);
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .track {
-      animation: none;
-    }
   }
 </style>
