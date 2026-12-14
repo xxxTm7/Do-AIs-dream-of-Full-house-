@@ -16,6 +16,8 @@ export interface DisplaySettings {
   aiSpeed: AiSpeed;
   /** 待ち・フリテンの表示 */
   showWaits: boolean;
+  /** 手牌を自動で並べ替える（オフのときは、残した牌の並びを保ち、新しく入った牌を右端に置く） */
+  autoSort: boolean;
 }
 
 const KEY = 'daidfh.display.v1';
@@ -27,6 +29,7 @@ export const DEFAULT_DISPLAY: DisplaySettings = {
   volume: 0.6,
   aiSpeed: 'normal',
   showWaits: true,
+  autoSort: true,
 };
 
 function load(): DisplaySettings {
@@ -45,6 +48,7 @@ function load(): DisplaySettings {
           : DEFAULT_DISPLAY.volume,
       aiSpeed: pick(x.aiSpeed, ['slow', 'normal', 'fast'] as const, DEFAULT_DISPLAY.aiSpeed),
       showWaits: typeof x.showWaits === 'boolean' ? x.showWaits : DEFAULT_DISPLAY.showWaits,
+      autoSort: typeof x.autoSort === 'boolean' ? x.autoSort : DEFAULT_DISPLAY.autoSort,
     };
   } catch {
     return { ...DEFAULT_DISPLAY };

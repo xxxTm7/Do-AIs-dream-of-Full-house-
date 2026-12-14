@@ -2,7 +2,9 @@
   import type { PlayerAction } from '../../engine/actions';
   import type { TileId } from '../../engine/tile';
   import type { PlayerView } from '../../engine/view';
+  import { display } from '../display.svelte';
   import { dropIn, flipMove } from '../motion';
+  import { arrangeHand } from './hand-order';
   import Tile from '../table/Tile.svelte';
 
   interface Props {
@@ -18,7 +20,18 @@
 
   const r = $derived(view.round);
   const red = $derived(view.rules.redFives);
-  const hand = $derived(r ? [...r.myHand].sort((a, b) => a - b) : []);
+  // 自動整理がオフのときは前の並びを引き継ぐ。局が変わったら引き継がない
+  let prevOrder: TileId[] = [];
+  let prevRound = '';
+  const hand = $derived.by(() => {
+    if (!r) return [];
+    const t = view.table;
+    const round = `${view.extension}-${t.roundWind}-${t.roundNumber}-${t.honba}`;
+    const next = arrangeHand(round === prevRound ? prevOrder : [], r.myHand, display.autoSort);
+    prevOrder = next;
+    prevRound = round;
+    return next;
+  });
   const drawn = $derived(r?.myDrawn ?? null);
   const discardable = $derived(
     new Set(

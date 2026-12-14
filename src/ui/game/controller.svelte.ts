@@ -11,6 +11,7 @@ import { aiSeatSeed } from '../../runner/seed';
 import { WorkerAiPlayer } from '../../runner/worker-ai';
 import type { Action, GameEvent } from '../../engine/actions';
 import { aiPaceFactor } from '../display.svelte';
+import { AUTO_OFF, autoAction, type AutoPlay } from './auto-play';
 import { playCall, playRiichi, playTile, playWin } from '../sound';
 import { clearSave, saveGame } from '../../storage/save';
 import { recordGame } from '../../storage/stats';
@@ -68,6 +69,8 @@ export class GameController {
   saveFailed = $state(false);
   /** 持ち時間（ms）。持ち時間なしのルールや、手番でないときは null */
   clock = $state.raw<{ turn: number; bank: number } | null>(null);
+  /** 自動和了・鳴きなし・ツモ切り（この対局の間だけ有効） */
+  auto = $state.raw<AutoPlay>({ ...AUTO_OFF });
   /** 発声（ポン・立直・ロンなど）の表示 */
   callouts = $state.raw<Callout[]>([]);
   private calloutSeq = 0;
@@ -175,6 +178,12 @@ export class GameController {
       setTimeout(() => answer(req.legal[0]!), 380);
       return;
     }
+    // 自動操作。打牌・和了は見えるように少し待ち、見送りはすぐ返す
+    const auto = autoAction(req, this.auto);
+    if (auto) {
+      setTimeout(() => !this.disposed && answer(auto), auto.type === 'pass' ? 120 : 380);
+      return;
+    }
     this.prompt = req;
     this.answer = answer;
     this.startClock(req);
@@ -203,6 +212,15 @@ export class GameController {
     if (this.tick !== null) clearInterval(this.tick);
     this.tick = null;
     this.clock = null;
+  }
+
+  /** 自動操作の切り替え。選択を待っている間にオンにしたら、その場で適用する */
+  setAuto(key: keyof AutoPlay, on: boolean): void {
+    this.auto = { ...this.auto, [key]: on };
+    const req = this.prompt;
+    if (!req) return;
+    const a = autoAction(req, this.auto);
+    if (a) this.choose(a);
   }
 
   choose(action: PlayerAction): void {

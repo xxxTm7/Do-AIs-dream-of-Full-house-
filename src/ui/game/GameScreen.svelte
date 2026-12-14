@@ -8,6 +8,7 @@
   import HandBar from './HandBar.svelte';
   import ResultOverlay from './ResultOverlay.svelte';
   import AssistLine from './AssistLine.svelte';
+  import AutoToggles from './AutoToggles.svelte';
   import { waitInfo } from './assist';
   import { display } from '../display.svelte';
 
@@ -58,6 +59,7 @@
   </header>
   <div class="area" bind:clientWidth={areaW} bind:clientHeight={areaH}>
     {#if areaW > 0}<Board {view} size={boardSize} callouts={ctrl.callouts} />{/if}
+    <div class="autos"><AutoToggles {ctrl} /></div>
   </div>
   <div class="controls">
     <div class="actions">
@@ -68,7 +70,9 @@
       {/if}
       <ActionBar {view} {legal} {riichiMode} onAction={act} onRiichi={(on) => (riichiMode = on)} />
     </div>
-    {#if display.showWaits}<AssistLine info={assist} preview={preview !== null} />{/if}
+    {#if display.showWaits}<div class="assist-wrap">
+        <AssistLine info={assist} preview={preview !== null} />
+      </div>{/if}
     <HandBar {view} {legal} {riichiMode} onDiscard={discard} onPreview={(t) => (preview = t)} />
   </div>
   {#if ctrl.waitingNext || view.pending.kind === 'gameEnd'}
@@ -130,6 +134,7 @@
   }
   .area {
     grid-row: 2;
+    position: relative;
     min-height: 0;
     display: grid;
     place-items: center;
@@ -152,11 +157,56 @@
   .actions > :global(*) {
     pointer-events: auto;
   }
+  /* 自動操作: 横長の画面では卓の右下に縦に並べ、縦長の画面では卓の上に横に並べる */
+  .autos {
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    z-index: 3;
+  }
+  .autos :global(.toggles) {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  @media (orientation: portrait) {
+    .autos {
+      left: 0;
+      right: 0;
+      top: 4px;
+      bottom: auto;
+      display: flex;
+      justify-content: center;
+      padding: 0 8px;
+    }
+    .autos :global(.toggles) {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      width: min(100%, 480px);
+    }
+    .autos :global(.toggle) {
+      justify-content: center;
+      gap: 6px;
+      padding: 0 6px;
+    }
+  }
   /* 横長の画面では、操作を卓の右に置かず下にまとめたまま、卓を最大化する */
   @media (orientation: landscape) and (max-height: 560px) {
     .top {
       position: absolute;
       z-index: 5;
+    }
+    /* 背の低い横長の画面では、待ちの表示を手牌の上の左端に重ね、その分だけ卓を大きくする */
+    .assist-wrap {
+      position: absolute;
+      left: 8px;
+      bottom: 100%;
+      z-index: 3;
+    }
+    .assist-wrap :global(.assist) {
+      justify-content: flex-start;
+    }
+    .controls :global(.slot) {
+      padding-top: 6px;
     }
   }
 </style>

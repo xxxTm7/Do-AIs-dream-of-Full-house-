@@ -29,76 +29,80 @@
 {#if view.pending.kind === 'roundEnd'}
   {@const res = view.pending.result}
   <div class="overlay" role="dialog" aria-modal="true" aria-labelledby="result-title">
-    <div class="panel keyline">
-      {#if res.type === 'win'}
-        {#each res.wins as w, i (i)}
-          <section class="win">
-            <h2 id={i === 0 ? 'result-title' : undefined}>
-              {seatName(w.winner)}の{w.loser === null ? 'ツモ' : 'ロン'}
-              {#if w.loser !== null}<span class="from">（{seatName(w.loser)}から）</span>{/if}
-            </h2>
-            <div class="hand">
-              {#each sortTiles(w.hand.filter((t) => t !== w.winningTile)) as t (t)}<Tile
-                  tile={t}
-                  {red}
-                />{/each}
-              <span class="winning"><Tile tile={w.winningTile} {red} highlight /></span>
-              <MeldRow melds={w.melds} kita={[]} owner={w.winner} players={n} {red} />
-            </div>
-            <ul class="yaku">
-              {#each w.score.yakuman as y (y.id)}
-                <li><span>{y.name}</span><span>{y.multiplier === 2 ? 'ダブル役満' : '役満'}</span></li>
-              {/each}
-              {#each w.score.yaku as y (y.id)}
-                <li><span>{y.name}</span><span>{y.han}翻</span></li>
-              {/each}
-              {#if w.score.yakuman.length === 0}
-                {#if w.score.dora.dora > 0}<li><span>ドラ</span><span>{w.score.dora.dora}翻</span></li>{/if}
-                {#if w.score.dora.aka > 0}<li><span>赤ドラ</span><span>{w.score.dora.aka}翻</span></li>{/if}
-                {#if w.score.dora.ura > 0}<li><span>裏ドラ</span><span>{w.score.dora.ura}翻</span></li>{/if}
-                {#if w.score.dora.kita > 0}<li>
-                    <span>抜きドラ</span><span>{w.score.dora.kita}翻</span>
-                  </li>{/if}
-              {/if}
-            </ul>
-            <p class="total">
-              {#if w.score.yakuman.length === 0}{w.score.fu}符 {w.score.han}翻{/if}
-              {LIMIT_NAMES[w.score.limit]}
-            </p>
-          </section>
-        {/each}
-      {:else}
-        <h2 id="result-title">{DRAW_REASON_NAMES[res.reason]}</h2>
-        {#if res.reason === 'exhaustive'}
-          <p class="tenpai">
-            {#each seats as s (s)}
-              <span>{seatName(s)}: {res.tenpai.includes(s) ? 'テンパイ' : 'ノーテン'}</span>
-            {/each}
-          </p>
-          {#if res.nagashi.length > 0}<p>流し満貫: {res.nagashi.map(seatName).join('、')}</p>{/if}
-        {/if}
-        {#each res.revealed as r (r.seat)}
-          <div class="revealed">
-            <span class="who">{seatName(r.seat)}</span>
-            {#each sortTiles(r.hand) as t (t)}<Tile tile={t} {red} />{/each}
-          </div>
-        {/each}
-      {/if}
-      <table class="deltas">
-        <tbody>
-          {#each seats as s (s)}
-            {@const d = res.deltas[s] ?? 0}
-            <tr>
-              <th scope="row">{seatName(s)}</th>
-              <td>{formatPoints(view.scores[s] ?? 0)}</td>
-              <td class:plus={d > 0} class:minus={d < 0}>{formatDelta(d)}</td>
-            </tr>
+    <div class="panel keyline split">
+      <div class="detail">
+        {#if res.type === 'win'}
+          {#each res.wins as w, i (i)}
+            <section class="win">
+              <h2 id={i === 0 ? 'result-title' : undefined}>
+                {seatName(w.winner)}の{w.loser === null ? 'ツモ' : 'ロン'}
+                {#if w.loser !== null}<span class="from">（{seatName(w.loser)}から）</span>{/if}
+              </h2>
+              <div class="hand">
+                {#each sortTiles(w.hand.filter((t) => t !== w.winningTile)) as t (t)}<Tile
+                    tile={t}
+                    {red}
+                  />{/each}
+                <span class="winning"><Tile tile={w.winningTile} {red} highlight /></span>
+                <MeldRow melds={w.melds} kita={[]} owner={w.winner} players={n} {red} />
+              </div>
+              <ul class="yaku">
+                {#each w.score.yakuman as y (y.id)}
+                  <li><span>{y.name}</span><span>{y.multiplier === 2 ? 'ダブル役満' : '役満'}</span></li>
+                {/each}
+                {#each w.score.yaku as y (y.id)}
+                  <li><span>{y.name}</span><span>{y.han}翻</span></li>
+                {/each}
+                {#if w.score.yakuman.length === 0}
+                  {#if w.score.dora.dora > 0}<li><span>ドラ</span><span>{w.score.dora.dora}翻</span></li>{/if}
+                  {#if w.score.dora.aka > 0}<li><span>赤ドラ</span><span>{w.score.dora.aka}翻</span></li>{/if}
+                  {#if w.score.dora.ura > 0}<li><span>裏ドラ</span><span>{w.score.dora.ura}翻</span></li>{/if}
+                  {#if w.score.dora.kita > 0}<li>
+                      <span>抜きドラ</span><span>{w.score.dora.kita}翻</span>
+                    </li>{/if}
+                {/if}
+              </ul>
+              <p class="total">
+                {#if w.score.yakuman.length === 0}{w.score.fu}符 {w.score.han}翻{/if}
+                {LIMIT_NAMES[w.score.limit]}
+              </p>
+            </section>
           {/each}
-        </tbody>
-      </table>
-      <button class="btn btn-primary next" onclick={onNext}>
-        {view.pending.gameOver ? '最終結果へ' : '次の局へ'}
-      </button>
+        {:else}
+          <h2 id="result-title">{DRAW_REASON_NAMES[res.reason]}</h2>
+          {#if res.reason === 'exhaustive'}
+            <p class="tenpai">
+              {#each seats as s (s)}
+                <span>{seatName(s)}: {res.tenpai.includes(s) ? 'テンパイ' : 'ノーテン'}</span>
+              {/each}
+            </p>
+            {#if res.nagashi.length > 0}<p>流し満貫: {res.nagashi.map(seatName).join('、')}</p>{/if}
+          {/if}
+          {#each res.revealed as r (r.seat)}
+            <div class="revealed">
+              <span class="who">{seatName(r.seat)}</span>
+              {#each sortTiles(r.hand) as t (t)}<Tile tile={t} {red} />{/each}
+            </div>
+          {/each}
+        {/if}
+      </div>
+      <div class="summary">
+        <table class="deltas">
+          <tbody>
+            {#each seats as s (s)}
+              {@const d = res.deltas[s] ?? 0}
+              <tr>
+                <th scope="row">{seatName(s)}</th>
+                <td>{formatPoints(view.scores[s] ?? 0)}</td>
+                <td class:plus={d > 0} class:minus={d < 0}>{formatDelta(d)}</td>
+              </tr>
+            {/each}
+          </tbody>
+        </table>
+        <button class="btn btn-primary next" onclick={onNext}>
+          {view.pending.gameOver ? '最終結果へ' : '次の局へ'}
+        </button>
+      </div>
     </div>
   </div>
 {:else if view.pending.kind === 'gameEnd'}
@@ -267,6 +271,55 @@
     margin: 20px auto 0;
     min-width: 200px;
     font-size: 16px;
+  }
+  /* 「次へ」は枠の下端に留め、内容が長くてもスクロールせずに押せるようにする */
+  .next {
+    position: sticky;
+    bottom: 0;
+  }
+  /* 背の低い横長の画面（スマホ横）: 左に手牌と役、右に点数と「次へ」を並べて 1 画面に収める */
+  @media (orientation: landscape) and (max-height: 500px) {
+    .overlay {
+      padding: 8px;
+    }
+    .panel {
+      --tile-w: clamp(16px, 3.4vw, 26px);
+      width: min(860px, 100%);
+      max-height: calc(100dvh - 16px);
+      padding: 14px 18px;
+    }
+    .split {
+      display: grid;
+      grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+      column-gap: 20px;
+      align-items: start;
+    }
+    .hand :global(.melds) {
+      --tile-w: clamp(14px, 3vw, 22px);
+    }
+    h2 {
+      font-size: 20px;
+      margin-bottom: 8px;
+    }
+    .total {
+      font-size: 18px;
+      margin-top: 6px;
+    }
+    .yaku li {
+      padding: 3px 0;
+      font-size: 14px;
+    }
+    .deltas {
+      margin-top: 0;
+    }
+    .deltas th,
+    .deltas td {
+      padding: 5px 4px;
+    }
+    .next {
+      width: 100%;
+      margin-top: 12px;
+    }
   }
   @keyframes fade {
     from {
