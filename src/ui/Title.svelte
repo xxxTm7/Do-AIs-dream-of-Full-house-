@@ -1,20 +1,17 @@
 <script lang="ts">
+  import { tick } from 'svelte';
   import { AI_LEVEL_NAMES, AI_LEVELS, type AiLevel } from '../ai/types';
   import { randomSeed } from '../engine/rng';
   import type { Seat } from '../engine/state';
   import type { RuleConfig } from '../rules/types';
   import type { GameSetup } from './game/controller.svelte';
-  import { tileId, type TileKind } from '../engine/tile';
-  import Tile from './table/Tile.svelte';
-
-  // フルハウス（同じ牌3枚と2枚）。七筒の刻子と中の対子
-  const HERO = [
-    tileId(15 as TileKind, 1),
-    tileId(15 as TileKind, 2),
-    tileId(15 as TileKind, 3),
-    tileId(33 as TileKind, 1),
-    tileId(33 as TileKind, 2),
-  ];
+  import { loadStats } from '../storage/stats';
+  import HoldButton from './controls/HoldButton.svelte';
+  import GlyphBackdrop from './title/GlyphBackdrop.svelte';
+  // 背景の元画像（作成者が提供した雀卓の写真。縮小し、メタデータは消してある）
+  import tablePhoto from '../assets/title/table.jpg';
+  import YakumanReel from './title/YakumanReel.svelte';
+  import { titleMotion, titleMotionAllowed, titleStill } from './title/title-motion.svelte';
 
   interface Props {
     canResume: boolean;
@@ -43,18 +40,12 @@
 
   const players = $derived(rules.players);
   /** 自分から見た下家・対面・上家（三麻は対面なし） */
-  const opponents = $derived(
-    players === 4
-      ? [
-          { name: '下家', idx: 0 },
-          { name: '対面', idx: 1 },
-          { name: '上家', idx: 2 },
-        ]
-      : [
-          { name: '下家', idx: 0 },
-          { name: '上家', idx: 2 },
-        ],
-  );
+  // 三麻でも対面の行を「空席」として残し、四麻と同じ形の一つの枠にする（人数を替えても配置がずれない）
+  const opponents = $derived([
+    { name: '下家', idx: 0, vacant: false },
+    { name: '対面', idx: 1, vacant: players === 3 },
+    { name: '上家', idx: 2, vacant: false },
+  ]);
 
   function setLevel(idx: number, l: AiLevel) {
     const next = [...levels];
@@ -73,204 +64,685 @@
     for (let i = 1; i < players; i++) seatLevels[(humanSeat + i) % players] = opp[i - 1]!;
     onStart({ rules: structuredClone(rules), seed, humanSeat, levels: seatLevels });
   }
+
+  // 右上の数字の列: 選んでいる人数の戦績
+  const stats = loadStats();
+  const figures = $derived.by(() => {
+    const s = players === 4 ? stats.p4 : stats.p3;
+    const avg = s.games === 0 ? '—' : (s.ranks.reduce((a, c, i) => a + c * (i + 1), 0) / s.games).toFixed(2);
+    const winRate = s.rounds === 0 ? '—' : `${((100 * s.wins) / s.rounds).toFixed(1)}%`;
+    return [
+      { value: String(s.games), label: '対局数' },
+      { value: avg, label: '平均順位' },
+      { value: winRate, label: '和了率' },
+    ];
+  });
+  const still = $derived(titleStill());
+
+  /*
+   * ブラウザの縦横比に合わせて画面全体を収める。
+   * 縦横比ごとの並べ方（CSS）で詰めたうえで、まだはみ出す分だけ全体を一様に縮める（余るときは少し拡大する）。
+   * 縮めすぎると文字やボタンが小さくなりすぎるので MIN_SCALE で止め、それでも収まらなければスクロールにする。
+   */
+  const MIN_SCALE = 0.72;
+  const MAX_SCALE = 1.3;
+  let screenEl = $state<HTMLElement>();
+  let fitEl = $state<HTMLElement>();
+  let fits = $state(true);
+
+  function overflows(el: HTMLElement, s: number): boolean {
+    el.style.setProperty('--s', String(s));
+    return el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1;
+  }
+
+  /** 収まる最大の倍率を二分探索で探す（幅が変わると折り返しも変わるため、毎回測る） */
+  function largestFitting(el: HTMLElement, lo: number, hi: number): number {
+    for (let i = 0; i < 7; i++) {
+      const mid = (lo + hi) / 2;
+      if (overflows(el, mid)) hi = mid;
+      else lo = mid;
+    }
+    return Math.floor(lo * 1000) / 1000;
+  }
+
+  function refit(): void {
+    const el = fitEl;
+    if (!el) return;
+    if (!overflows(el, 1)) {
+      // 大きな画面では余白が空きすぎないよう、収まる範囲で MAX_SCALE まで拡大する
+      overflows(el, largestFitting(el, 1, MAX_SCALE));
+      fits = true;
+      return;
+    }
+    if (overflows(el, MIN_SCALE)) {
+      overflows(el, 1);
+      fits = false;
+      return;
+    }
+    overflows(el, largestFitting(el, MIN_SCALE, 1));
+    fits = true;
+  }
+
+  $effect(() => {
+    const el = screenEl;
+    if (!el) return;
+    const ro = new ResizeObserver(() => refit());
+    ro.observe(el);
+    void document.fonts?.ready.then(() => refit());
+    return () => ro.disconnect();
+  });
+  // 人数（AI の行数）・続きの有無・ルールの表示で中身の高さが変わる
+  $effect(() => {
+    void players;
+    void canResume;
+    void rules;
+    void tick().then(refit);
+  });
+
+  /** ガラスの札の光を指・ポインタの位置へ寄せる（quiet-desk の時計の札を参考） */
+  function moveLight(e: PointerEvent) {
+    if (still) return;
+    const el = e.currentTarget as HTMLElement;
+    const r = el.getBoundingClientRect();
+    el.style.setProperty('--lx', `${(((e.clientX - r.left) / r.width) * 100).toFixed(1)}%`);
+    el.style.setProperty('--ly', `${(((e.clientY - r.top) / r.height) * 100).toFixed(1)}%`);
+  }
 </script>
 
-<main class="title">
-  <div class="hero" aria-hidden="true">
-    {#each HERO as t, i (t)}<span class="h{i}"><Tile tile={t} /></span>{/each}
+<div class="screen" class:scroll={!fits} bind:this={screenEl}>
+  <GlyphBackdrop image={tablePhoto} />
+
+  <div class="fit" bind:this={fitEl}>
+    <header class="top">
+      {#if titleMotionAllowed()}
+        <button
+          class="btn btn-quiet motion"
+          aria-pressed={titleMotion.paused}
+          title="背景と牌の帯の動きを止める"
+          onclick={() => (titleMotion.paused = !titleMotion.paused)}
+        >
+          {titleMotion.paused ? '動きを再開' : '動きを止める'}
+        </button>
+      {/if}
+    </header>
+
+    <main class="panels">
+      <section class="hero" class:still>
+        <h1>Do AIs <span class="dim">dream</span> of<br />Full house?</h1>
+        <p class="lead">A.I.は役満の夢を見るのか</p>
+        <dl class="figures">
+          {#each figures as f (f.label)}
+            <div>
+              <dt>{f.label}</dt>
+              <dd>{f.value}</dd>
+            </div>
+          {/each}
+        </dl>
+        <div class="card" onpointermove={moveLight} role="presentation">
+          <YakumanReel />
+        </div>
+      </section>
+
+      <section class="panel setup" aria-labelledby="setup-title">
+        <div class="panel-head">
+          <h2 id="setup-title">対局</h2>
+          <span class="chip">{rules.length === 'tonpuu' ? '東風戦' : '半荘戦'}</span>
+        </div>
+        {#if canResume}
+          <button class="btn btn-primary wide" onclick={onResume}>続きから打つ</button>
+        {/if}
+        <form
+          class="setup-form"
+          onsubmit={(e) => {
+            e.preventDefault();
+            start();
+          }}
+        >
+          <fieldset>
+            <legend>人数</legend>
+            <div class="seg">
+              <label>
+                <input type="radio" name="players" checked={players === 4} onchange={() => onPlayers(4)} />
+                四人麻雀
+              </label>
+              <label>
+                <input type="radio" name="players" checked={players === 3} onchange={() => onPlayers(3)} />
+                三人麻雀
+              </label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>長さ</legend>
+            <div class="seg">
+              <label>
+                <input
+                  type="radio"
+                  name="length"
+                  checked={rules.length === 'tonpuu'}
+                  onchange={() => onRules({ ...rules, length: 'tonpuu' })}
+                />
+                東風戦
+              </label>
+              <label>
+                <input
+                  type="radio"
+                  name="length"
+                  checked={rules.length === 'hanchan'}
+                  onchange={() => onRules({ ...rules, length: 'hanchan' })}
+                />
+                半荘戦
+              </label>
+            </div>
+          </fieldset>
+          <fieldset class="ai">
+            <legend>AI の強さ</legend>
+            <div class="rows">
+              {#each opponents as o (o.name)}
+                <label class="row" class:vacant={o.vacant}>
+                  <span>{o.name}</span>
+                  {#if o.vacant}
+                    <select class="field-input" disabled><option>空席</option></select>
+                  {:else}
+                    <select
+                      class="field-input"
+                      value={levels[o.idx]}
+                      onchange={(e) => setLevel(o.idx, e.currentTarget.value as AiLevel)}
+                    >
+                      {#each AI_LEVELS as l (l)}<option value={l}>{AI_LEVEL_NAMES[l]}</option>{/each}
+                    </select>
+                  {/if}
+                </label>
+              {/each}
+            </div>
+          </fieldset>
+          <button type="button" class="row rules" onclick={onEditRules}>
+            <span class="rules-text">
+              ルールを見る・変える
+              <small>
+                配給 {rules.startingPoints.toLocaleString('ja-JP')}点・赤{rules.redFives.m +
+                  rules.redFives.p +
+                  rules.redFives.s}枚・{rules.kuitan ? '喰いタンあり' : '喰いタンなし'}{rules.timeLimit
+                  ? '・持ち時間あり'
+                  : ''}
+              </small>
+            </span>
+            <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+          </button>
+          {#if canResume}
+            <HoldButton label="新しく始める" hint="長押しで開始。途中の対局は消えます" onConfirm={start} />
+          {:else}
+            <button class="btn btn-primary wide" type="submit">対局を始める</button>
+          {/if}
+        </form>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <button class="link" onclick={() => onOpen('help')}>クレジット</button>
+    </footer>
   </div>
-  <h1>Do AIs dream of<br />Full house?</h1>
-  <p class="lead">AI と打つ麻雀。ブラウザの中だけで動きます。</p>
-
-  {#if canResume}
-    <button class="primary" onclick={onResume}>続きから打つ</button>
-  {/if}
-
-  <form
-    class="setup"
-    onsubmit={(e) => {
-      e.preventDefault();
-      start();
-    }}
-  >
-    <fieldset>
-      <legend>人数</legend>
-      <label>
-        <input type="radio" name="players" checked={players === 4} onchange={() => onPlayers(4)} /> 四人麻雀
-      </label>
-      <label>
-        <input type="radio" name="players" checked={players === 3} onchange={() => onPlayers(3)} /> 三人麻雀
-      </label>
-    </fieldset>
-    <fieldset>
-      <legend>長さ</legend>
-      <label>
-        <input
-          type="radio"
-          name="length"
-          checked={rules.length === 'tonpuu'}
-          onchange={() => onRules({ ...rules, length: 'tonpuu' })}
-        /> 東風戦
-      </label>
-      <label>
-        <input
-          type="radio"
-          name="length"
-          checked={rules.length === 'hanchan'}
-          onchange={() => onRules({ ...rules, length: 'hanchan' })}
-        /> 半荘戦
-      </label>
-    </fieldset>
-    <fieldset>
-      <legend>AI の強さ</legend>
-      {#each opponents as o (o.name)}
-        <label class="level">
-          <span>{o.name}</span>
-          <select value={levels[o.idx]} onchange={(e) => setLevel(o.idx, e.currentTarget.value as AiLevel)}>
-            {#each AI_LEVELS as l (l)}<option value={l}>{AI_LEVEL_NAMES[l]}</option>{/each}
-          </select>
-        </label>
-      {/each}
-    </fieldset>
-    <button type="button" class="secondary" onclick={onEditRules}>
-      ルールを見る・変える
-      <small>
-        配給 {rules.startingPoints.toLocaleString('ja-JP')}点・赤{rules.redFives.m +
-          rules.redFives.p +
-          rules.redFives.s}枚・{rules.kuitan ? '喰いタンあり' : '喰いタンなし'}{rules.timeLimit
-          ? '・持ち時間あり'
-          : ''}
-      </small>
-    </button>
-    <button class={canResume ? 'secondary strong' : 'primary'} type="submit">
-      {canResume ? '新しく始める（途中の対局は消えます）' : '対局を始める'}
-    </button>
-  </form>
-
-  <nav class="more" aria-label="その他">
-    <button onclick={() => onOpen('help')}>役と遊び方</button>
-    <button onclick={() => onOpen('stats')}>戦績</button>
-    <button onclick={() => onOpen('settings')}>設定</button>
-  </nav>
-</main>
+</div>
 
 <style>
-  .title {
-    max-width: 520px;
-    margin: 0 auto;
-    padding: max(32px, env(safe-area-inset-top)) 20px 40px;
+  /* 画面いっぱいの枠。中身（.fit）を --s 倍に縮めて収める */
+  .screen {
+    position: relative;
+    height: 100dvh;
+    overflow: hidden;
   }
-  .hero {
-    --tile-w: clamp(40px, 11vw, 54px);
+  .screen.scroll {
+    overflow-y: auto;
+  }
+  .fit {
+    --s: 1;
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr auto;
+    width: calc(100% / var(--s));
+    height: calc(100% / var(--s));
+    padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+      max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    /* ページのアイコンの列は App 側（NavRail）。中身は幅 1240px までで中央に寄せる */
+    transform: scale(var(--s));
+    transform-origin: 0 0;
+    overflow: hidden;
+  }
+  .scroll .fit {
+    height: auto;
+    min-height: 100%;
+    overflow: visible;
+  }
+
+  .top,
+  .panels,
+  .foot {
+    width: 100%;
+    max-width: 1240px;
+    justify-self: center;
+  }
+
+  .top {
+    position: relative;
     display: flex;
-    align-items: flex-end;
-    gap: 2px;
-    margin-bottom: 22px;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    min-height: 48px;
   }
-  .hero .h3 {
-    margin-left: calc(var(--tile-w) * 0.28);
+  .motion {
+    min-height: 40px;
+    padding: 0 14px;
+    font-size: 13px;
+    box-shadow: none;
   }
-  .hero .h3,
-  .hero .h4 {
-    transform: translateY(-6px);
+
+  .panels {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+    align-content: start;
+    padding: 8px 0 16px;
+  }
+
+  /* 左: 文字は背景の上に直に置く（動画の見出しを参考）。札だけガラス */
+  .hero {
+    display: grid;
+    align-content: start;
+    gap: 18px;
+    padding: clamp(8px, 3vw, 40px) clamp(4px, 1.5vw, 24px) 0;
   }
   h1 {
-    margin: 0 0 8px;
-    font-family: var(--font-tile);
-    font-size: clamp(30px, 8vw, 44px);
-    line-height: 1.15;
-    letter-spacing: 0.01em;
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: var(--display-weight);
+    font-size: clamp(34px, 4.3vw, 62px);
+    line-height: 1.02;
+    letter-spacing: var(--tracking-display);
+    /* 開いたときに下から 1.8 秒かけて浮かび上がり、その後は光の帯が 8 秒かけて文字の上をゆっくり横切り続ける */
+    color: transparent;
+    /* 短縮形の background はビルド時に色の補い（@supports）で書き直され、background-clip が戻るので個別に書く */
+    background-image: linear-gradient(100deg, var(--ink-2) 0 38%, #fff 50%, var(--ink-2) 62% 100%);
+    background-size: 300% 100%;
+    background-position: 0 0;
+    -webkit-background-clip: text;
+    background-clip: text;
+    animation:
+      emerge 1.8s cubic-bezier(0.25, 0.6, 0.35, 1) 450ms both,
+      sheen 8s linear 2.2s infinite;
+  }
+  /* dream だけは薄く、ゆっくり明滅する */
+  .dim {
+    color: var(--muted);
+    animation: breathe 6s ease-in-out 2.2s infinite;
+  }
+  .still h1,
+  .still .dim {
+    animation: none;
   }
   .lead {
-    margin: 0 0 28px;
-    color: var(--text-dim);
+    max-width: 30em;
+    margin: 0;
+    color: var(--ink-2);
+    word-break: auto-phrase;
   }
-  .setup {
-    display: grid;
-    gap: 16px;
-    margin-top: 24px;
-  }
-  fieldset {
+  .figures {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px 20px;
+    gap: 12px 36px;
+    margin: 6px 0 0;
+  }
+  .figures div {
+    display: flex;
+    flex-direction: column-reverse;
+  }
+  .figures dd {
     margin: 0;
-    padding: 12px 14px 14px;
-    border: 1px solid var(--table-line);
-    border-radius: 12px;
-    background: var(--table);
+    font-family: var(--font-figure);
+    font-weight: 300;
+    font-size: clamp(26px, 2.6vw, 36px);
+    letter-spacing: -0.02em;
   }
-  legend {
-    padding: 0 6px;
-    font-size: 14px;
-    color: var(--text-dim);
+  .figures dt {
+    font-size: 13px;
+    color: var(--muted);
   }
-  label {
-    display: inline-flex;
+  /* 光が指を追うガラスの札。枠は付けず、四辺を背景へぼかして溶け込ませる */
+  .card {
+    --lx: 30%;
+    --ly: 20%;
+    --fade: 28px;
+    display: grid;
+    gap: 8px;
+    padding: 22px 30px 20px;
+    background:
+      radial-gradient(260px 180px at var(--lx) var(--ly), oklch(100% 0 0 / 0.1), transparent 70%),
+      color-mix(in oklch, var(--paper-2) 45%, transparent);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    -webkit-mask-image:
+      linear-gradient(90deg, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent),
+      linear-gradient(transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent);
+    -webkit-mask-composite: source-in;
+    mask-image:
+      linear-gradient(90deg, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent),
+      linear-gradient(transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent);
+    mask-composite: intersect;
+  }
+
+  /* 右: 対局の準備（ガラスの面） */
+  .panel {
+    display: grid;
+    gap: 14px;
+    padding: 22px;
+    border-radius: 30px;
+    background: color-mix(in oklch, var(--paper-2) 62%, transparent);
+    box-shadow:
+      inset 0 0 0 1px var(--rule-2),
+      0 30px 60px -30px oklch(0% 0 0 / 0.6);
+    -webkit-backdrop-filter: blur(20px) saturate(1.2);
+    backdrop-filter: blur(20px) saturate(1.2);
+  }
+  .panel-head {
+    display: flex;
     align-items: center;
-    gap: 6px;
-    min-height: 44px;
-    cursor: pointer;
-  }
-  .level {
-    width: 100%;
     justify-content: space-between;
   }
-  select {
-    min-height: 40px;
-    min-width: 8em;
-    padding: 0 8px;
-    border-radius: 8px;
-    border: 1px solid rgb(255 255 255 / 0.2);
-    background: var(--table-deep);
-    color: var(--text);
-    font: inherit;
+  h2 {
+    margin: 0;
+    font-size: 26px;
+    font-weight: 600;
   }
-  input[type='radio'] {
-    width: 20px;
-    height: 20px;
-    accent-color: var(--accent);
+  .chip {
+    padding: 4px 12px;
+    border-radius: var(--radius-pill);
+    background: var(--surface-2);
+    font-size: 13px;
+    color: var(--ink-2);
   }
-  .primary,
-  .secondary {
-    min-height: 52px;
-    border-radius: 12px;
-    font-size: 17px;
-    font-weight: 700;
-    cursor: pointer;
-    width: 100%;
+  .setup-form {
+    display: grid;
+    gap: 14px;
   }
-  .primary {
+  fieldset {
+    display: grid;
+    gap: 8px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
     border: 0;
-    background: var(--accent);
-    color: var(--table-deep);
   }
-  .secondary {
+  legend {
+    float: left;
+    width: 100%;
+    padding: 0 0 8px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .seg,
+  .rows {
+    clear: both;
+  }
+  .rows {
+    display: grid;
+    gap: 6px;
+  }
+  /* 一覧の行（quiet-desk のタスクの行を参考） */
+  .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 52px;
+    padding: 4px 6px 4px 16px;
+    border: 0;
+    border-radius: 16px;
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1px var(--rule-2);
+    color: var(--ink);
+    text-align: left;
+    cursor: pointer;
+  }
+  .row select {
+    min-width: 8.5em;
+  }
+  /* 三麻の対面: 形は残して薄くする */
+  .row.vacant {
+    opacity: 0.4;
+    cursor: default;
+  }
+  .rules {
+    padding-right: 14px;
+    transition:
+      background-color var(--dur-short) var(--ease-out),
+      scale 0.25s var(--spring);
+  }
+  @media (hover: hover) {
+    .rules:hover {
+      background: var(--surface-2);
+    }
+  }
+  .rules:active {
+    scale: 0.98;
+  }
+  .rules-text {
     display: grid;
     gap: 2px;
-    padding: 8px 12px;
-    border: 1px solid rgb(255 255 255 / 0.2);
-    background: none;
+    font-weight: 500;
+  }
+  .rules small {
+    color: var(--muted);
+    font-size: 12px;
     font-weight: 400;
-    font-size: 15px;
   }
-  .more {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
-    margin-top: 20px;
+  .chev {
+    width: 18px;
+    height: 18px;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
   }
-  .more button {
-    min-height: 44px;
-    border-radius: 10px;
-    border: 1px solid var(--table-line);
+  .wide {
+    width: 100%;
+    min-height: 54px;
+    font-size: 16px;
+  }
+  .setup-form :global(.hold) {
+    width: 100%;
+    min-height: 54px;
+    font-size: 16px;
+  }
+
+  .foot {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .link {
+    min-height: var(--hit);
+    padding: 0 4px;
+    border: 0;
     background: none;
-    color: var(--text-dim);
-    font-size: 14px;
+    color: var(--ink-2);
+    text-decoration: underline var(--rule-hair) var(--rule-2);
+    text-underline-offset: 4px;
     cursor: pointer;
   }
-  .secondary small {
-    color: var(--text-dim);
-    font-size: 12px;
+
+  @keyframes emerge {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+  }
+  @keyframes sheen {
+    from {
+      background-position: 100% 0;
+    }
+    to {
+      background-position: 0 0;
+    }
+  }
+  @keyframes breathe {
+    50% {
+      opacity: 0.45;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    h1,
+    .dim {
+      animation: none;
+    }
+  }
+
+  /*
+   * 縦横比ごとの並べ方。
+   * 横長: 左に見出し、右に対局の準備。縦長: 一列に並べる。
+   * 縦長と背の低い横長では、対局の準備を詰めて（見出しの横に項目名、AI は横に 3 つ）高さを抑える
+   */
+  @media (orientation: portrait) {
+    .panels {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  @media (orientation: portrait), (max-height: 620px) {
+    .panel {
+      gap: 10px;
+      padding: 16px;
+      border-radius: 24px;
+    }
+    h2 {
+      font-size: 20px;
+    }
+    .setup-form {
+      gap: 10px;
+    }
+    /* 項目名を左、選択肢を右に並べる（legend は float なので描画上の凡例にならず、grid の項目になる） */
+    fieldset:not(.ai) {
+      grid-template-columns: 4.2em minmax(0, 1fr);
+      align-items: center;
+      gap: 0;
+    }
+    fieldset:not(.ai) legend {
+      width: auto;
+      padding: 0;
+    }
+    .ai legend {
+      padding-bottom: 0;
+    }
+    .rows {
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(0, 1fr);
+    }
+    .rows .row {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 2px;
+      min-height: 0;
+      padding: 6px;
+      border-radius: 14px;
+    }
+    .rows .row span {
+      padding-left: 6px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .row select {
+      min-width: 0;
+      width: 100%;
+    }
+    .rules {
+      min-height: 48px;
+    }
+    .rules-text {
+      min-width: 0;
+    }
+    .rules small {
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+    .wide,
+    .setup-form :global(.hold) {
+      min-height: 48px;
+    }
+  }
+  /* 縦長のスマホ: 説明文を省き、見出しまわりを詰める */
+  @media (orientation: portrait) and (max-width: 600px) {
+    .hero {
+      gap: 12px;
+      padding: 4px 2px 0;
+    }
+    .lead {
+      display: none;
+    }
+    .figures {
+      gap: 8px 28px;
+      margin: 0;
+    }
+    .figures dd {
+      font-size: 24px;
+    }
+  }
+  /* 背の低い横長（スマホ横など）: 見出しと役満の札、対局の準備だけにする */
+  @media (orientation: landscape) and (max-height: 620px) {
+    .top {
+      min-height: 36px;
+    }
+    .lead,
+    .figures,
+    .foot {
+      display: none;
+    }
+    .hero {
+      gap: 12px;
+      padding: 4px 0 0;
+    }
+    h1 {
+      font-size: clamp(24px, 3.4vw, 40px);
+    }
+  }
+  /* 背の低い縦長のスマホ（SE など）: 札と戦績の数字も省く */
+  @media (orientation: portrait) and (max-height: 760px) {
+    .figures {
+      display: none;
+    }
+  }
+  /* さらに背の低い横長: 余白と規則の補足を省く */
+  @media (orientation: landscape) and (max-height: 420px) {
+    .fit {
+      padding-top: max(8px, env(safe-area-inset-top));
+      padding-bottom: max(8px, env(safe-area-inset-bottom));
+    }
+    .panels {
+      padding: 4px 0 0;
+    }
+    .panel {
+      padding: 12px 14px;
+    }
+    .rules small {
+      display: none;
+    }
+    .rules {
+      min-height: var(--hit);
+    }
+  }
+  @media (orientation: portrait) and (max-width: 760px) {
+    /* 下端のアイコンの列の分を除いた高さに収める */
+    .screen {
+      height: calc(100dvh - var(--rail-h) - max(12px, env(safe-area-inset-bottom)));
+    }
+    .foot {
+      flex-wrap: wrap;
+    }
   }
 </style>

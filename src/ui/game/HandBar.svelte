@@ -2,7 +2,9 @@
   import type { PlayerAction } from '../../engine/actions';
   import type { TileId } from '../../engine/tile';
   import type { PlayerView } from '../../engine/view';
+  import { display } from '../display.svelte';
   import { dropIn, flipMove } from '../motion';
+  import { arrangeHand } from './hand-order';
   import Tile from '../table/Tile.svelte';
 
   interface Props {
@@ -18,7 +20,18 @@
 
   const r = $derived(view.round);
   const red = $derived(view.rules.redFives);
-  const hand = $derived(r ? [...r.myHand].sort((a, b) => a - b) : []);
+  // 自動整理がオフのときは前の並びを引き継ぐ。局が変わったら引き継がない
+  let prevOrder: TileId[] = [];
+  let prevRound = '';
+  const hand = $derived.by(() => {
+    if (!r) return [];
+    const t = view.table;
+    const round = `${view.extension}-${t.roundWind}-${t.roundNumber}-${t.honba}`;
+    const next = arrangeHand(round === prevRound ? prevOrder : [], r.myHand, display.autoSort);
+    prevOrder = next;
+    prevRound = round;
+    return next;
+  });
   const drawn = $derived(r?.myDrawn ?? null);
   const discardable = $derived(
     new Set(
@@ -50,37 +63,40 @@
 </script>
 
 <div class="hand" class:riichi-mode={riichiMode} role="group" aria-label="自分の手牌">
-  {#each hand as t (t)}
-    {@const ok = discardable.has(t)}
-    <button
-      class="slot"
-      class:selected={selected === t}
-      disabled={!ok}
-      animate:flipMove
-      onpointerdown={(e) => (lastPointer = e.pointerType)}
-      onpointerenter={(e) => e.pointerType === 'mouse' && ok && onPreview?.(t)}
-      onpointerleave={(e) => e.pointerType === 'mouse' && onPreview?.(null)}
-      onclick={() => onTile(t)}
-    >
-      <Tile tile={t} {red} dim={discardable.size > 0 && !ok} />
-    </button>
-  {/each}
-  {#if drawn !== null}
-    {#key drawn}
+  <!-- 幅は手牌14枚＋ツモの間隔で固定し、左詰めにする。打牌・ツモ・理牌で牌の位置がずれない -->
+  <div class="row">
+    {#each hand as t (t)}
+      {@const ok = discardable.has(t)}
       <button
-        in:dropIn
-        class="slot drawn"
-        class:selected={selected === drawn}
-        disabled={!discardable.has(drawn)}
+        class="slot"
+        class:selected={selected === t}
+        disabled={!ok}
+        animate:flipMove
         onpointerdown={(e) => (lastPointer = e.pointerType)}
-        onpointerenter={(e) => e.pointerType === 'mouse' && discardable.has(drawn) && onPreview?.(drawn)}
+        onpointerenter={(e) => e.pointerType === 'mouse' && ok && onPreview?.(t)}
         onpointerleave={(e) => e.pointerType === 'mouse' && onPreview?.(null)}
-        onclick={() => onTile(drawn)}
+        onclick={() => onTile(t)}
       >
-        <Tile tile={drawn} {red} dim={discardable.size > 0 && !discardable.has(drawn)} />
+        <Tile tile={t} {red} dim={discardable.size > 0 && !ok} />
       </button>
-    {/key}
-  {/if}
+    {/each}
+    {#if drawn !== null}
+      {#key drawn}
+        <button
+          in:dropIn
+          class="slot drawn"
+          class:selected={selected === drawn}
+          disabled={!discardable.has(drawn)}
+          onpointerdown={(e) => (lastPointer = e.pointerType)}
+          onpointerenter={(e) => e.pointerType === 'mouse' && discardable.has(drawn) && onPreview?.(drawn)}
+          onpointerleave={(e) => e.pointerType === 'mouse' && onPreview?.(null)}
+          onclick={() => onTile(drawn)}
+        >
+          <Tile tile={drawn} {red} dim={discardable.size > 0 && !discardable.has(drawn)} />
+        </button>
+      {/key}
+    {/if}
+  </div>
 </div>
 
 <style>
@@ -91,6 +107,13 @@
     align-items: flex-end;
     padding: 4px 8px 0;
     min-height: calc(var(--tile-w) * 4 / 3 + 20px);
+  }
+  .row {
+    display: flex;
+    justify-content: flex-start;
+    align-items: flex-end;
+    width: calc((var(--tile-w) + 2px) * 14 + var(--tile-w) * 0.35);
+    max-width: 100%;
   }
   .slot {
     appearance: none;
@@ -107,7 +130,7 @@
     cursor: default;
   }
   .slot :global(.tile) {
-    transition: transform 160ms ease-out;
+    transition: transform var(--dur-micro) var(--ease-out);
   }
   @media (hover: hover) {
     .slot:not(:disabled):hover :global(.tile) {
@@ -120,9 +143,9 @@
   .drawn {
     margin-left: calc(var(--tile-w) * 0.35);
   }
+  /* 立直で切れる牌: 白い線で囲む */
   .riichi-mode .slot:not(:disabled) :global(.tile) {
-    box-shadow:
-      0 0 0 2px var(--accent),
-      0 4px 8px rgb(0 0 0 / 0.3);
+    outline: var(--rule-heavy) solid var(--ink);
+    outline-offset: 2px;
   }
 </style>

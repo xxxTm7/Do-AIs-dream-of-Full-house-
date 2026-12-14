@@ -32,7 +32,7 @@
     gap: 6px;
     min-height: 30px;
     font-size: 13px;
-    color: var(--text-dim);
+    color: var(--muted);
   }
   .wait {
     display: inline-flex;
@@ -40,15 +40,18 @@
     gap: 2px;
   }
   .wait small {
-    font-variant-numeric: tabular-nums;
+    font-family: var(--font-figure);
+    font-weight: 500;
+    color: var(--ink-2);
   }
   .total {
     margin-left: 4px;
   }
+  /* フリテン: 太い線で囲む（色は増やさない） */
   .furiten {
-    padding: 1px 8px;
-    border-radius: 999px;
-    background: rgb(224 98 106 / 0.18);
-    color: var(--danger);
+    padding: 0 8px;
+    border: var(--rule-heavy) solid var(--ink);
+    color: var(--ink);
+    font-weight: 500;
   }
 </style>

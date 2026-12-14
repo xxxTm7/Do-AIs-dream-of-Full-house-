@@ -18,6 +18,15 @@ export interface WallStack {
  * 牌の並び（何がどこにあるか）は表示しない。見えるのは枚数とドラ表示牌だけ。
  */
 export function wallLayout(view: PlayerView): WallStack[][] {
+  return buildWall(view).sides;
+}
+
+/** 王牌の幢。嶺上牌の側から順に並べる（ドラ表示牌は嶺上牌の幢の次から） */
+export function deadWallStacks(view: PlayerView): WallStack[] {
+  return buildWall(view).dead;
+}
+
+function buildWall(view: PlayerView): { sides: WallStack[][]; dead: WallStack[] } {
   const r = view.round;
   const n = view.rules.players;
   const total = n === 4 ? 136 : 108;
@@ -26,7 +35,8 @@ export function wallLayout(view: PlayerView): WallStack[][] {
   const sides: WallStack[][] = Array.from({ length: n }, () =>
     Array.from({ length: perSide }, () => ({ top: false, bottom: false, indicator: null, dead: false })),
   );
-  if (!r) return sides;
+  const dead: WallStack[] = [];
+  if (!r) return { sides, dead };
 
   // リング上の幢の位置 → 席と辺の中の位置。リングは席0の辺から時計回り（席0 → 席n-1 → …）
   const at = (ringIndex: number): WallStack => {
@@ -60,10 +70,11 @@ export function wallLayout(view: PlayerView): WallStack[][] {
     s.top = true;
     s.bottom = true;
     s.dead = true;
+    dead.push(s);
   }
   const rinshanStacks = view.rules.rinshanCount / 2;
   r.doraIndicators.forEach((tile, i) => {
     at(start - deadStacks + rinshanStacks + i).indicator = tile;
   });
-  return sides;
+  return { sides, dead };
 }

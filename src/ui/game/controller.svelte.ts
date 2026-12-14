@@ -11,6 +11,7 @@ import { aiSeatSeed } from '../../runner/seed';
 import { WorkerAiPlayer } from '../../runner/worker-ai';
 import type { Action, GameEvent } from '../../engine/actions';
 import { aiPaceFactor } from '../display.svelte';
+import { AUTO_OFF, autoAction, type AutoPlay } from './auto-play';
 import { playCall, playRiichi, playTile, playWin } from '../sound';
 import { clearSave, saveGame } from '../../storage/save';
 import { recordGame } from '../../storage/stats';
@@ -45,7 +46,12 @@ const CALL_NAMES: Record<string, string> = {
 };
 
 /** AI の行動の後の待ち時間（ms） */
-const AI_PACE = { discard: 420, call: 650, other: 500 };
+// 2026-12-14 作成者「打牌が速く感じる」→ 420/650/500 から延ばした。実測（標準）の打牌の間隔は中央値 0.44 秒だった
+const AI_PACE = { discard: 720, call: 900, other: 720 };
+/** 毎回同じ間隔だと機械的に見えるので、±15% ばらつかせる（表示の待ち時間だけで、対局の結果には影響しない） */
+/** 局の終わりから結果の画面までの間（ms）。和了の発声は 1.7 秒出ている */
+const ROUND_END_HOLD = { win: 1500, draw: 700 };
+const jitter = () => 0.85 + Math.random() * 0.3;
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
@@ -68,6 +74,8 @@ export class GameController {
   saveFailed = $state(false);
   /** 持ち時間（ms）。持ち時間なしのルールや、手番でないときは null */
   clock = $state.raw<{ turn: number; bank: number } | null>(null);
+  /** 自動和了・鳴きなし・ツモ切り・自動北抜き（その局の間だけ有効。局が始まるたびにオフに戻す） */
+  auto = $state.raw<AutoPlay>({ ...AUTO_OFF });
   /** 発声（ポン・立直・ロンなど）の表示 */
   callouts = $state.raw<Callout[]>([]);
   private calloutSeq = 0;
@@ -97,7 +105,16 @@ export class GameController {
       onApplied: async ({ action, state, events }) => {
         this.state = state;
         this.persist();
+        // 前の局の自動操作を持ち越して、うっかり北抜きやツモ切りをしないようにする（自動整理は設定なので残す）
+        if (events.some((e) => e.type === 'roundStart')) this.auto = { ...AUTO_OFF };
         this.react(events);
+        // 局が終わったら、結果の画面を出す前に「ロン」「ツモ」の発声を見せる。
+        // 自分の和了（手動・自動とも）は AI の待ち時間が入らず、すぐ結果の画面で隠れていた
+        const end = events.find((e) => e.type === 'roundEnd');
+        if (end) {
+          await sleep(end.result.type === 'win' ? ROUND_END_HOLD.win : ROUND_END_HOLD.draw);
+          return;
+        }
         if (action.by !== 'system' && action.by !== this.humanSeat) {
           const t = action.act.type;
           if (t === 'pass') return;
@@ -107,7 +124,7 @@ export class GameController {
               : t === 'pon' || t === 'chi' || t === 'minkan'
                 ? AI_PACE.call
                 : AI_PACE.other;
-          await sleep(base * aiPaceFactor());
+          await sleep(base * aiPaceFactor() * jitter());
         }
       },
       beforeSystem: async (s, act) => {
@@ -175,6 +192,12 @@ export class GameController {
       setTimeout(() => answer(req.legal[0]!), 380);
       return;
     }
+    // 自動操作。打牌・和了は見えるように少し待ち、見送りはすぐ返す
+    const auto = autoAction(req, this.auto);
+    if (auto) {
+      setTimeout(() => !this.disposed && answer(auto), auto.type === 'pass' ? 120 : 380);
+      return;
+    }
     this.prompt = req;
     this.answer = answer;
     this.startClock(req);
@@ -203,6 +226,15 @@ export class GameController {
     if (this.tick !== null) clearInterval(this.tick);
     this.tick = null;
     this.clock = null;
+  }
+
+  /** 自動操作の切り替え。選択を待っている間にオンにしたら、その場で適用する */
+  setAuto(key: keyof AutoPlay, on: boolean): void {
+    this.auto = { ...this.auto, [key]: on };
+    const req = this.prompt;
+    if (!req) return;
+    const a = autoAction(req, this.auto);
+    if (a) this.choose(a);
   }
 
   choose(action: PlayerAction): void {

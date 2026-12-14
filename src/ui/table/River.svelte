@@ -38,22 +38,21 @@
 
 <style>
   .river {
-    --tile-w: 30px;
+    --tile-w: 33px;
     display: grid;
     grid-template-columns: repeat(6, auto);
     justify-content: start;
     align-content: start;
     gap: 3px 1px;
-    width: 196px;
+    width: calc((var(--tile-w) + 1px) * 6 + var(--tile-w) / 3);
   }
   .slot {
     display: inline-flex;
     align-items: flex-end;
   }
+  /* 直前の打牌: 白い線で囲む */
   .slot.last :global(.tile) {
-    transform: translateY(-3px);
-    box-shadow:
-      0 0 0 2px var(--accent),
-      0 6px 10px rgb(0 0 0 / 0.35);
+    outline: var(--rule-heavy) solid var(--ink);
+    outline-offset: 1px;
   }
 </style>

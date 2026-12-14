@@ -55,7 +55,7 @@
       await navigator.clipboard.writeText(exportRulesJson(rules));
       notice = 'JSON をコピーしました';
     } catch {
-      notice = 'コピーできませんでした。下の欄に書き出したので選択してコピーしてください';
+      notice = 'コピーできませんでした。下の欄から選んでコピーしてください';
       importText = exportRulesJson(rules);
     }
   }
@@ -82,30 +82,30 @@
     input.value = '';
     if (!file) return;
     if (file.size > 64 * 1024) {
-      importErrors = ['ファイルが大きすぎます（64KB まで）'];
+      importErrors = ['64KB を超えるファイルは読めません'];
       return;
     }
     load(await file.text());
   }
 </script>
 
-<main class="editor">
-  <header>
-    <h1>ルール（{rules.players === 4 ? '四人' : '三人'}麻雀）</h1>
-    <button class="close" onclick={onClose}>完了</button>
+<main class="page editor">
+  <header class="page-head">
+    <h1>{rules.players === 4 ? '四人' : '三人'}麻雀のルール</h1>
+    <button class="btn btn-primary" onclick={onClose}>完了</button>
   </header>
 
-  <section>
+  <section class="page-section">
     <h2>プリセット</h2>
     <div class="row wrap">
       {#each presets as p (p.id)}
-        <button class="chip" onclick={() => applyPreset(p.id)}>{p.name}</button>
+        <button class="btn chip" onclick={() => applyPreset(p.id)}>{p.name}</button>
       {/each}
     </div>
   </section>
 
   {#each sections as s (s.title)}
-    <section>
+    <section class="page-section">
       <h2>{s.title}</h2>
       {#each s.fields as f (f.path + f.label)}
         <div class="field">
@@ -128,6 +128,7 @@
               </span>
               <span class="num">
                 <input
+                  class="field-input"
                   type="number"
                   inputmode="numeric"
                   min={f.min}
@@ -142,7 +143,11 @@
           {:else if f.kind === 'select'}
             <label class="row">
               <span class="label">{f.label}</span>
-              <select value={getPath(rules, f.path)} onchange={(e) => set(f.path, e.currentTarget.value)}>
+              <select
+                class="field-input"
+                value={getPath(rules, f.path)}
+                onchange={(e) => set(f.path, e.currentTarget.value)}
+              >
                 {#each f.options as o (o.value)}<option value={o.value}>{o.label}</option>{/each}
               </select>
             </label>
@@ -152,6 +157,7 @@
               <span class="uma">
                 {#each rules.uma as u, i (i)}
                   <input
+                    class="field-input"
                     type="number"
                     inputmode="numeric"
                     aria-label="{i + 1}位のウマ"
@@ -169,12 +175,12 @@
     </section>
   {/each}
 
-  <section>
+  <section class="page-section">
     <h2>持ち時間</h2>
     <div class="field">
       <label class="row">
         <span class="label">
-          持ち時間あり<small>あなたの手番だけに適用。切れるとツモ切り・パスになる</small>
+          持ち時間あり<small>切れるとツモ切り・パス</small>
         </span>
         <input
           type="checkbox"
@@ -191,6 +197,7 @@
           <span class="label">1手の持ち時間</span>
           <span class="num">
             <input
+              class="field-input"
               type="number"
               inputmode="numeric"
               min={TIME_LIMIT.perTurn.min}
@@ -210,9 +217,10 @@
       </div>
       <div class="field">
         <label class="row">
-          <span class="label">追加の持ち時間<small>局をまたいで減っていく</small></span>
+          <span class="label">追加の持ち時間<small>局をまたいで減る</small></span>
           <span class="num">
             <input
+              class="field-input"
               type="number"
               inputmode="numeric"
               min={TIME_LIMIT.bank.min}
@@ -233,21 +241,22 @@
     {/if}
   </section>
 
-  <section>
+  <section class="page-section">
     <h2>JSON で保存・読み込み</h2>
     <div class="row wrap">
-      <button class="chip" onclick={download}>ファイルに保存</button>
-      <button class="chip" onclick={copy}>JSON をコピー</button>
-      <label class="chip file">
+      <button class="btn chip" onclick={download}>ファイルに保存</button>
+      <button class="btn chip" onclick={copy}>JSON をコピー</button>
+      <label class="btn chip file">
         ファイルを読み込む
         <input type="file" accept="application/json,.json" onchange={onFile} />
       </label>
     </div>
     <textarea
+      class="field-input"
       bind:value={importText}
       rows="4"
       placeholder="ここに JSON を貼り付けて「貼り付けた JSON を読み込む」"></textarea>
-    <button class="chip" disabled={importText.trim() === ''} onclick={() => load(importText)}>
+    <button class="btn chip" disabled={importText.trim() === ''} onclick={() => load(importText)}>
       貼り付けた JSON を読み込む
     </button>
     {#if importErrors.length > 0}
@@ -262,38 +271,9 @@
 <style>
   .editor {
     max-width: 640px;
-    margin: 0 auto;
-    padding: max(16px, env(safe-area-inset-top)) 16px 48px;
-  }
-  header {
-    position: sticky;
-    top: 0;
-    z-index: 2;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 8px 0;
-    background: var(--table-deep);
-  }
-  h1 {
-    margin: 0;
-    font-size: 20px;
-  }
-  h2 {
-    margin: 0 0 6px;
-    font-size: 15px;
-    color: var(--text-dim);
-    font-weight: 400;
-  }
-  section {
-    margin-top: 18px;
-    padding: 12px 14px;
-    border-radius: 12px;
-    background: var(--table);
-    box-shadow: inset 0 0 0 1px var(--table-line);
   }
   .field + .field {
-    border-top: 1px solid var(--table-line);
+    border-top: var(--rule-hair) solid var(--rule-2);
   }
   .row {
     display: flex;
@@ -315,32 +295,17 @@
   }
   .label {
     display: grid;
+    gap: 2px;
   }
   small {
     font-size: 12px;
-    color: var(--text-dim);
-  }
-  input[type='checkbox'] {
-    width: 22px;
-    height: 22px;
-    flex: none;
-    accent-color: var(--accent);
-  }
-  input[type='number'],
-  select,
-  textarea {
-    min-height: 40px;
-    padding: 0 8px;
-    border-radius: 8px;
-    border: 1px solid rgb(255 255 255 / 0.2);
-    background: var(--table-deep);
-    color: var(--text);
-    font: inherit;
+    color: var(--muted);
   }
   input[type='number'] {
     width: 6.5em;
     text-align: right;
-    font-variant-numeric: tabular-nums;
+    font-family: var(--font-figure);
+    font-weight: 500;
   }
   .uma input {
     flex: 1;
@@ -357,36 +322,23 @@
     gap: 4px;
   }
   .unit {
-    color: var(--text-dim);
+    color: var(--muted);
     font-size: 13px;
   }
   textarea {
     width: 100%;
     margin: 10px 0 8px;
     padding: 8px;
-    font-family: ui-monospace, monospace;
+    font-family: var(--font-figure);
     font-size: 13px;
   }
-  .chip,
-  .close {
-    min-height: 44px;
+  .chip {
+    min-height: var(--hit);
     padding: 0 14px;
-    border-radius: 10px;
-    border: 1px solid rgb(255 255 255 / 0.2);
-    background: var(--table-deep);
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
+    font-size: 15px;
   }
-  .close {
-    background: var(--accent);
-    color: var(--table-deep);
-    border: 0;
-    font-weight: 700;
-  }
-  .chip:disabled {
-    opacity: 0.5;
-    cursor: default;
+  .file {
+    position: relative;
   }
   .file input {
     position: absolute;
@@ -395,15 +347,18 @@
     opacity: 0;
   }
   .file:focus-within {
-    outline: 2px solid var(--accent);
+    outline: var(--rule-heavy) solid var(--focus);
+    outline-offset: 2px;
   }
+  /* エラー: 左に太い線 */
   .errors {
     margin: 8px 0 0;
-    padding-left: 18px;
-    color: var(--danger);
+    padding: 4px 0 4px 26px;
+    border-left: var(--rule-heavy) solid var(--ink);
   }
   .notice {
     margin: 8px 0 0;
-    color: var(--accent);
+    color: var(--ink);
+    font-weight: 500;
   }
 </style>

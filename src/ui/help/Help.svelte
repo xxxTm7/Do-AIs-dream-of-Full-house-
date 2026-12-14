@@ -9,13 +9,13 @@
   let { rules, onClose }: Props = $props();
 </script>
 
-<main class="help">
-  <header>
-    <h1>役と遊び方</h1>
-    <button class="close" onclick={onClose}>閉じる</button>
+<main class="page help">
+  <header class="page-head">
+    <h1>rule</h1>
+    <button class="btn btn-primary" onclick={onClose}>閉じる</button>
   </header>
 
-  <section>
+  <section class="page-section">
     <h2>操作</h2>
     <ul class="howto">
       <li>
@@ -31,7 +31,7 @@
     </ul>
   </section>
 
-  <section>
+  <section class="page-section">
     <h2>いまのルールの要点</h2>
     <ul class="howto">
       <li>
@@ -54,7 +54,7 @@
     </ul>
   </section>
 
-  <section>
+  <section class="page-section">
     <h2>役</h2>
     <table>
       <thead><tr><th>役</th><th>門前</th><th>副露</th><th>条件</th></tr></thead>
@@ -76,7 +76,7 @@
     </p>
   </section>
 
-  <section>
+  <section class="page-section">
     <h2>役満</h2>
     <table>
       <tbody>
@@ -91,7 +91,7 @@
     </table>
   </section>
 
-  <section>
+  <section class="page-section">
     <h2>クレジット</h2>
     <p class="credit">
       牌の画像: FluffyStuff「<a
@@ -106,7 +106,16 @@
         rel="noopener noreferrer"
       >
         CC BY 4.0
-      </a>）。牌の表と絵柄を1枚に合成し、ファイルを軽量化して使っています。
+      </a>）。牌の表と絵柄を1枚に合成し、裏面の色を赤から青に変え、ファイルを軽量化して使っています。
+    </p>
+    <p class="credit">
+      フォント: Geist・Geist Mono（The Geist Project Authors）、IBM Plex Sans JP（IBM Corp.）。いずれも<a
+        href="https://openfontlicense.org/"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        SIL Open Font License 1.1
+      </a>。
     </p>
   </section>
 </main>
@@ -114,35 +123,6 @@
 <style>
   .help {
     max-width: 720px;
-    margin: 0 auto;
-    padding: max(16px, env(safe-area-inset-top)) 16px 48px;
-  }
-  header {
-    position: sticky;
-    top: 0;
-    z-index: 2;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 8px 0;
-    background: var(--table-deep);
-  }
-  h1 {
-    margin: 0;
-    font-size: 20px;
-  }
-  h2 {
-    margin: 0 0 8px;
-    font-size: 15px;
-    font-weight: 400;
-    color: var(--text-dim);
-  }
-  section {
-    margin-top: 18px;
-    padding: 12px 14px;
-    border-radius: 12px;
-    background: var(--table);
-    box-shadow: inset 0 0 0 1px var(--table-line);
   }
   .howto {
     margin: 0;
@@ -157,49 +137,41 @@
   th,
   td {
     padding: 7px 4px;
-    border-top: 1px solid var(--table-line);
+    border-top: var(--rule-hair) solid var(--rule-2);
     text-align: left;
     vertical-align: top;
   }
   thead th {
     border-top: 0;
+    border-bottom: var(--rule-heavy) solid var(--rule);
     font-size: 12px;
-    font-weight: 400;
-    color: var(--text-dim);
+    font-weight: 500;
+    color: var(--muted);
   }
   tbody th {
-    font-weight: 700;
+    font-weight: 500;
     white-space: nowrap;
   }
   td:not(.note) {
     text-align: center;
     white-space: nowrap;
-    font-variant-numeric: tabular-nums;
+    font-family: var(--font-figure);
+    font-weight: 500;
   }
   .note {
-    color: var(--text-dim);
+    color: var(--muted);
   }
   .foot {
     margin: 10px 0 0;
     font-size: 13px;
-    color: var(--text-dim);
+    color: var(--muted);
   }
   .credit {
     margin: 0;
     font-size: 14px;
     line-height: 1.7;
   }
-  .credit a {
-    color: var(--accent);
-  }
-  .close {
-    min-height: 44px;
-    padding: 0 14px;
-    border-radius: 10px;
-    border: 0;
-    background: var(--accent);
-    color: var(--table-deep);
-    font-weight: 700;
-    cursor: pointer;
+  .credit + .credit {
+    margin-top: 8px;
   }
 </style>

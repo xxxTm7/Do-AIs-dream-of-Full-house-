@@ -10,6 +10,7 @@
   import Settings from './ui/Settings.svelte';
   import Stats from './ui/Stats.svelte';
   import Help from './ui/help/Help.svelte';
+  import NavRail from './ui/NavRail.svelte';
   import { unlockAudio } from './ui/sound';
 
   const prefs = loadPrefs();
@@ -45,7 +46,7 @@
     if (!loaded) {
       clearSave();
       canResume = false;
-      message = '保存されていた対局を読み込めなかったため、削除しました。';
+      message = '途中の対局を読み込めず、削除しました';
       return;
     }
     const { saved, state, notes } = loaded;
@@ -68,37 +69,55 @@
   {#key ctrl}
     <GameScreen {ctrl} onExit={exit} />
   {/key}
-{:else if screen === 'rules'}
-  <RuleEditor {rules} onChange={setRules} onClose={() => (screen = 'title')} />
-{:else if screen === 'settings'}
-  <Settings onClose={() => (screen = 'title')} />
-{:else if screen === 'stats'}
-  <Stats onClose={() => (screen = 'title')} />
-{:else if screen === 'help'}
-  <Help {rules} onClose={() => (screen = 'title')} />
 {:else}
-  {#if message}<p class="message" role="status">{message}</p>{/if}
-  <Title
-    {canResume}
-    {rules}
-    {levels}
-    onPlayers={setPlayers}
-    onRules={setRules}
-    onLevels={setLevels}
-    onEditRules={() => (screen = 'rules')}
-    onOpen={(s) => (screen = s)}
-    onStart={start}
-    onResume={resume}
-  />
+  <!-- 対局画面以外: 左（縦長の狭い画面では下）のアイコンの列でページを行き来する -->
+  <NavRail current={screen === 'rules' ? null : screen} onNavigate={(p) => (screen = p)} />
+  <div class="shell">
+    {#if screen === 'rules'}
+      <RuleEditor {rules} onChange={setRules} onClose={() => (screen = 'title')} />
+    {:else if screen === 'settings'}
+      <Settings onClose={() => (screen = 'title')} />
+    {:else if screen === 'stats'}
+      <Stats onClose={() => (screen = 'title')} />
+    {:else if screen === 'help'}
+      <Help {rules} onClose={() => (screen = 'title')} />
+    {:else}
+      {#if message}<p class="message" role="status">{message}</p>{/if}
+      <Title
+        {canResume}
+        {rules}
+        {levels}
+        onPlayers={setPlayers}
+        onRules={setRules}
+        onLevels={setLevels}
+        onEditRules={() => (screen = 'rules')}
+        onOpen={(s) => (screen = s)}
+        onStart={start}
+        onResume={resume}
+      />
+    {/if}
+  </div>
 {/if}
 
 <style>
+  /* アイコンの列の分だけ中身をずらす（縦長の狭い画面では下に余白を取る） */
+  .shell {
+    min-height: 100%;
+    padding-left: calc(var(--rail-w) + max(10px, env(safe-area-inset-left)));
+  }
+  @media (orientation: portrait) and (max-width: 760px) {
+    .shell {
+      padding-left: 0;
+      padding-bottom: calc(var(--rail-h) + max(12px, env(safe-area-inset-bottom)));
+    }
+  }
+  /* お知らせ: 左に太い線 */
   .message {
     max-width: 520px;
     margin: 16px auto 0;
     padding: 10px 14px;
-    border-radius: 10px;
-    background: var(--panel);
-    color: var(--danger);
+    border-left: var(--rule-heavy) solid var(--ink);
+    background: var(--paper-2);
+    color: var(--ink);
   }
 </style>

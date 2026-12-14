@@ -17,10 +17,6 @@
 <div class="center">
   <div class="round">
     <div class="name">{roundLabel(view.table, view.extension)}</div>
-    <div class="sub">
-      <span aria-label="積み棒">{view.table.honba}本場</span>
-      <span aria-label="供託">供託 {view.table.riichiSticks}</span>
-    </div>
     {#if view.round}
       <div class="remain" aria-label="残り枚数">残り {view.round.wallRemaining}</div>
     {/if}
@@ -41,37 +37,36 @@
 <style>
   .center {
     position: absolute;
-    left: 250px;
-    top: 250px;
-    width: 220px;
-    height: 220px;
-    border-radius: 14px;
-    background: var(--table-deep);
-    box-shadow: inset 0 0 0 1px var(--table-line);
+    left: 244px;
+    top: 244px;
+    width: 232px;
+    height: 232px;
+    background: var(--paper-3);
+    box-shadow:
+      inset 0 0 0 var(--rule-hair) var(--rule),
+      inset 0 0 0 calc(var(--keyline-gap) + var(--rule-hair)) var(--paper-3),
+      inset 0 0 0 calc(var(--keyline-gap) + var(--rule-hair) * 2) var(--rule-2);
   }
   .round {
     position: absolute;
-    inset: 50px 56px;
+    inset: 52px 58px;
     display: grid;
     place-content: center;
     text-align: center;
     gap: 4px;
   }
   .name {
-    font-size: 22px;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-  }
-  .sub {
-    display: flex;
-    gap: 10px;
-    justify-content: center;
-    font-size: 13px;
-    color: var(--text-dim);
+    font-family: var(--font-display);
+    font-size: 34px;
+    font-weight: var(--display-weight);
+    line-height: 1.05;
+    letter-spacing: var(--tracking-display);
   }
   .remain {
-    font-size: 14px;
-    font-variant-numeric: tabular-nums;
+    font-family: var(--font-figure);
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--ink-2);
   }
   /* 文字は回転させず、各席の方向の辺に置く */
   .seat {
@@ -79,7 +74,6 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    font-variant-numeric: tabular-nums;
   }
   .pos0 {
     left: 0;
@@ -109,55 +103,60 @@
   .wind {
     display: inline-grid;
     place-items: center;
-    width: 24px;
-    height: 24px;
-    border-radius: 6px;
-    font-size: 15px;
-    color: var(--text-dim);
-    box-shadow: inset 0 0 0 1px var(--table-line);
+    width: 26px;
+    height: 26px;
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--muted);
+    box-shadow: inset 0 0 0 var(--rule-hair) var(--rule-2);
   }
+  /* 親は塗りを反転 */
   .wind.dealer {
-    color: var(--table-deep);
-    background: var(--accent);
+    color: var(--accent-ink);
+    background: var(--ink);
+    box-shadow: none;
   }
   .score {
-    font-size: 17px;
+    font-family: var(--font-figure);
+    font-size: 19px;
+    font-weight: 500;
+    color: var(--ink-2);
   }
   .pos1 .score,
   .pos3 .score {
     writing-mode: vertical-rl;
     text-orientation: mixed;
-    font-size: 15px;
+    font-size: 17px;
   }
+  /* 手番: 点数を白くし、辺に太い線を引く */
   .turn .score {
-    color: var(--accent);
+    color: var(--ink);
   }
   .turn::after {
     content: '';
     position: absolute;
-    border-radius: 2px;
-    background: var(--accent);
+    background: var(--ink);
   }
   .pos0.turn::after {
     bottom: -7px;
     left: 50%;
     width: 64px;
     margin-left: -32px;
-    height: 3px;
+    height: var(--rule-heavy);
   }
   .pos2.turn::after {
     top: -7px;
     left: 50%;
     width: 64px;
     margin-left: -32px;
-    height: 3px;
+    height: var(--rule-heavy);
   }
   .pos1.turn::after,
   .pos3.turn::after {
     top: 50%;
     height: 64px;
     margin-top: -32px;
-    width: 3px;
+    width: var(--rule-heavy);
   }
   .pos1.turn::after {
     right: -6px;
@@ -165,11 +164,10 @@
   .pos3.turn::after {
     left: -6px;
   }
+  /* 立直棒: 白い棒に紙の色の点（色を増やさない） */
   .stick {
     position: absolute;
-    border-radius: 3px;
-    background: #f1ece0;
-    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.15);
+    background: var(--ink);
   }
   .pos0 .stick,
   .pos2 .stick {
@@ -206,6 +204,6 @@
     height: 4px;
     margin: -2px 0 0 -2px;
     border-radius: 50%;
-    background: var(--ink-red);
+    background: var(--paper-3);
   }
 </style>

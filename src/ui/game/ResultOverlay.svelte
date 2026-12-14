@@ -2,9 +2,10 @@
   import type { Seat } from '../../engine/state';
   import type { TileId } from '../../engine/tile';
   import type { PlayerView } from '../../engine/view';
-  import { DRAW_REASON_NAMES, formatDelta, formatPoints, LIMIT_NAMES } from '../labels';
+  import { DRAW_REASON_NAMES, formatPoints, LIMIT_NAMES } from '../labels';
   import MeldRow from '../table/MeldRow.svelte';
   import Tile from '../table/Tile.svelte';
+  import PointFlow from './PointFlow.svelte';
 
   interface Props {
     view: PlayerView;
@@ -29,79 +30,74 @@
 {#if view.pending.kind === 'roundEnd'}
   {@const res = view.pending.result}
   <div class="overlay" role="dialog" aria-modal="true" aria-labelledby="result-title">
-    <div class="panel">
-      {#if res.type === 'win'}
-        {#each res.wins as w, i (i)}
-          <section class="win">
-            <h2 id={i === 0 ? 'result-title' : undefined}>
-              {seatName(w.winner)}の{w.loser === null ? 'ツモ' : 'ロン'}
-              {#if w.loser !== null}<span class="from">（{seatName(w.loser)}から）</span>{/if}
-            </h2>
-            <div class="hand">
-              {#each sortTiles(w.hand.filter((t) => t !== w.winningTile)) as t (t)}<Tile
-                  tile={t}
-                  {red}
-                />{/each}
-              <span class="winning"><Tile tile={w.winningTile} {red} highlight /></span>
-              <MeldRow melds={w.melds} kita={[]} owner={w.winner} players={n} {red} />
-            </div>
-            <ul class="yaku">
-              {#each w.score.yakuman as y (y.id)}
-                <li><span>{y.name}</span><span>{y.multiplier === 2 ? 'ダブル役満' : '役満'}</span></li>
-              {/each}
-              {#each w.score.yaku as y (y.id)}
-                <li><span>{y.name}</span><span>{y.han}翻</span></li>
-              {/each}
-              {#if w.score.yakuman.length === 0}
-                {#if w.score.dora.dora > 0}<li><span>ドラ</span><span>{w.score.dora.dora}翻</span></li>{/if}
-                {#if w.score.dora.aka > 0}<li><span>赤ドラ</span><span>{w.score.dora.aka}翻</span></li>{/if}
-                {#if w.score.dora.ura > 0}<li><span>裏ドラ</span><span>{w.score.dora.ura}翻</span></li>{/if}
-                {#if w.score.dora.kita > 0}<li>
-                    <span>抜きドラ</span><span>{w.score.dora.kita}翻</span>
-                  </li>{/if}
-              {/if}
-            </ul>
-            <p class="total">
-              {#if w.score.yakuman.length === 0}{w.score.fu}符 {w.score.han}翻{/if}
-              {LIMIT_NAMES[w.score.limit]}
-            </p>
-          </section>
-        {/each}
-      {:else}
-        <h2 id="result-title">{DRAW_REASON_NAMES[res.reason]}</h2>
-        {#if res.reason === 'exhaustive'}
-          <p class="tenpai">
-            {#each seats as s (s)}
-              <span>{seatName(s)}: {res.tenpai.includes(s) ? 'テンパイ' : 'ノーテン'}</span>
-            {/each}
-          </p>
-          {#if res.nagashi.length > 0}<p>流し満貫: {res.nagashi.map(seatName).join('、')}</p>{/if}
-        {/if}
-        {#each res.revealed as r (r.seat)}
-          <div class="revealed">
-            <span class="who">{seatName(r.seat)}</span>
-            {#each sortTiles(r.hand) as t (t)}<Tile tile={t} {red} />{/each}
-          </div>
-        {/each}
-      {/if}
-      <table class="deltas">
-        <tbody>
-          {#each seats as s (s)}
-            {@const d = res.deltas[s] ?? 0}
-            <tr>
-              <th scope="row">{seatName(s)}</th>
-              <td>{formatPoints(view.scores[s] ?? 0)}</td>
-              <td class:plus={d > 0} class:minus={d < 0}>{formatDelta(d)}</td>
-            </tr>
+    <div class="panel keyline split">
+      <div class="detail">
+        {#if res.type === 'win'}
+          {#each res.wins as w, i (i)}
+            <section class="win">
+              <h2 id={i === 0 ? 'result-title' : undefined}>
+                {seatName(w.winner)}の{w.loser === null ? 'ツモ' : 'ロン'}
+                {#if w.loser !== null}<span class="from">{seatName(w.loser)}から</span>{/if}
+              </h2>
+              <div class="hand">
+                {#each sortTiles(w.hand.filter((t) => t !== w.winningTile)) as t (t)}<Tile
+                    tile={t}
+                    {red}
+                  />{/each}
+                <span class="winning"><Tile tile={w.winningTile} {red} highlight /></span>
+                <MeldRow melds={w.melds} kita={[]} owner={w.winner} players={n} {red} />
+              </div>
+              <ul class="yaku">
+                {#each w.score.yakuman as y (y.id)}
+                  <li><span>{y.name}</span><span>{y.multiplier === 2 ? 'ダブル役満' : '役満'}</span></li>
+                {/each}
+                {#each w.score.yaku as y (y.id)}
+                  <li><span>{y.name}</span><span>{y.han}翻</span></li>
+                {/each}
+                {#if w.score.yakuman.length === 0}
+                  {#if w.score.dora.dora > 0}<li><span>ドラ</span><span>{w.score.dora.dora}翻</span></li>{/if}
+                  {#if w.score.dora.aka > 0}<li><span>赤ドラ</span><span>{w.score.dora.aka}翻</span></li>{/if}
+                  {#if w.score.dora.ura > 0}<li><span>裏ドラ</span><span>{w.score.dora.ura}翻</span></li>{/if}
+                  {#if w.score.dora.kita > 0}<li>
+                      <span>抜きドラ</span><span>{w.score.dora.kita}翻</span>
+                    </li>{/if}
+                {/if}
+              </ul>
+              <p class="total">
+                {#if w.score.yakuman.length === 0}{w.score.fu}符 {w.score.han}翻{/if}
+                {LIMIT_NAMES[w.score.limit]}
+              </p>
+            </section>
           {/each}
-        </tbody>
-      </table>
-      <button class="next" onclick={onNext}>{view.pending.gameOver ? '最終結果へ' : '次の局へ'}</button>
+        {:else}
+          <h2 id="result-title">{DRAW_REASON_NAMES[res.reason]}</h2>
+          {#if res.reason === 'exhaustive'}
+            <p class="tenpai">
+              {#each seats as s (s)}
+                <span>{seatName(s)}: {res.tenpai.includes(s) ? 'テンパイ' : 'ノーテン'}</span>
+              {/each}
+            </p>
+            {#if res.nagashi.length > 0}<p>流し満貫: {res.nagashi.map(seatName).join('、')}</p>{/if}
+          {/if}
+          {#each res.revealed as r (r.seat)}
+            <div class="revealed">
+              <span class="who">{seatName(r.seat)}</span>
+              {#each sortTiles(r.hand) as t (t)}<Tile tile={t} {red} />{/each}
+            </div>
+          {/each}
+        {/if}
+      </div>
+      <div class="summary">
+        <PointFlow {view} deltas={res.deltas} transfers={res.transfers} {seatName} />
+        <button class="btn btn-primary next" onclick={onNext}>
+          {view.pending.gameOver ? '最終結果へ' : '次の局へ'}
+        </button>
+      </div>
     </div>
   </div>
 {:else if view.pending.kind === 'gameEnd'}
   <div class="overlay" role="dialog" aria-modal="true" aria-labelledby="final-title">
-    <div class="panel">
+    <div class="panel keyline">
       <h2 id="final-title">対局終了</h2>
       <table class="deltas final">
         <thead><tr><th>順位</th><th></th><th>点数</th><th>ポイント</th></tr></thead>
@@ -118,7 +114,7 @@
           {/each}
         </tbody>
       </table>
-      <button class="next" onclick={onExit}>タイトルへ戻る</button>
+      <button class="btn btn-primary next" onclick={onExit}>タイトルへ戻る</button>
     </div>
   </div>
 {/if}
@@ -130,35 +126,38 @@
     display: grid;
     place-items: center;
     padding: 16px;
-    background: rgb(8 12 20 / 0.55);
+    background: var(--scrim);
     z-index: 20;
-    animation: fade 220ms ease-out;
+    animation: fade var(--dur-long) var(--ease-out);
   }
+  /* 二重線の枠。影も角丸も付けない */
   .panel {
     --tile-w: clamp(20px, 5.2vw, 34px);
     width: min(640px, 100%);
     max-height: calc(100dvh - 32px);
     overflow: auto;
-    padding: 20px 22px;
-    border-radius: 16px;
-    background: var(--panel);
-    box-shadow:
-      0 0 0 1px rgb(255 255 255 / 0.1),
-      0 24px 60px rgb(0 0 0 / 0.5);
+    padding: 24px 28px;
+    background: var(--paper-2);
+    animation: rise var(--dur-long) var(--ease-out);
   }
   h2 {
-    margin: 0 0 12px;
-    font-size: 20px;
+    margin: 0 0 14px;
+    font-family: var(--font-display);
+    font-size: 28px;
+    font-weight: var(--display-weight);
+    line-height: 1.1;
+    letter-spacing: var(--tracking-display);
   }
   .from {
+    font-family: var(--font-body);
     font-size: 15px;
     font-weight: 400;
-    color: var(--text-dim);
+    color: var(--muted);
   }
   .win + .win {
-    margin-top: 18px;
-    padding-top: 14px;
-    border-top: 1px solid var(--table-line);
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: var(--rule-hair) solid var(--rule);
   }
   .hand,
   .revealed {
@@ -166,7 +165,7 @@
     flex-wrap: wrap;
     align-items: flex-end;
     gap: 1px;
-    margin-bottom: 10px;
+    margin-bottom: 12px;
   }
   .hand :global(.melds) {
     --tile-w: clamp(18px, 4.6vw, 30px);
@@ -178,7 +177,7 @@
   .who {
     width: 3.5em;
     font-size: 14px;
-    color: var(--text-dim);
+    color: var(--muted);
   }
   .yaku {
     list-style: none;
@@ -190,13 +189,21 @@
   .yaku li {
     display: flex;
     justify-content: space-between;
-    padding: 2px 0;
+    padding: 5px 0;
+    border-bottom: var(--rule-hair) solid var(--rule-2);
     break-inside: avoid;
   }
+  .yaku li span + span {
+    font-family: var(--font-figure);
+    font-weight: 500;
+    color: var(--ink-2);
+  }
   .total {
-    margin: 10px 0 0;
-    font-size: 18px;
-    font-weight: 700;
+    margin: 12px 0 0;
+    font-family: var(--font-display);
+    font-size: 24px;
+    font-weight: var(--display-weight);
+    letter-spacing: var(--tracking-display);
     text-align: right;
   }
   .tenpai {
@@ -204,52 +211,114 @@
     flex-wrap: wrap;
     gap: 6px 16px;
   }
+  .summary :global(.flow) {
+    margin-top: 16px;
+  }
   .deltas {
     width: 100%;
-    margin-top: 14px;
+    margin-top: 16px;
     border-collapse: collapse;
-    font-variant-numeric: tabular-nums;
+    font-family: var(--font-figure);
+    font-weight: 500;
   }
   .deltas th,
   .deltas td {
-    padding: 6px 4px;
+    padding: 7px 4px;
     text-align: right;
-    border-top: 1px solid var(--table-line);
+    border-top: var(--rule-hair) solid var(--rule-2);
   }
   .deltas th[scope='row'] {
     text-align: left;
+    font-family: var(--font-body);
     font-weight: 400;
   }
   .final thead th {
+    border-top: 0;
+    border-bottom: var(--rule-heavy) solid var(--rule);
+    font-family: var(--font-body);
     font-size: 13px;
-    font-weight: 400;
-    color: var(--text-dim);
+    font-weight: 500;
+    color: var(--muted);
   }
+  .final thead th:first-child,
+  .final td:first-child {
+    width: 4em;
+    text-align: left;
+  }
+  /* 自分の行は地を一段暗くする */
   .me {
-    color: var(--accent);
+    background: var(--paper-3);
   }
+  .me th[scope='row'] {
+    font-weight: 500;
+  }
+  /* 増減は符号と明るさで表す（色は増やさない） */
   .plus {
-    color: #8fd19e;
+    color: var(--ink);
   }
   .minus {
-    color: var(--danger);
+    color: var(--muted);
   }
   .next {
-    display: block;
-    margin: 18px auto 0;
-    min-height: 48px;
-    min-width: 180px;
-    border: 0;
-    border-radius: 10px;
-    background: var(--accent);
-    color: var(--table-deep);
+    display: flex;
+    margin: 20px auto 0;
+    min-width: 200px;
     font-size: 16px;
-    font-weight: 700;
-    cursor: pointer;
+  }
+  /* 「次へ」は枠の下端に留め、内容が長くてもスクロールせずに押せるようにする */
+  .next {
+    position: sticky;
+    bottom: 0;
+  }
+  /* 背の低い横長の画面（スマホ横）: 左に手牌と役、右に点数と「次へ」を並べて 1 画面に収める */
+  @media (orientation: landscape) and (max-height: 500px) {
+    .overlay {
+      padding: 8px;
+    }
+    .panel {
+      --tile-w: clamp(16px, 3.4vw, 26px);
+      width: min(860px, 100%);
+      max-height: calc(100dvh - 16px);
+      padding: 14px 18px;
+    }
+    .split {
+      display: grid;
+      grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+      column-gap: 20px;
+      align-items: start;
+    }
+    .hand :global(.melds) {
+      --tile-w: clamp(14px, 3vw, 22px);
+    }
+    h2 {
+      font-size: 20px;
+      margin-bottom: 8px;
+    }
+    .total {
+      font-size: 18px;
+      margin-top: 6px;
+    }
+    .yaku li {
+      padding: 3px 0;
+      font-size: 14px;
+    }
+    .summary :global(.flow) {
+      margin-top: 0;
+    }
+    .next {
+      width: 100%;
+      margin-top: 12px;
+    }
   }
   @keyframes fade {
     from {
       opacity: 0;
+    }
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: scale(0.96);
     }
   }
 </style>

@@ -25,16 +25,10 @@
 {#each callouts as c (c.id)}
   {@const at = AT[posOf(c.seat)] ?? AT[0]!}
   {@const fx = effectLevel()}
+  {@const still = motionMs() === 0}
   {@const strong = c.kind !== 'call'}
-  <div
-    class="callout {c.kind} fx-{fx}"
-    class:still={motionMs() === 0}
-    style:left="{at.x}px"
-    style:top="{at.y}px"
-    role="status"
-  >
-    {#if strong && fx !== 'off'}<span class="glow" aria-hidden="true"></span>{/if}
-    {#if (c.kind === 'yakuman' || (c.kind === 'win' && fx === 'standard')) && fx !== 'off'}
+  <div class="callout {c.kind} fx-{fx}" class:still style:left="{at.x}px" style:top="{at.y}px" role="status">
+    {#if (c.kind === 'yakuman' || (c.kind === 'win' && fx === 'standard')) && fx !== 'off' && !still}
       <span class="particles" aria-hidden="true">
         {#each PARTICLES as p, i (i)}
           <span class="p" style:--dx="{p.dx}px" style:--dy="{p.dy}px" style:animation-delay="{p.delay}ms"
@@ -43,6 +37,11 @@
       </span>
     {/if}
     <span class="text">{c.text}</span>
+    <!-- 立直・和了・役満: 寸法線のような細線が左から引かれる（役満は上下に 2 本） -->
+    {#if strong && fx !== 'off'}
+      <span class="dim below" aria-hidden="true"></span>
+      {#if c.kind === 'yakuman'}<span class="dim above" aria-hidden="true"></span>{/if}
+    {/if}
   </div>
 {/each}
 
@@ -57,34 +56,61 @@
   }
   .text {
     position: relative;
-    padding: 6px 22px 8px;
-    border-radius: 12px;
-    background: rgb(12 18 30 / 0.82);
-    box-shadow: 0 0 0 1px rgb(255 255 255 / 0.14);
-    font-family: var(--font-tile);
-    font-size: 40px;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    color: var(--text);
-    animation: pop 1100ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    padding: 4px 22px 6px;
+    border: var(--rule-hair) solid var(--rule);
+    background: var(--paper-3);
+    font-family: var(--font-display);
+    font-size: 36px;
+    font-weight: var(--display-weight);
+    line-height: 1.2;
+    white-space: nowrap;
+    color: var(--ink);
+    animation: pop 1100ms var(--ease-out) both;
   }
   .riichi .text,
   .win .text,
   .yakuman .text {
-    font-size: 52px;
-    color: var(--accent);
+    font-size: 48px;
     animation-duration: 1700ms;
   }
-  .glow {
-    position: absolute;
-    width: 260px;
-    height: 260px;
-    border-radius: 50%;
-    background: radial-gradient(circle, rgb(212 169 79 / 0.55), rgb(212 169 79 / 0) 65%);
-    animation: glow 1700ms ease-out both;
+  /* 和了・役満は塗りを反転する */
+  .win .text,
+  .yakuman .text {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--accent-ink);
   }
-  .fx-subtle .glow {
-    opacity: 0.55;
+  .dim {
+    position: absolute;
+    left: -10px;
+    right: -10px;
+    height: var(--rule-hair);
+    background: var(--ink);
+    transform-origin: left center;
+    animation: draw 1700ms var(--ease-out) both;
+  }
+  .dim.below {
+    bottom: -12px;
+  }
+  .dim.above {
+    top: -12px;
+  }
+  /* 両端の 45° の目盛り */
+  .dim::before,
+  .dim::after {
+    content: '';
+    position: absolute;
+    top: -6px;
+    width: var(--rule-hair);
+    height: 13px;
+    background: var(--ink);
+    transform: rotate(45deg);
+  }
+  .dim::before {
+    left: 0;
+  }
+  .dim::after {
+    right: 0;
   }
   .particles {
     position: absolute;
@@ -93,45 +119,54 @@
   }
   .p {
     position: absolute;
-    width: 6px;
-    height: 6px;
-    margin: -3px;
-    border-radius: 50%;
-    background: #f3d58c;
-    animation: burst 1200ms cubic-bezier(0.1, 0.7, 0.3, 1) both;
+    width: 5px;
+    height: 5px;
+    margin: -2.5px;
+    background: var(--ink);
+    animation: burst 1200ms var(--ease-out) both;
   }
+  /* 動きを切っているときは、出たまま止めて表示する（消すのは controller の時間切れ） */
   .still .text,
-  .still .glow,
-  .still .p {
-    animation-duration: 1ms;
+  .still .dim {
+    animation: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .text,
+    .dim {
+      animation: none;
+    }
   }
   @keyframes pop {
     0% {
       opacity: 0;
-      transform: scale(0.86);
+      transform: scale(0.95);
     }
-    14% {
+    12% {
       opacity: 1;
       transform: scale(1);
     }
-    80% {
+    85% {
       opacity: 1;
     }
     100% {
       opacity: 0;
     }
   }
-  @keyframes glow {
-    0% {
-      opacity: 0;
-      transform: scale(0.6);
+  @keyframes draw {
+    0%,
+    8% {
+      opacity: 1;
+      transform: scaleX(0);
     }
-    25% {
+    34% {
+      transform: scaleX(1);
+    }
+    85% {
       opacity: 1;
     }
     100% {
       opacity: 0;
-      transform: scale(1.25);
+      transform: scaleX(1);
     }
   }
   @keyframes burst {
