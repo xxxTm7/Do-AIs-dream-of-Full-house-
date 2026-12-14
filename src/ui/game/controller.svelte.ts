@@ -5,7 +5,13 @@ import type { GameState, Seat } from '../../engine/state';
 import { toPlayerView, type PlayerView } from '../../engine/view';
 import type { RuleConfig } from '../../rules/types';
 import { LocalAiPlayer } from '../../runner/local-ai';
-import { defaultAction, type Decision, type DecisionRequest, type Player } from '../../runner/player';
+import {
+  defaultAction,
+  type Decision,
+  type DecisionContext,
+  type DecisionRequest,
+  type Player,
+} from '../../runner/player';
 import { GameRunner, type RunnerNote } from '../../runner/runner';
 import { aiSeatSeed } from '../../runner/seed';
 import { WorkerAiPlayer } from '../../runner/worker-ai';
@@ -45,7 +51,7 @@ const CALL_NAMES: Record<string, string> = {
   ankan: 'カン',
 };
 
-/** AI の行動の後の待ち時間（ms） */
+/** AI が行動する前の待ち時間（ms） */
 // 2026-12-14 作成者「打牌が速く感じる」→ 420/650/500 から延ばした。実測（標準）の打牌の間隔は中央値 0.44 秒だった
 const AI_PACE = { discard: 720, call: 900, other: 720 };
 /** 毎回同じ間隔だと機械的に見えるので、±15% ばらつかせる（表示の待ち時間だけで、対局の結果には影響しない） */
@@ -54,6 +60,32 @@ const ROUND_END_HOLD = { win: 1500, draw: 700 };
 const jitter = () => 0.85 + Math.random() * 0.3;
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
+/**
+ * AI の席。決めた行動を、種類に応じた間を置いてから返す（パスは待たない）。
+ * 間を「AI が行動する前」に置くので、自分の番は前の AI の打牌の直後から操作でき、
+ * 自分の打牌の後は下家の AI の間で同じだけ空く
+ */
+class PacedAiPlayer implements Player {
+  constructor(private readonly inner: Player) {}
+  async decide(req: DecisionRequest, ctx: DecisionContext): Promise<Decision> {
+    const decision = await this.inner.decide(req, ctx);
+    const t = decision.action.type;
+    if (t !== 'pass') {
+      const base =
+        t === 'discard'
+          ? AI_PACE.discard
+          : t === 'pon' || t === 'chi' || t === 'minkan'
+            ? AI_PACE.call
+            : AI_PACE.other;
+      await sleep(base * aiPaceFactor() * jitter());
+    }
+    return decision;
+  }
+  dispose(): void {
+    this.inner.dispose?.();
+  }
+}
 
 class HumanPlayer implements Player {
   constructor(private readonly ctrl: GameController) {}
@@ -97,12 +129,12 @@ export class GameController {
     this.players = setup.levels.map((level, seat) => {
       if (level === null) return new HumanPlayer(this);
       const seed = aiSeatSeed(setup.seed, seat);
-      return useWorker ? new WorkerAiPlayer(level, seed) : new LocalAiPlayer(level, seed);
+      return new PacedAiPlayer(useWorker ? new WorkerAiPlayer(level, seed) : new LocalAiPlayer(level, seed));
     });
     this.runner = new GameRunner(initial, {
       players: this.players,
       ...(resume ? { actions: resume.actions, notes: resume.notes } : {}),
-      onApplied: async ({ action, state, events }) => {
+      onApplied: async ({ state, events }) => {
         this.state = state;
         this.persist();
         // 前の局の自動操作を持ち越して、うっかり北抜きやツモ切りをしないようにする（自動整理は設定なので残す）
@@ -111,26 +143,7 @@ export class GameController {
         // 局が終わったら、結果の画面を出す前に「ロン」「ツモ」の発声を見せる。
         // 自分の和了（手動・自動とも）は AI の待ち時間が入らず、すぐ結果の画面で隠れていた
         const end = events.find((e) => e.type === 'roundEnd');
-        if (end) {
-          await sleep(end.result.type === 'win' ? ROUND_END_HOLD.win : ROUND_END_HOLD.draw);
-          return;
-        }
-        // 自分の打牌の後も、AI どうしの打牌と同じだけ間を置く（すぐ下家が切ると速く感じる）
-        if (action.by === this.humanSeat && action.act.type === 'discard') {
-          await sleep(AI_PACE.discard * aiPaceFactor() * jitter());
-          return;
-        }
-        if (action.by !== 'system' && action.by !== this.humanSeat) {
-          const t = action.act.type;
-          if (t === 'pass') return;
-          const base =
-            t === 'discard'
-              ? AI_PACE.discard
-              : t === 'pon' || t === 'chi' || t === 'minkan'
-                ? AI_PACE.call
-                : AI_PACE.other;
-          await sleep(base * aiPaceFactor() * jitter());
-        }
+        if (end) await sleep(end.result.type === 'win' ? ROUND_END_HOLD.win : ROUND_END_HOLD.draw);
       },
       beforeSystem: async (s, act) => {
         if (act.type !== 'nextRound') return;
