@@ -11,7 +11,7 @@
   // 背景の元画像（作成者が提供した雀卓の写真。縮小し、メタデータは消してある）
   import tablePhoto from '../assets/title/table.jpg';
   import YakumanReel from './title/YakumanReel.svelte';
-  import { titleMotion, titleMotionAllowed, titleStill } from './title/title-motion.svelte';
+  import { titleStill } from './title/title-motion.svelte';
 
   interface Props {
     canResume: boolean;
@@ -153,19 +153,6 @@
   <GlyphBackdrop image={tablePhoto} />
 
   <div class="fit" bind:this={fitEl}>
-    <header class="top">
-      {#if titleMotionAllowed()}
-        <button
-          class="btn btn-quiet motion"
-          aria-pressed={titleMotion.paused}
-          title="背景と牌の帯の動きを止める"
-          onclick={() => (titleMotion.paused = !titleMotion.paused)}
-        >
-          {titleMotion.paused ? '動きを再開' : '動きを止める'}
-        </button>
-      {/if}
-    </header>
-
     <main class="panels">
       <section class="hero" class:still>
         <h1>Do AIs <span class="dim">dream</span> of<br />Full house?</h1>
@@ -298,7 +285,7 @@
     position: relative;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto 1fr auto;
+    grid-template-rows: 1fr auto;
     width: calc(100% / var(--s));
     height: calc(100% / var(--s));
     padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
@@ -314,27 +301,11 @@
     overflow: visible;
   }
 
-  .top,
   .panels,
   .foot {
     width: 100%;
     max-width: 1240px;
     justify-self: center;
-  }
-
-  .top {
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 12px;
-    min-height: 48px;
-  }
-  .motion {
-    min-height: 40px;
-    padding: 0 14px;
-    font-size: 13px;
-    box-shadow: none;
   }
 
   .panels {
@@ -695,9 +666,6 @@
   }
   /* 背の低い横長（スマホ横など）: 見出しと役満の札、対局の準備だけにする */
   @media (orientation: landscape) and (max-height: 620px) {
-    .top {
-      min-height: 36px;
-    }
     .lead,
     .figures,
     .foot {
