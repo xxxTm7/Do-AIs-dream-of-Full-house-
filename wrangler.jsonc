@@ -4,8 +4,17 @@
   "$schema": "https://unpkg.com/wrangler/config-schema.json",
   "name": "do-ais-dream-of-full-house",
   "compatibility_date": "2026-12-01",
+  // workers.dev の URL で公開する。既定値と同じだが、明示しないと wrangler が警告を出す
+  "workers_dev": true,
+  // main 以外のブランチのビルドにも確認用 URL を付ける（既定値と同じ。不要なら false）
+  "preview_urls": true,
+  // デプロイ時に wrangler の利用統計を Cloudflare に送らない
+  "send_metrics": false,
   "assets": {
     "directory": "./dist",
     "not_found_handling": "single-page-application",
   },
+  // main 以外のブランチのビルドは Workers Builds が `npx wrangler preview` で行い、この項目がないと失敗する。
+  // このプロジェクトは静的アセットだけなので、ブランチ用に別の設定は要らず空でよい
+  "previews": {},
 }
