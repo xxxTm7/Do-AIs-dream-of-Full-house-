@@ -139,15 +139,6 @@
     void tick().then(refit);
   });
 
-  // 対局のガラスの面の光の点もポインタを追う
-  let panelEl: HTMLElement | undefined = $state();
-  $effect(() => {
-    const el = panelEl;
-    if (!el) return;
-    el.addEventListener('pointermove', moveLight);
-    return () => el.removeEventListener('pointermove', moveLight);
-  });
-
   /** ガラスの札の光を指・ポインタの位置へ寄せる（quiet-desk の時計の札を参考） */
   function moveLight(e: PointerEvent) {
     if (still) return;
@@ -157,6 +148,13 @@
     el.style.setProperty('--ly', `${(((e.clientY - r.top) / r.height) * 100).toFixed(1)}%`);
   }
 </script>
+
+{#snippet swap()}
+  <svg class="swap" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h14l-3-3M20 16H6l3 3" /></svg>
+{/snippet}
+{#snippet arrow()}
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+{/snippet}
 
 <div class="screen" class:scroll={!fits} bind:this={screenEl}>
   <GlyphBackdrop image={tablePhoto} />
@@ -179,96 +177,88 @@
         </div>
       </section>
 
-      <section class="panel setup" aria-labelledby="setup-title" bind:this={panelEl}>
-        <div class="panel-head">
-          <h2 id="setup-title">対局</h2>
-          <span class="chip">{rules.length === 'tonpuu' ? '東風戦' : '半荘戦'}</span>
+      <!-- 右: 対局の準備。枠を置かず、文の単語を押して選ぶ（「四人 で 東風戦 を打つ」） -->
+      <section class="setup" aria-labelledby="setup-title">
+        <div class="setup-head">
+          <h2 id="setup-title" class="tag">NEW GAME</h2>
+          <button type="button" class="rule-link" onclick={onEditRules}>
+            rule {rules.startingPoints.toLocaleString('ja-JP')}・赤{rules.redFives.m +
+              rules.redFives.p +
+              rules.redFives.s}・{rules.kuitan ? '喰いタン' : '喰いタンなし'}{rules.timeLimit
+              ? '・持ち時間'
+              : ''}
+            <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+          </button>
         </div>
-        {#if canResume}
-          <button class="btn btn-primary wide" onclick={onResume}>続きから打つ</button>
-        {/if}
         <form
-          class="setup-form"
+          class="sentence"
           onsubmit={(e) => {
             e.preventDefault();
             start();
           }}
         >
-          <div class="group" role="radiogroup" aria-labelledby="g-players">
-            <span class="legend" id="g-players">人数</span>
-            <div class="seg">
-              <label>
-                <input type="radio" name="players" checked={players === 4} onchange={() => onPlayers(4)} />
-                四人麻雀
-              </label>
-              <label>
-                <input type="radio" name="players" checked={players === 3} onchange={() => onPlayers(3)} />
-                三人麻雀
-              </label>
-            </div>
+          <div class="line" role="radiogroup" aria-label="人数">
+            <label class="word">
+              <input type="radio" name="players" checked={players === 4} onchange={() => onPlayers(4)} />
+              {@render swap()}四人
+            </label>
+            <label class="word">
+              <input type="radio" name="players" checked={players === 3} onchange={() => onPlayers(3)} />
+              {@render swap()}三人
+            </label>
+            <span class="joint" aria-hidden="true">で</span>
           </div>
-          <div class="group" role="radiogroup" aria-labelledby="g-length">
-            <span class="legend" id="g-length">長さ</span>
-            <div class="seg">
-              <label>
-                <input
-                  type="radio"
-                  name="length"
-                  checked={rules.length === 'tonpuu'}
-                  onchange={() => onRules({ ...rules, length: 'tonpuu' })}
-                />
-                東風戦
-              </label>
-              <label>
-                <input
-                  type="radio"
-                  name="length"
-                  checked={rules.length === 'hanchan'}
-                  onchange={() => onRules({ ...rules, length: 'hanchan' })}
-                />
-                半荘戦
-              </label>
-            </div>
+          <div class="line" role="radiogroup" aria-label="長さ">
+            <label class="word">
+              <input
+                type="radio"
+                name="length"
+                checked={rules.length === 'tonpuu'}
+                onchange={() => onRules({ ...rules, length: 'tonpuu' })}
+              />
+              {@render swap()}東風戦
+            </label>
+            <label class="word">
+              <input
+                type="radio"
+                name="length"
+                checked={rules.length === 'hanchan'}
+                onchange={() => onRules({ ...rules, length: 'hanchan' })}
+              />
+              {@render swap()}半荘戦
+            </label>
+            <span class="joint" aria-hidden="true">を打つ</span>
           </div>
-          <div class="group ai" role="group" aria-labelledby="g-ai">
-            <span class="legend" id="g-ai">AI の強さ</span>
-            <div class="rows">
-              {#each opponents as o (o.name)}
-                <label class="row" class:vacant={o.vacant}>
-                  <span>{o.name}</span>
-                  {#if o.vacant}
-                    <select class="field-input" disabled><option>空席</option></select>
-                  {:else}
-                    <select
-                      class="field-input"
-                      value={levels[o.idx]}
-                      onchange={(e) => setLevel(o.idx, e.currentTarget.value as AiLevel)}
-                    >
-                      {#each AI_LEVELS as l (l)}<option value={l}>{AI_LEVEL_NAMES[l]}</option>{/each}
-                    </select>
-                  {/if}
+          <div class="ai" role="group" aria-label="AI の強さ">
+            <span class="vs" aria-hidden="true">vs</span>
+            {#each opponents as o (o.name)}
+              {#if o.vacant}
+                <span class="pick vacant">{o.name}<b>空席</b></span>
+              {:else}
+                <label class="pick">
+                  {o.name}<b>{AI_LEVEL_NAMES[levels[o.idx] ?? 'beginner']}</b>
+                  <select
+                    value={levels[o.idx]}
+                    onchange={(e) => setLevel(o.idx, e.currentTarget.value as AiLevel)}
+                  >
+                    {#each AI_LEVELS as l (l)}<option value={l}>{AI_LEVEL_NAMES[l]}</option>{/each}
+                  </select>
                 </label>
-              {/each}
-            </div>
+              {/if}
+            {/each}
           </div>
-          <button type="button" class="row rules" onclick={onEditRules}>
-            <span class="rules-text">
-              ルールを見る・変える
-              <small>
-                配給 {rules.startingPoints.toLocaleString('ja-JP')}点・赤{rules.redFives.m +
-                  rules.redFives.p +
-                  rules.redFives.s}枚・{rules.kuitan ? '喰いタンあり' : '喰いタンなし'}{rules.timeLimit
-                  ? '・持ち時間あり'
-                  : ''}
-              </small>
-            </span>
-            <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
-          </button>
-          {#if canResume}
-            <HoldButton label="新しく始める" hint="長押しで開始。途中の対局は消えます" onConfirm={start} />
-          {:else}
-            <button class="btn btn-primary wide" type="submit">対局を始める</button>
-          {/if}
+          <div class="go-row">
+            {#if canResume}
+              <button type="button" class="go" onclick={onResume}>
+                <span class="disc">{@render arrow()}</span>続きから打つ
+              </button>
+              <HoldButton label="新しく始める" hint="長押しで開始。途中の対局は消えます" onConfirm={start} />
+            {:else}
+              <button type="submit" class="go">
+                <span class="disc">{@render arrow()}</span>対局を始める
+              </button>
+            {/if}
+          </div>
         </form>
       </section>
     </main>
@@ -408,214 +398,58 @@
   }
 
   /*
-   * 右: 対局の準備。iOS 26 の Liquid Glass を参考にした透明なガラスの面
-   * - 地はごく薄い紺。後ろの写真をぼかし、彩度を上げて透かす（文字の読みやすさのため暗さは少し残す）
-   * - 縁の反射: 左上と右下が明るい細い線（::after）。上辺の内側に明るい線
-   * - 屈折の代わりに、縁の内側を少し明るくして厚みのあるガラスに見せる。光の点はポインタを追う
-   * 本当の屈折（背景のゆがみ）は Safari・Firefox で作れないので入れていない
+   * 右: 対局の準備。枠を置かず、大きな文の単語を押して選ぶ。
+   * 選んでいる語を大きく下線付きで、もう一方の語を小さな札で横に出し、札を押すと入れ替わる
    */
-  .panel {
-    --lx: 78%;
-    --ly: 0%;
-    position: relative;
-    isolation: isolate;
+  .setup {
+    --veil: oklch(16% 0.06 262 / 0.75);
+    --disc: 88px;
+    container-type: inline-size;
     display: grid;
-    gap: 14px;
-    padding: 22px;
-    border-radius: 30px;
-    background:
-      radial-gradient(440px 280px at var(--lx) var(--ly), oklch(100% 0 0 / 0.1), transparent 70%),
-      linear-gradient(
-        160deg,
-        oklch(100% 0 0 / 0.13),
-        oklch(100% 0 0 / 0.03) 34%,
-        oklch(100% 0 0 / 0.01) 66%,
-        oklch(100% 0 0 / 0.07)
-      ),
-      oklch(17% 0.06 262 / 0.3);
-    box-shadow:
-      inset 0 1px 0 oklch(100% 0 0 / 0.42),
-      inset 0 -1px 0 oklch(100% 0 0 / 0.1),
-      inset 14px 14px 28px -20px oklch(100% 0 0 / 0.3),
-      inset -14px -14px 28px -20px oklch(100% 0 0 / 0.16),
-      0 30px 60px -28px oklch(4% 0.04 262 / 0.7),
-      0 2px 12px -4px oklch(4% 0.04 262 / 0.35);
-    -webkit-backdrop-filter: blur(22px) saturate(1.8) brightness(1.06);
-    backdrop-filter: blur(22px) saturate(1.8) brightness(1.06);
+    align-content: center;
+    gap: 18px;
+    padding: 20px 4px 8px 28px;
+    border-left: 1px solid var(--rule-2);
   }
-  /* 縁の反射。線だけを残すため、内側をマスクで抜く */
-  .panel::after {
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    padding: 1px;
-    border-radius: inherit;
-    background: linear-gradient(
-      135deg,
-      oklch(100% 0 0 / 0.75),
-      oklch(100% 0 0 / 0.16) 24%,
-      oklch(100% 0 0 / 0.05) 50%,
-      oklch(100% 0 0 / 0.16) 76%,
-      oklch(100% 0 0 / 0.5)
-    );
-    -webkit-mask-image: linear-gradient(#000 0 0), linear-gradient(#000 0 0);
-    -webkit-mask-clip: content-box, border-box;
-    -webkit-mask-composite: xor;
-    mask-image: linear-gradient(#000 0 0), linear-gradient(#000 0 0);
-    mask-clip: content-box, border-box;
-    mask-composite: exclude;
-    pointer-events: none;
-    content: '';
-  }
-  /* ぼかしに対応していないブラウザと、透明度を下げる設定では、ほぼ不透明にして文字を読めるようにする */
-  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    .panel {
-      background-color: color-mix(in oklch, var(--paper-2) 94%, transparent);
-    }
-  }
-  @media (prefers-reduced-transparency: reduce) {
-    .panel {
-      background-color: var(--paper-2);
-    }
-  }
-  /* ガラスの中の部品: 線ではなく淡い塗りと上辺の光で区切る */
-  /* 明るいガラスの上でも項目名が読めるよう、灰色を少し明るくする */
-  .panel .legend,
-  .panel .rules small {
-    color: color-mix(in oklch, var(--muted), var(--ink-2) 50%);
-  }
-  .panel .chip {
-    background: oklch(100% 0 0 / 0.1);
-    box-shadow:
-      inset 0 1px 0 oklch(100% 0 0 / 0.3),
-      inset 0 0 0 1px oklch(100% 0 0 / 0.08);
-  }
-  .panel .seg {
-    background: oklch(8% 0.05 262 / 0.28);
-    box-shadow:
-      inset 0 1px 2px oklch(0% 0 0 / 0.3),
-      inset 0 0 0 1px oklch(100% 0 0 / 0.1);
-  }
-  .panel .seg::before {
-    background: linear-gradient(180deg, oklch(100% 0 0), oklch(92% 0.02 245));
-    box-shadow:
-      inset 0 1px 0 oklch(100% 0 0),
-      inset 0 -1px 0 oklch(78% 0.04 245 / 0.6),
-      0 6px 16px -6px oklch(4% 0.04 262 / 0.7);
-  }
-  .panel .row {
-    background: oklch(100% 0 0 / 0.06);
-    box-shadow:
-      inset 0 1px 0 oklch(100% 0 0 / 0.16),
-      inset 0 0 0 1px oklch(100% 0 0 / 0.07);
-  }
-  .panel .field-input {
-    border-color: transparent;
-    background: oklch(100% 0 0 / 0.1);
-    box-shadow:
-      inset 0 1px 0 oklch(100% 0 0 / 0.26),
-      inset 0 0 0 1px oklch(100% 0 0 / 0.08);
-  }
-  /* 開いた一覧は不透明な地にする（透明だと OS の一覧の地と文字が重なる） */
-  .panel .field-input option {
-    background: var(--paper-2);
-  }
-  .panel .btn-primary {
-    background: linear-gradient(180deg, oklch(100% 0 0), oklch(91% 0.025 245));
-    box-shadow:
-      inset 0 1px 0 oklch(100% 0 0),
-      inset 0 -1px 0 oklch(78% 0.04 245 / 0.6),
-      0 12px 28px -12px oklch(4% 0.04 262 / 0.8);
-  }
-  .panel-head {
+  .setup-head {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
+    gap: 4px 12px;
   }
-  h2 {
+  .tag {
     margin: 0;
-    font-size: 26px;
-    font-weight: 600;
-  }
-  .chip {
-    padding: 4px 12px;
-    border-radius: var(--radius-pill);
-    background: var(--surface-2);
-    font-size: 13px;
-    color: var(--ink-2);
-  }
-  .setup-form {
-    display: grid;
-    gap: 14px;
-  }
-  /*
-   * 項目のまとまり。fieldset と legend は Safari で grid の並べ方が他のブラウザと違い、
-   * 縦長のスマホで選択肢が狭い列に入って文字が縦に折り返されたので、div と role で組む
-   */
-  .group {
-    display: grid;
-    gap: 8px;
-    min-width: 0;
-  }
-  .legend {
-    font-size: 13px;
-    color: var(--muted);
-  }
-  .rows {
-    display: grid;
-    gap: 6px;
-  }
-  /* 一覧の行（quiet-desk のタスクの行を参考） */
-  .row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    min-height: 52px;
-    padding: 4px 6px 4px 16px;
-    border: 0;
-    border-radius: 16px;
-    background: var(--surface);
-    box-shadow: inset 0 0 0 1px var(--rule-2);
-    color: var(--ink);
-    text-align: left;
-    cursor: pointer;
-  }
-  .row select {
-    min-width: 8.5em;
-  }
-  /* 三麻の対面: 形は残して薄くする */
-  .row.vacant {
-    opacity: 0.4;
-    cursor: default;
-  }
-  .rules {
-    padding-right: 14px;
-    transition:
-      background-color var(--dur-short) var(--ease-out),
-      scale 0.25s var(--spring);
-  }
-  @media (hover: hover) {
-    .panel .rules:hover {
-      background: oklch(100% 0 0 / 0.11);
-    }
-  }
-  .rules:active {
-    scale: 0.98;
-  }
-  .rules-text {
-    display: grid;
-    gap: 2px;
-    font-weight: 500;
-  }
-  .rules small {
-    color: var(--muted);
+    font-family: var(--font-figure);
     font-size: 12px;
     font-weight: 400;
+    letter-spacing: 0.14em;
+    color: var(--muted);
+  }
+  .rule-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: var(--hit);
+    padding: 0 6px 0 12px;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: var(--veil);
+    box-shadow: inset 0 0 0 1px var(--rule-2);
+    font-family: var(--font-figure);
+    font-size: 12px;
+    color: var(--ink-2);
+    cursor: pointer;
+    transition: background-color var(--dur-short) var(--ease-out);
+  }
+  @media (hover: hover) {
+    .rule-link:hover {
+      background: oklch(28% 0.07 262 / 0.85);
+    }
   }
   .chev {
-    width: 18px;
-    height: 18px;
+    width: 16px;
+    height: 16px;
     flex: none;
     fill: none;
     stroke: currentColor;
@@ -623,15 +457,236 @@
     stroke-linecap: round;
     stroke-linejoin: round;
   }
-  .wide {
-    width: 100%;
-    min-height: 54px;
-    font-size: 16px;
+  .sentence {
+    display: grid;
+    gap: 16px;
+    /* 背景の明るい文字の粒の上でも文字を読みやすくする */
+    text-shadow: 0 1px 14px oklch(14% 0.06 262 / 0.9);
   }
-  .setup-form :global(.hold) {
+  .line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 14px;
+    font-size: clamp(34px, 11.5cqi, 64px);
+    font-weight: 600;
+    line-height: 1.14;
+    letter-spacing: -0.02em;
+  }
+  .word {
+    position: relative;
+    cursor: pointer;
+  }
+  .word input {
+    position: absolute;
+    inset: 0;
     width: 100%;
-    min-height: 54px;
-    font-size: 16px;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .word:has(input:checked) {
+    text-decoration: underline 3px oklch(100% 0 0 / 0.55);
+    text-underline-offset: 0.2em;
+    animation: word-in 0.45s var(--spring);
+  }
+  /* 選んでいない語: 小さな札にして後ろへ */
+  .word:not(:has(input:checked)) {
+    order: 1;
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: var(--hit);
+    margin-top: 0.12em;
+    padding: 0 14px 0 12px;
+    border-radius: var(--radius-pill);
+    background: var(--veil);
+    box-shadow: inset 0 0 0 1px var(--rule-2);
+    font-size: 17px;
+    font-weight: 500;
+    letter-spacing: 0;
+    color: var(--ink-2);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    transition: background-color var(--dur-short) var(--ease-out);
+  }
+  @media (hover: hover) {
+    .word:not(:has(input:checked)):hover {
+      background: oklch(28% 0.07 262 / 0.85);
+      color: var(--ink);
+    }
+  }
+  .word:has(input:focus-visible) {
+    outline: var(--rule-heavy) solid var(--focus);
+    outline-offset: 4px;
+    border-radius: 8px;
+  }
+  .swap {
+    width: 15px;
+    height: 15px;
+    fill: none;
+    stroke: var(--muted);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .word:has(input:checked) .swap {
+    display: none;
+  }
+  .joint {
+    order: 2;
+    font-size: 0.5em;
+    font-weight: 400;
+    letter-spacing: 0;
+    color: var(--ink-2);
+  }
+  /* AI の強さ: 相手ごとの札。札全体が選択欄 */
+  .ai {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 4px;
+    font-size: 15px;
+  }
+  .vs {
+    padding: 4px 7px;
+    border-radius: 6px;
+    background: var(--veil);
+    font-family: var(--font-figure);
+    color: var(--muted);
+  }
+  .pick {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: var(--hit);
+    padding: 0 32px 0 16px;
+    border-radius: var(--radius-pill);
+    background: var(--veil);
+    box-shadow: inset 0 0 0 1px var(--rule-2);
+    color: var(--ink-2);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    cursor: pointer;
+    transition: background-color var(--dur-short) var(--ease-out);
+  }
+  .pick b {
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .pick::after {
+    position: absolute;
+    right: 15px;
+    top: 50%;
+    width: 6px;
+    height: 6px;
+    border-right: 1.5px solid var(--muted);
+    border-bottom: 1.5px solid var(--muted);
+    translate: 0 -70%;
+    rotate: 45deg;
+    content: '';
+  }
+  .pick select {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    font: inherit;
+    cursor: pointer;
+    appearance: none;
+  }
+  .pick option {
+    background: var(--paper-2);
+    color: var(--ink);
+  }
+  @media (hover: hover) {
+    .pick:not(.vacant):hover {
+      background: oklch(28% 0.07 262 / 0.85);
+    }
+  }
+  .pick:has(select:focus-visible) {
+    outline: var(--rule-heavy) solid var(--focus);
+    outline-offset: 2px;
+  }
+  /* 三麻の対面: 形は残して薄くする */
+  .pick.vacant {
+    opacity: 0.4;
+    cursor: default;
+  }
+  /* 矢印は消すが、幅は四麻の札と同じにする（人数で全体の縮み方が変わらないように） */
+  .pick.vacant::after {
+    visibility: hidden;
+  }
+  /* 始める: 丸い矢印のボタンと文字 */
+  .go-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px 28px;
+    margin-top: 12px;
+  }
+  .go {
+    display: inline-flex;
+    align-items: center;
+    gap: 18px;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .disc {
+    display: grid;
+    place-items: center;
+    width: var(--disc);
+    height: var(--disc);
+    border-radius: 50%;
+    background: var(--ink);
+    color: var(--accent-ink);
+    box-shadow: 0 0 0 8px oklch(100% 0 0 / 0.08);
+    transition:
+      box-shadow 0.3s var(--ease-out),
+      scale 0.3s var(--spring);
+  }
+  .disc svg {
+    width: 38%;
+    height: 38%;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: translate 0.3s var(--spring);
+  }
+  @media (hover: hover) {
+    .go:hover .disc {
+      box-shadow: 0 0 0 13px oklch(100% 0 0 / 0.12);
+    }
+    .go:hover .disc svg {
+      translate: 3px 0;
+    }
+  }
+  .go:active .disc {
+    scale: 0.94;
+  }
+  .go:focus-visible {
+    outline: none;
+  }
+  .go:focus-visible .disc {
+    outline: var(--rule-heavy) solid var(--focus);
+    outline-offset: 12px;
+  }
+  .go-row :global(.hold) {
+    min-height: 48px;
+    padding: 0 22px;
   }
 
   .foot {
@@ -660,6 +715,12 @@
       transform: translateY(12px);
     }
   }
+  @keyframes word-in {
+    from {
+      opacity: 0.3;
+      translate: 0 0.12em;
+    }
+  }
   @keyframes drift {
     0%,
     100% {
@@ -672,6 +733,9 @@
     }
   }
   @media (prefers-reduced-motion: reduce) {
+    .word:has(input:checked) {
+      animation: none;
+    }
     h1 {
       animation: none;
     }
@@ -688,58 +752,51 @@
     }
   }
   @media (orientation: portrait), (max-height: 620px) {
-    .panel {
-      gap: 10px;
-      padding: 16px;
-      border-radius: 24px;
+    .setup {
+      --disc: 68px;
+      gap: 12px;
     }
-    h2 {
-      font-size: 20px;
+    .sentence {
+      gap: 12px;
     }
-    .setup-form {
-      gap: 10px;
+    .line {
+      font-size: clamp(30px, 10cqi, 44px);
     }
-    /* 項目名を左、選択肢を右に並べる */
-    .group:not(.ai) {
-      grid-template-columns: 4.2em minmax(0, 1fr);
-      align-items: center;
-      gap: 0;
+    .word:not(:has(input:checked)) {
+      font-size: 15px;
     }
-    .rows {
-      grid-auto-flow: column;
-      grid-auto-columns: minmax(0, 1fr);
+    /* 相手の札は 1 行に 3 つ並べ、幅を等分する（強さを替えても折り返さない） */
+    .ai {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+      font-size: 14px;
     }
-    .rows .row {
-      flex-direction: column;
-      align-items: stretch;
-      gap: 2px;
-      min-height: 0;
-      padding: 6px;
-      border-radius: 14px;
+    .vs {
+      display: none;
     }
-    .rows .row span {
-      padding-left: 6px;
-      font-size: 12px;
-      color: var(--muted);
-    }
-    .row select {
-      min-width: 0;
-      width: 100%;
-    }
-    .rules {
-      min-height: 48px;
-    }
-    .rules-text {
-      min-width: 0;
-    }
-    .rules small {
-      overflow: hidden;
+    .pick {
+      justify-content: center;
+      gap: 6px;
+      padding: 0 24px 0 10px;
       white-space: nowrap;
-      text-overflow: ellipsis;
     }
-    .wide,
-    .setup-form :global(.hold) {
-      min-height: 48px;
+    .pick::after {
+      right: 11px;
+    }
+    .go-row {
+      margin-top: 6px;
+    }
+    .go {
+      font-size: 18px;
+    }
+  }
+  /* 縦長: 見出しの下に横線で区切って続ける */
+  @media (orientation: portrait) {
+    .setup {
+      padding: 16px 2px 0;
+      border-top: 1px solid var(--rule-2);
+      border-left: 0;
     }
   }
   /* 縦長のスマホ: 説明文を省き、見出しまわりを詰める */
@@ -774,6 +831,12 @@
       font-size: clamp(24px, 3.4vw, 40px);
     }
   }
+  /* 背の低い横長で幅に余裕があるとき: 文が折り返しすぎないよう、対局の準備の側を少し広くする */
+  @media (orientation: landscape) and (max-height: 620px) and (min-width: 760px) {
+    .panels {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    }
+  }
   /* 背の低い縦長のスマホ（SE など）: 札と戦績の数字も省く */
   @media (orientation: portrait) and (max-height: 760px) {
     .figures {
@@ -789,14 +852,16 @@
     .panels {
       padding: 4px 0 0;
     }
-    .panel {
-      padding: 12px 14px;
+    .setup {
+      --disc: 56px;
+      gap: 8px;
+      padding-top: 4px;
     }
-    .rules small {
-      display: none;
+    .sentence {
+      gap: 8px;
     }
-    .rules {
-      min-height: var(--hit);
+    .line {
+      font-size: 30px;
     }
   }
   @media (orientation: portrait) and (max-width: 760px) {
