@@ -18,7 +18,7 @@
       {#if !s.dead}
         {#if s.bottom}<span class="lower"><Tile tile={null} /></span>{/if}
         {#if s.indicator !== null}
-          <span class="upper"><Tile tile={s.indicator} {red} /></span>
+          <span class="upper"><Tile tile={s.indicator} {red} plain /></span>
         {:else if s.top}
           <span class="upper"><Tile tile={null} /></span>
         {/if}

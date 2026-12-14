@@ -2,6 +2,7 @@
   import { isRed, kindOf, type RedFiveCounts, type TileId } from '../../engine/tile';
   import { tileImageName, tileLabel } from './tile-face';
   import { tileImageUrl } from './tile-images';
+  import { getDoraContext } from './dora-context';
 
   interface Props {
     /** null は裏向き */
@@ -11,12 +12,19 @@
     sideways?: boolean;
     dim?: boolean;
     highlight?: boolean;
+    /** ドラでも金の縁を付けない（ドラ表示牌など） */
+    plain?: boolean;
   }
-  let { tile, red = null, sideways = false, dim = false, highlight = false }: Props = $props();
+  let { tile, red = null, sideways = false, dim = false, highlight = false, plain = false }: Props = $props();
 
   const kind = $derived(tile === null ? null : kindOf(tile));
   const aka = $derived(tile !== null && red !== null && isRed(tile, red));
-  const label = $derived(kind === null ? '伏せた牌' : tileLabel(kind, aka));
+  // ドラ（表示牌の次の牌と赤五）は金の縁で示す。対局画面の外（タイトルなど）では付けない
+  const doraCtx = getDoraContext();
+  const dora = $derived(
+    !plain && kind !== null && doraCtx !== undefined && (aka || doraCtx.isDoraKind(kind)),
+  );
+  const label = $derived(kind === null ? '伏せた牌' : tileLabel(kind, aka) + (dora ? ' ドラ' : ''));
   // 牌の画像は FluffyStuff の素材（CC BY 4.0、src/assets/tiles/README.md）。赤五は絵柄の赤に加えて点の印がある
   const src = $derived(tileImageUrl(kind === null ? 'back' : tileImageName(kind, aka)));
 </script>
@@ -26,6 +34,7 @@
   class:sideways
   class:dim
   class:highlight
+  class:dora
   class:back={tile === null}
   role="img"
   aria-label={label}
@@ -74,6 +83,13 @@
   }
   .dim {
     filter: brightness(0.72) saturate(0.6);
+  }
+  /* ドラ: 金の縁と、ごく弱い金の光。厚みの影はそのまま残す */
+  .dora {
+    box-shadow:
+      0 0 0 calc(var(--tile-w, 30px) * 0.06 + 1px) var(--dora-gold),
+      0 0 calc(var(--tile-w, 30px) * 0.35) oklch(82% 0.15 85 / 0.45),
+      0 calc(var(--tile-w, 30px) * 0.06) 0 var(--tile-side);
   }
   .highlight {
     outline: var(--rule-heavy) solid var(--ink);

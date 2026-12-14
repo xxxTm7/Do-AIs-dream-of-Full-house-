@@ -25,22 +25,24 @@
 
 <style>
   .assist {
-    --tile-w: 18px;
+    --tile-w: clamp(22px, 3.2vw, 30px);
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: center;
-    gap: 6px;
-    min-height: 30px;
-    font-size: 13px;
+    gap: 6px 10px;
+    min-height: 44px;
+    font-size: 16px;
     color: var(--muted);
   }
   .wait {
     display: inline-flex;
     align-items: flex-end;
-    gap: 2px;
+    gap: 3px;
   }
   .wait small {
     font-family: var(--font-figure);
+    font-size: 17px;
     font-weight: 500;
     color: var(--ink-2);
   }

@@ -42,7 +42,7 @@
     >
       {#each dead as s, i (i)}
         <span class="stack" class:open={s.indicator !== null}>
-          <Tile tile={s.indicator} {red} />
+          <Tile tile={s.indicator} {red} plain />
         </span>
       {/each}
     </div>

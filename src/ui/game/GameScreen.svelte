@@ -11,6 +11,8 @@
   import AutoToggles from './AutoToggles.svelte';
   import TableInfo from './TableInfo.svelte';
   import { deadWallSize } from '../../engine/wall';
+  import { doraKindOf } from '../../engine/hand/dora';
+  import { setDoraContext } from '../table/dora-context';
   import { waitInfo } from './assist';
   import { display } from '../display.svelte';
 
@@ -21,6 +23,10 @@
   let { ctrl, onExit }: Props = $props();
 
   const view = $derived(ctrl.view);
+  const doraKinds = $derived(
+    new Set(view.round?.doraIndicators.map((i) => doraKindOf(i, view.rules.players)) ?? []),
+  );
+  setDoraContext({ isDoraKind: (k) => doraKinds.has(k) });
   const legal = $derived(ctrl.prompt?.legal ?? []);
   let riichiMode = $state(false);
   let preview = $state<TileId | null>(null);
