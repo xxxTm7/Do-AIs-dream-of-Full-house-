@@ -262,6 +262,8 @@ a {
   border-radius: var(--radius-pill);
   color: var(--ink-2);
   text-align: center;
+  /* 幅が足りなくても 1 文字ずつ縦に折り返さない */
+  white-space: nowrap;
   cursor: pointer;
   transition: color var(--dur-short) var(--ease-out) 0.08s;
 }

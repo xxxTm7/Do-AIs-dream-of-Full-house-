@@ -185,8 +185,8 @@
             start();
           }}
         >
-          <fieldset>
-            <legend>人数</legend>
+          <div class="group" role="radiogroup" aria-labelledby="g-players">
+            <span class="legend" id="g-players">人数</span>
             <div class="seg">
               <label>
                 <input type="radio" name="players" checked={players === 4} onchange={() => onPlayers(4)} />
@@ -197,9 +197,9 @@
                 三人麻雀
               </label>
             </div>
-          </fieldset>
-          <fieldset>
-            <legend>長さ</legend>
+          </div>
+          <div class="group" role="radiogroup" aria-labelledby="g-length">
+            <span class="legend" id="g-length">長さ</span>
             <div class="seg">
               <label>
                 <input
@@ -220,9 +220,9 @@
                 半荘戦
               </label>
             </div>
-          </fieldset>
-          <fieldset class="ai">
-            <legend>AI の強さ</legend>
+          </div>
+          <div class="group ai" role="group" aria-labelledby="g-ai">
+            <span class="legend" id="g-ai">AI の強さ</span>
             <div class="rows">
               {#each opponents as o (o.name)}
                 <label class="row" class:vacant={o.vacant}>
@@ -241,7 +241,7 @@
                 </label>
               {/each}
             </div>
-          </fieldset>
+          </div>
           <button type="button" class="row rules" onclick={onEditRules}>
             <span class="rules-text">
               ルールを見る・変える
@@ -437,24 +437,18 @@
     display: grid;
     gap: 14px;
   }
-  fieldset {
+  /*
+   * 項目のまとまり。fieldset と legend は Safari で grid の並べ方が他のブラウザと違い、
+   * 縦長のスマホで選択肢が狭い列に入って文字が縦に折り返されたので、div と role で組む
+   */
+  .group {
     display: grid;
     gap: 8px;
     min-width: 0;
-    margin: 0;
-    padding: 0;
-    border: 0;
   }
-  legend {
-    float: left;
-    width: 100%;
-    padding: 0 0 8px;
+  .legend {
     font-size: 13px;
     color: var(--muted);
-  }
-  .seg,
-  .rows {
-    clear: both;
   }
   .rows {
     display: grid;
@@ -597,18 +591,11 @@
     .setup-form {
       gap: 10px;
     }
-    /* 項目名を左、選択肢を右に並べる（legend は float なので描画上の凡例にならず、grid の項目になる） */
-    fieldset:not(.ai) {
+    /* 項目名を左、選択肢を右に並べる */
+    .group:not(.ai) {
       grid-template-columns: 4.2em minmax(0, 1fr);
       align-items: center;
       gap: 0;
-    }
-    fieldset:not(.ai) legend {
-      width: auto;
-      padding: 0;
-    }
-    .ai legend {
-      padding-bottom: 0;
     }
     .rows {
       grid-auto-flow: column;
