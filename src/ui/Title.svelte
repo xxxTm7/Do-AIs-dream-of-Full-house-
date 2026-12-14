@@ -418,13 +418,15 @@
     justify-content: space-between;
     gap: 4px 12px;
   }
+  /* 見出しと同じ等幅の書体で大きく */
   .tag {
     margin: 0;
-    font-family: var(--font-figure);
-    font-size: 12px;
-    font-weight: 400;
-    letter-spacing: 0.14em;
-    color: var(--muted);
+    font-family: var(--font-display);
+    font-size: clamp(24px, 7.5cqi, 40px);
+    font-weight: var(--display-weight);
+    line-height: 1;
+    letter-spacing: 0.04em;
+    color: var(--ink);
   }
   .rule-link {
     display: inline-flex;
