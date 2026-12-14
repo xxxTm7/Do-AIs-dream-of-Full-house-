@@ -49,6 +49,8 @@ const CALL_NAMES: Record<string, string> = {
 // 2026-12-14 作成者「打牌が速く感じる」→ 420/650/500 から延ばした。実測（標準）の打牌の間隔は中央値 0.44 秒だった
 const AI_PACE = { discard: 720, call: 900, other: 720 };
 /** 毎回同じ間隔だと機械的に見えるので、±15% ばらつかせる（表示の待ち時間だけで、対局の結果には影響しない） */
+/** 局の終わりから結果の画面までの間（ms）。和了の発声は 1.7 秒出ている */
+const ROUND_END_HOLD = { win: 1500, draw: 700 };
 const jitter = () => 0.85 + Math.random() * 0.3;
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -104,6 +106,13 @@ export class GameController {
         this.state = state;
         this.persist();
         this.react(events);
+        // 局が終わったら、結果の画面を出す前に「ロン」「ツモ」の発声を見せる。
+        // 自分の和了（手動・自動とも）は AI の待ち時間が入らず、すぐ結果の画面で隠れていた
+        const end = events.find((e) => e.type === 'roundEnd');
+        if (end) {
+          await sleep(end.result.type === 'win' ? ROUND_END_HOLD.win : ROUND_END_HOLD.draw);
+          return;
+        }
         if (action.by !== 'system' && action.by !== this.humanSeat) {
           const t = action.act.type;
           if (t === 'pass') return;
