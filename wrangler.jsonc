@@ -6,8 +6,9 @@
   "compatibility_date": "2026-12-01",
   // workers.dev の URL で公開する。既定値と同じだが、明示しないと wrangler が警告を出す
   "workers_dev": true,
-  // main 以外のブランチのビルドにも確認用 URL を付ける（既定値と同じ。不要なら false）
-  "preview_urls": true,
+  // main 以外のブランチのビルドに確認用 URL を付けない。
+  // リポジトリが public なので、付けると Cloudflare のボットが PR に URL（アカウントのサブドメインを含む）を投稿する
+  "preview_urls": false,
   // デプロイ時に wrangler の利用統計を Cloudflare に送らない
   "send_metrics": false,
   "assets": {
