@@ -211,9 +211,10 @@
 <style>
   .flow {
     position: relative;
-    width: min(100%, 420px);
+    width: min(100%, 480px);
     aspect-ratio: 320 / 220;
     margin: 0 auto;
+    container-type: inline-size;
     font-family: var(--font-figure);
   }
   svg {
@@ -271,7 +272,6 @@
     height: 22.7%;
     align-content: center;
     gap: 1px;
-    border-radius: 12px;
     background: var(--surface);
     box-shadow: inset 0 0 0 1px var(--rule-2);
     line-height: 1.1;
@@ -282,7 +282,7 @@
   }
   .name {
     font-family: var(--font-body);
-    font-size: 11px;
+    font-size: clamp(11px, 2.9cqi, 13px);
     color: var(--muted);
   }
   .wind {
@@ -290,13 +290,13 @@
     color: var(--ink-2);
   }
   .score {
-    font-size: clamp(13px, 3.6vw, 16px);
+    font-size: clamp(14px, 4.4cqi, 20px);
     font-weight: 500;
     color: var(--ink);
     font-variant-numeric: tabular-nums;
   }
   .delta {
-    font-size: 11px;
+    font-size: clamp(11px, 2.9cqi, 13px);
     color: var(--muted);
   }
   .gain .delta {
@@ -305,9 +305,9 @@
   }
   .potbox {
     padding: 2px 8px;
-    border-radius: var(--radius-pill);
+    border-radius: 0;
     font-family: var(--font-body);
-    font-size: 11px;
+    font-size: clamp(11px, 2.9cqi, 13px);
     color: var(--ink-2);
     box-shadow: inset 0 0 0 1px var(--rule-2);
     background: var(--paper-2);
@@ -322,10 +322,10 @@
   /* 金額: 白い札。線より手前に置く */
   .amount {
     padding: 1px 7px;
-    border-radius: var(--radius-pill);
+    border-radius: 0;
     background: var(--ink);
     color: var(--accent-ink);
-    font-size: 11.5px;
+    font-size: clamp(12px, 3.1cqi, 14px);
     font-weight: 500;
     white-space: nowrap;
     opacity: 0;
@@ -342,7 +342,7 @@
     translate: -50% -50%;
     margin: 0;
     font-family: var(--font-body);
-    font-size: 13px;
+    font-size: 15px;
     color: var(--muted);
     white-space: nowrap;
   }

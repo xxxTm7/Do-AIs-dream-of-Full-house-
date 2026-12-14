@@ -96,10 +96,14 @@
     {#if choosing}
       {#each choosing.options as a, i (i)}
         <button class="btn opt" onclick={() => onAction(a)}>
-          {#each optionTiles(a) as t (t)}<Tile tile={t} {red} />{/each}
+          <span class="txt">
+            {#each optionTiles(a) as t (t)}<Tile tile={t} {red} />{/each}
+          </span>
         </button>
       {/each}
-      <button class="btn btn-quiet act" onclick={() => (choosing = null)}>戻る</button>
+      <button class="btn btn-quiet act" onclick={() => (choosing = null)}>
+        <span class="txt">戻る</span>
+      </button>
     {:else}
       {#each groups as g (g.key)}
         <button
@@ -110,7 +114,7 @@
           aria-pressed={g.key === 'riichi' ? riichiMode : undefined}
           onclick={() => press(g)}
         >
-          {g.key === 'riichi' && riichiMode ? '立直をやめる' : g.label}
+          <span class="txt">{g.key === 'riichi' && riichiMode ? '立直をやめる' : g.label}</span>
         </button>
       {/each}
     {/if}
@@ -122,27 +126,71 @@
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: 8px;
-    padding: 6px 12px;
+    gap: 10px;
+    padding: 6px 16px;
   }
-  /* 卓の上に重なるので、細線のボタンにも一段暗い地を敷く */
+  /*
+   * 行動のボタン: 右に傾けた平行四辺形。枠ごと傾け、文字だけ戻す。
+   * 和了は白い塗り、鳴き・立直は暗い地に白い縁と左の太い線、パスは線だけ
+   */
   .act,
   .opt {
-    min-width: 88px;
-    background: var(--paper-3);
-    font-size: 16px;
+    --skew: -14deg;
+    min-width: 100px;
+    min-height: 48px;
+    padding: 0 22px;
+    border-radius: 0;
+    background: oklch(16% 0.06 262 / 0.92);
+    box-shadow:
+      inset 4px 0 0 var(--ink),
+      inset 0 0 0 1px oklch(100% 0 0 / 0.55);
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    transform: skewX(var(--skew));
+  }
+  .txt {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    transform: skewX(calc(var(--skew) * -1));
+  }
+  @media (hover: hover) {
+    .act:hover:not(:disabled),
+    .opt:hover:not(:disabled) {
+      background-color: oklch(26% 0.07 262 / 0.95);
+    }
   }
   .act.btn-primary {
+    min-width: 120px;
     background: var(--accent);
+    box-shadow: 0 6px 18px oklch(0% 0 0 / 0.45);
+    color: var(--accent-ink);
+    font-size: 19px;
+  }
+  @media (hover: hover) {
+    .act.btn-primary:hover:not(:disabled) {
+      background-color: var(--ink-2);
+    }
+  }
+  .act.btn-quiet {
+    background: oklch(16% 0.06 262 / 0.88);
+    box-shadow: inset 0 0 0 1px var(--rule);
+    color: var(--ink-2);
+    font-weight: 400;
+  }
+  .act:focus-visible,
+  .opt:focus-visible {
+    outline: var(--rule-heavy) solid var(--focus);
+    outline-offset: 3px;
   }
   .opt {
     --tile-w: 28px;
-    gap: 2px;
-    padding: 6px 10px;
+    padding: 6px 16px;
   }
-  /* 立直の打牌を選んでいる間は太い線 */
+  /* 立直の打牌を選んでいる間は白く反転 */
   .active {
-    border-width: var(--rule-heavy);
-    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--accent-ink);
   }
 </style>
