@@ -332,25 +332,20 @@
     font-size: clamp(34px, 4.3vw, 62px);
     line-height: 1.02;
     letter-spacing: var(--tracking-display);
-    /* 開いたときに下から 1.8 秒かけて浮かび上がり、その後は光の帯が 8 秒かけて文字の上をゆっくり横切り続ける */
-    color: transparent;
-    /* 短縮形の background はビルド時に色の補い（@supports）で書き直され、background-clip が戻るので個別に書く */
-    background-image: linear-gradient(100deg, var(--ink-2) 0 38%, #fff 50%, var(--ink-2) 62% 100%);
-    background-size: 300% 100%;
-    background-position: 0 0;
-    -webkit-background-clip: text;
-    background-clip: text;
+    color: var(--ink);
+    /*
+     * 開いたときに下から 1.8 秒かけて浮かび上がり、その後は見出し全体が 9 秒周期でゆっくり上下に漂う。
+     * 浮かび上がりは transform、漂いは translate と scale で書き、2 つの動きが打ち消し合わないようにする
+     */
+    transform-origin: 0 50%;
     animation:
       emerge 1.8s cubic-bezier(0.25, 0.6, 0.35, 1) 450ms both,
-      sheen 8s linear 2.2s infinite;
+      drift 9s ease-in-out 2.2s infinite;
   }
-  /* dream だけは薄く、ゆっくり明滅する */
   .dim {
     color: var(--muted);
-    animation: breathe 6s ease-in-out 2.2s infinite;
   }
-  .still h1,
-  .still .dim {
+  .still h1 {
     animation: none;
   }
   .lead {
@@ -549,22 +544,19 @@
       transform: translateY(12px);
     }
   }
-  @keyframes sheen {
-    from {
-      background-position: 100% 0;
+  @keyframes drift {
+    0%,
+    100% {
+      translate: 0 0;
+      scale: 1;
     }
-    to {
-      background-position: 0 0;
-    }
-  }
-  @keyframes breathe {
     50% {
-      opacity: 0.45;
+      translate: 0 -10px;
+      scale: 1.02;
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    h1,
-    .dim {
+    h1 {
       animation: none;
     }
   }
