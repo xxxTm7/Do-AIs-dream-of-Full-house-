@@ -174,7 +174,7 @@
         </div>
       </section>
 
-      <!-- 右: 対局の準備。枠を置かず、文の単語を押して選ぶ（「四人 で 東風戦 を打つ」） -->
+      <!-- 右: 対局の準備。枠を置かず、大きな語を押して選ぶ（「四人」「東風戦」） -->
       <section class="setup" aria-labelledby="setup-title">
         <div class="setup-head">
           <h2 id="setup-title" class="tag">NEW GAME</h2>
@@ -203,7 +203,6 @@
               <input type="radio" name="players" checked={players === 3} onchange={() => onPlayers(3)} />
               三人
             </label>
-            <span class="joint" aria-hidden="true">で</span>
           </div>
           <div class="line" role="radiogroup" aria-label="長さ">
             <label class="word">
@@ -224,7 +223,6 @@
               />
               半荘戦
             </label>
-            <span class="joint" aria-hidden="true">を打つ</span>
           </div>
           <div class="ai" role="group" aria-label="AI の強さ">
             <span class="vs" aria-hidden="true">vs</span>
@@ -520,13 +518,6 @@
   .word:has(input:focus-visible) {
     outline: var(--rule-heavy) solid var(--focus);
     outline-offset: 4px;
-  }
-  .joint {
-    order: 2;
-    font-size: 0.5em;
-    font-weight: 400;
-    letter-spacing: 0;
-    color: var(--ink-2);
   }
   /* AI の強さ: 相手ごとの札。札全体が選択欄 */
   .ai {
