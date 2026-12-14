@@ -40,18 +40,12 @@
 
   const players = $derived(rules.players);
   /** 自分から見た下家・対面・上家（三麻は対面なし） */
-  const opponents = $derived(
-    players === 4
-      ? [
-          { name: '下家', idx: 0 },
-          { name: '対面', idx: 1 },
-          { name: '上家', idx: 2 },
-        ]
-      : [
-          { name: '下家', idx: 0 },
-          { name: '上家', idx: 2 },
-        ],
-  );
+  // 三麻でも対面の行を「空席」として残し、四麻と同じ形の一つの枠にする（人数を替えても配置がずれない）
+  const opponents = $derived([
+    { name: '下家', idx: 0, vacant: false },
+    { name: '対面', idx: 1, vacant: players === 3 },
+    { name: '上家', idx: 2, vacant: false },
+  ]);
 
   function setLevel(idx: number, l: AiLevel) {
     const next = [...levels];
@@ -244,15 +238,19 @@
             <legend>AI の強さ</legend>
             <div class="rows">
               {#each opponents as o (o.name)}
-                <label class="row">
+                <label class="row" class:vacant={o.vacant}>
                   <span>{o.name}</span>
-                  <select
-                    class="field-input"
-                    value={levels[o.idx]}
-                    onchange={(e) => setLevel(o.idx, e.currentTarget.value as AiLevel)}
-                  >
-                    {#each AI_LEVELS as l (l)}<option value={l}>{AI_LEVEL_NAMES[l]}</option>{/each}
-                  </select>
+                  {#if o.vacant}
+                    <select class="field-input" disabled><option>空席</option></select>
+                  {:else}
+                    <select
+                      class="field-input"
+                      value={levels[o.idx]}
+                      onchange={(e) => setLevel(o.idx, e.currentTarget.value as AiLevel)}
+                    >
+                      {#each AI_LEVELS as l (l)}<option value={l}>{AI_LEVEL_NAMES[l]}</option>{/each}
+                    </select>
+                  {/if}
                 </label>
               {/each}
             </div>
@@ -498,6 +496,11 @@
   }
   .row select {
     min-width: 8.5em;
+  }
+  /* 三麻の対面: 形は残して薄くする */
+  .row.vacant {
+    opacity: 0.4;
+    cursor: default;
   }
   .rules {
     padding-right: 14px;
