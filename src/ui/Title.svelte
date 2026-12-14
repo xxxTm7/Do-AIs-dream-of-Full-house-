@@ -169,7 +169,7 @@
     <main class="panels">
       <section class="hero" class:still>
         <h1>Do AIs <span class="dim">dream</span> of<br />Full house?</h1>
-        <p class="lead">登録もインストールもいらない。開いてすぐ、AI と打つ。</p>
+        <p class="lead">A.Iは役満の夢を見るのか</p>
         <dl class="figures">
           {#each figures as f (f.label)}
             <div>
