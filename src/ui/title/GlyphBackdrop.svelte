@@ -35,6 +35,7 @@
 
 <div class="backdrop" aria-hidden="true">
   <canvas bind:this={canvas}></canvas>
+  <div class="shade"></div>
   <div class="lines"></div>
   <div class="grain"></div>
 </div>
@@ -50,6 +51,22 @@
     inset: 0;
     width: 100%;
     height: 100%;
+  }
+  /* 見出しと文字を読みやすくするため、左側を暗く沈める */
+  .shade {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      90deg,
+      color-mix(in oklch, var(--paper-3) 78%, transparent) 0%,
+      color-mix(in oklch, var(--paper-3) 55%, transparent) 38%,
+      transparent 62%
+    );
+  }
+  @media (max-width: 860px) {
+    .shade {
+      background: color-mix(in oklch, var(--paper-3) 45%, transparent);
+    }
   }
   /* 画面を三つに割る細い縦線と、上下の横線 */
   .lines {

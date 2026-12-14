@@ -7,6 +7,8 @@
   import { loadStats } from '../storage/stats';
   import HoldButton from './controls/HoldButton.svelte';
   import GlyphBackdrop from './title/GlyphBackdrop.svelte';
+  // 背景の元画像（作成者が提供した雀卓の写真。縮小し、メタデータは消してある）
+  import tablePhoto from '../assets/title/table.jpg';
   import YakumanReel from './title/YakumanReel.svelte';
   import { titleMotion, titleMotionAllowed, titleStill } from './title/title-motion.svelte';
 
@@ -124,7 +126,7 @@
 {/snippet}
 
 <div class="screen">
-  <GlyphBackdrop />
+  <GlyphBackdrop image={tablePhoto} />
 
   <nav class="rail" aria-label="画面">
     <button class="rail-btn" aria-current="page" aria-label="タイトル" title="タイトル">

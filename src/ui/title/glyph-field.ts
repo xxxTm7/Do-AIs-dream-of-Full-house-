@@ -131,8 +131,10 @@ export function startGlyphField(canvas: HTMLCanvasElement, opts: GlyphFieldOptio
       for (let i = 0; i < cols * rows; i++) {
         const y = (0.2126 * d[i * 4]! + 0.7152 * d[i * 4 + 1]! + 0.0722 * d[i * 4 + 2]!) / 255;
         const cx = (i % cols) / cols;
-        const lift = 0.75 + 0.45 * Math.exp(-((cx - sweep) ** 2) / 0.05);
-        lum[i] = Math.min(1, y * lift * (d[i * 4 + 3]! / 255));
+        const lift = 0.8 + 0.4 * Math.exp(-((cx - sweep) ** 2) / 0.05);
+        // 写真は全体に明るいので、中間の明るさを沈めて明るい所（牌など）だけが浮くようにする
+        const k = Math.max(0, Math.min(1, (y * lift - 0.42) / 0.5));
+        lum[i] = k * k * (3 - 2 * k) * (d[i * 4 + 3]! / 255);
       }
       return;
     }
@@ -165,6 +167,28 @@ export function startGlyphField(canvas: HTMLCanvasElement, opts: GlyphFieldOptio
     sample(sec);
     const c = ctx!;
     c.clearRect(0, 0, w, h);
+
+    // 0) 写真そのものを、粗く縮めてから拡大して（ぼけた状態で）薄く敷く
+    const img = opts.image;
+    if (img && img.complete && img.naturalWidth > 0) {
+      const sw = Math.max(1, Math.round(cols / 3));
+      const sh = Math.max(1, Math.round(rows / 3));
+      const s = Math.max(sw / img.naturalWidth, sh / img.naturalHeight);
+      low!.clearRect(0, 0, cols, rows);
+      low!.drawImage(
+        img,
+        (sw - img.naturalWidth * s) / 2,
+        (sh - img.naturalHeight * s) / 2,
+        img.naturalWidth * s,
+        img.naturalHeight * s,
+      );
+      c.save();
+      c.imageSmoothingEnabled = true;
+      c.imageSmoothingQuality = 'high';
+      c.globalAlpha = 0.22;
+      c.drawImage(lowCanvas, 0, 0, sw, sh, 0, 0, w, h);
+      c.restore();
+    }
 
     // 1) ぼけた色の面: 小さな canvas に色を塗り、拡大して描く
     const imgData = low!.createImageData(cols, rows);
