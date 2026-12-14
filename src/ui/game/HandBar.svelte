@@ -63,37 +63,40 @@
 </script>
 
 <div class="hand" class:riichi-mode={riichiMode} role="group" aria-label="自分の手牌">
-  {#each hand as t (t)}
-    {@const ok = discardable.has(t)}
-    <button
-      class="slot"
-      class:selected={selected === t}
-      disabled={!ok}
-      animate:flipMove
-      onpointerdown={(e) => (lastPointer = e.pointerType)}
-      onpointerenter={(e) => e.pointerType === 'mouse' && ok && onPreview?.(t)}
-      onpointerleave={(e) => e.pointerType === 'mouse' && onPreview?.(null)}
-      onclick={() => onTile(t)}
-    >
-      <Tile tile={t} {red} dim={discardable.size > 0 && !ok} />
-    </button>
-  {/each}
-  {#if drawn !== null}
-    {#key drawn}
+  <!-- 幅は手牌14枚＋ツモの間隔で固定し、左詰めにする。打牌・ツモ・理牌で牌の位置がずれない -->
+  <div class="row">
+    {#each hand as t (t)}
+      {@const ok = discardable.has(t)}
       <button
-        in:dropIn
-        class="slot drawn"
-        class:selected={selected === drawn}
-        disabled={!discardable.has(drawn)}
+        class="slot"
+        class:selected={selected === t}
+        disabled={!ok}
+        animate:flipMove
         onpointerdown={(e) => (lastPointer = e.pointerType)}
-        onpointerenter={(e) => e.pointerType === 'mouse' && discardable.has(drawn) && onPreview?.(drawn)}
+        onpointerenter={(e) => e.pointerType === 'mouse' && ok && onPreview?.(t)}
         onpointerleave={(e) => e.pointerType === 'mouse' && onPreview?.(null)}
-        onclick={() => onTile(drawn)}
+        onclick={() => onTile(t)}
       >
-        <Tile tile={drawn} {red} dim={discardable.size > 0 && !discardable.has(drawn)} />
+        <Tile tile={t} {red} dim={discardable.size > 0 && !ok} />
       </button>
-    {/key}
-  {/if}
+    {/each}
+    {#if drawn !== null}
+      {#key drawn}
+        <button
+          in:dropIn
+          class="slot drawn"
+          class:selected={selected === drawn}
+          disabled={!discardable.has(drawn)}
+          onpointerdown={(e) => (lastPointer = e.pointerType)}
+          onpointerenter={(e) => e.pointerType === 'mouse' && discardable.has(drawn) && onPreview?.(drawn)}
+          onpointerleave={(e) => e.pointerType === 'mouse' && onPreview?.(null)}
+          onclick={() => onTile(drawn)}
+        >
+          <Tile tile={drawn} {red} dim={discardable.size > 0 && !discardable.has(drawn)} />
+        </button>
+      {/key}
+    {/if}
+  </div>
 </div>
 
 <style>
@@ -104,6 +107,13 @@
     align-items: flex-end;
     padding: 4px 8px 0;
     min-height: calc(var(--tile-w) * 4 / 3 + 20px);
+  }
+  .row {
+    display: flex;
+    justify-content: flex-start;
+    align-items: flex-end;
+    width: calc((var(--tile-w) + 2px) * 14 + var(--tile-w) * 0.35);
+    max-width: 100%;
   }
   .slot {
     appearance: none;
