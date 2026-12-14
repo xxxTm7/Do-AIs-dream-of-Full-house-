@@ -46,7 +46,10 @@ const CALL_NAMES: Record<string, string> = {
 };
 
 /** AI の行動の後の待ち時間（ms） */
-const AI_PACE = { discard: 420, call: 650, other: 500 };
+// 2026-12-14 作成者「打牌が速く感じる」→ 420/650/500 から延ばした。実測（標準）の打牌の間隔は中央値 0.44 秒だった
+const AI_PACE = { discard: 720, call: 900, other: 720 };
+/** 毎回同じ間隔だと機械的に見えるので、±15% ばらつかせる（表示の待ち時間だけで、対局の結果には影響しない） */
+const jitter = () => 0.85 + Math.random() * 0.3;
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
@@ -110,7 +113,7 @@ export class GameController {
               : t === 'pon' || t === 'chi' || t === 'minkan'
                 ? AI_PACE.call
                 : AI_PACE.other;
-          await sleep(base * aiPaceFactor());
+          await sleep(base * aiPaceFactor() * jitter());
         }
       },
       beforeSystem: async (s, act) => {

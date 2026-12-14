@@ -80,5 +80,5 @@ export function effectLevel(): EffectLevel {
 
 /** AI の行動後の待ち時間の倍率 */
 export function aiPaceFactor(): number {
-  return display.aiSpeed === 'slow' ? 1.6 : display.aiSpeed === 'fast' ? 0.4 : 1;
+  return display.aiSpeed === 'slow' ? 1.6 : display.aiSpeed === 'fast' ? 0.5 : 1;
 }
