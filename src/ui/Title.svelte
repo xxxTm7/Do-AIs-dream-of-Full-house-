@@ -4,17 +4,7 @@
   import type { Seat } from '../engine/state';
   import type { RuleConfig } from '../rules/types';
   import type { GameSetup } from './game/controller.svelte';
-  import { tileId, type TileKind } from '../engine/tile';
-  import Tile from './table/Tile.svelte';
-
-  // フルハウス（同じ牌3枚と2枚）。七筒の刻子と中の対子
-  const HERO = [
-    tileId(15 as TileKind, 1),
-    tileId(15 as TileKind, 2),
-    tileId(15 as TileKind, 3),
-    tileId(33 as TileKind, 1),
-    tileId(33 as TileKind, 2),
-  ];
+  import TitleStage from './title/TitleStage.svelte';
 
   interface Props {
     canResume: boolean;
@@ -77,10 +67,7 @@
 
 <main class="title">
   <div class="intro">
-    <div class="hero" aria-hidden="true">
-      {#each HERO as t, i (t)}<span class="h{i}"><Tile tile={t} /></span>{/each}
-    </div>
-    <h1>Do AIs dream of<br />Full house?</h1>
+    <TitleStage />
     <p class="lead">AI と打つ麻雀。ブラウザの中だけで動きます。</p>
   </div>
 
@@ -176,30 +163,8 @@
     margin: 0 auto;
     padding: max(32px, env(safe-area-inset-top)) 20px 40px;
   }
-  .hero {
-    --tile-w: clamp(40px, 11vw, 54px);
-    display: flex;
-    align-items: flex-end;
-    gap: 2px;
-    margin-bottom: 24px;
-  }
-  .hero .h3 {
-    margin-left: calc(var(--tile-w) * 0.28);
-  }
-  .hero .h3,
-  .hero .h4 {
-    transform: translateY(-6px);
-  }
-  h1 {
-    margin: 0 0 12px;
-    font-family: var(--font-display);
-    font-weight: var(--display-weight);
-    font-size: clamp(34px, 9vw, 44px);
-    line-height: 1.04;
-    letter-spacing: var(--tracking-display);
-  }
   .lead {
-    margin: 0;
+    margin: 14px 0 0;
     color: var(--ink-2);
     /* 和文を文節で折り返す（対応していないブラウザでは通常の折り返し） */
     word-break: auto-phrase;
@@ -297,14 +262,6 @@
       column-gap: clamp(40px, 5vw, 64px);
       align-items: start;
       padding-top: max(min(64px, 8vh), env(safe-area-inset-top));
-    }
-    .hero {
-      --tile-w: clamp(44px, 4.4vw, 64px);
-      margin-bottom: clamp(20px, 5vh, 40px);
-    }
-    h1 {
-      font-size: clamp(34px, 4.4vw, 60px);
-      margin-bottom: 20px;
     }
     .lead {
       font-size: 17px;
