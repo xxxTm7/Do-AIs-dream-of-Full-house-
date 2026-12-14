@@ -23,11 +23,11 @@ export interface DisplaySettings {
 const KEY = 'daidfh.display.v1';
 
 export const DEFAULT_DISPLAY: DisplaySettings = {
-  effects: 'subtle',
+  effects: 'standard',
   motion: 'normal',
   sound: true,
   volume: 0.6,
-  aiSpeed: 'normal',
+  aiSpeed: 'slow',
   showWaits: true,
   autoSort: true,
 };
