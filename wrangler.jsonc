@@ -8,4 +8,7 @@
     "directory": "./dist",
     "not_found_handling": "single-page-application",
   },
+  // main 以外のブランチのビルドは Workers Builds が `npx wrangler preview` で行い、この項目がないと失敗する。
+  // このプロジェクトは静的アセットだけなので、ブランチ用に別の設定は要らず空でよい
+  "previews": {},
 }
