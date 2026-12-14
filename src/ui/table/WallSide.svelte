@@ -13,12 +13,15 @@
 <!-- 席から見て右から左の順なので、表示は反転する -->
 <div class="wall" aria-hidden="true">
   {#each stacks as s, i (i)}
-    <span class="stack" class:dead={s.dead}>
-      {#if s.bottom}<span class="lower"><Tile tile={null} /></span>{/if}
-      {#if s.indicator !== null}
-        <span class="upper"><Tile tile={s.indicator} {red} /></span>
-      {:else if s.top}
-        <span class="upper"><Tile tile={null} /></span>
+    <!-- 王牌は画面の左上に出すので、ここは場所だけ空ける -->
+    <span class="stack">
+      {#if !s.dead}
+        {#if s.bottom}<span class="lower"><Tile tile={null} /></span>{/if}
+        {#if s.indicator !== null}
+          <span class="upper"><Tile tile={s.indicator} {red} /></span>
+        {:else if s.top}
+          <span class="upper"><Tile tile={null} /></span>
+        {/if}
       {/if}
     </span>
   {/each}

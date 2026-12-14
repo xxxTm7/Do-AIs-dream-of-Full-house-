@@ -9,6 +9,8 @@
   import ResultOverlay from './ResultOverlay.svelte';
   import AssistLine from './AssistLine.svelte';
   import AutoToggles from './AutoToggles.svelte';
+  import TableInfo from './TableInfo.svelte';
+  import { deadWallSize } from '../../engine/wall';
   import { waitInfo } from './assist';
   import { display } from '../display.svelte';
 
@@ -35,7 +37,26 @@
 
   let areaW = $state(0);
   let areaH = $state(0);
-  const boardSize = $derived(Math.max(240, Math.min(areaW, areaH) - 8));
+  let autosH = $state(0);
+  let infoH = $state(0);
+  // 縦長の画面では、上に自動操作と供託・王牌を並べ、卓はその下（手牌の側）に寄せる
+  const portraitQuery = typeof matchMedia !== 'undefined' ? matchMedia('(orientation: portrait)') : null;
+  let portrait = $state(portraitQuery?.matches ?? false);
+  $effect(() => {
+    if (!portraitQuery) return;
+    const on = () => (portrait = portraitQuery.matches);
+    portraitQuery.addEventListener('change', on);
+    return () => portraitQuery.removeEventListener('change', on);
+  });
+  const infoTop = $derived(portrait ? 4 + autosH + 6 : 0);
+  const reserve = $derived(portrait ? infoTop + infoH + 6 : 0);
+  const boardSize = $derived(Math.max(240, Math.min(areaW, areaH - reserve) - 8));
+  /** 王牌の牌の幅。横長は卓の左の余白、縦長は画面の幅に収める */
+  const deadW = $derived.by(() => {
+    const stacks = deadWallSize(view.rules) / 2;
+    const room = portrait ? areaW - 16 - 24 - 190 : (areaW - boardSize) / 2 - 16 - 24;
+    return Math.max(14, Math.min(portrait ? 26 : 30, Math.floor(room / stacks) - 1));
+  });
 
   function act(a: PlayerAction) {
     riichiMode = false;
@@ -57,9 +78,23 @@
     <button class="btn btn-quiet menu" onclick={onExit}>中断してタイトルへ</button>
     {#if ctrl.saveFailed}<span class="warn" role="status">この端末に途中経過を保存できません</span>{/if}
   </header>
-  <div class="area" bind:clientWidth={areaW} bind:clientHeight={areaH}>
+  <div
+    class="area"
+    style:padding-top={portrait ? `${reserve}px` : null}
+    bind:clientWidth={areaW}
+    bind:clientHeight={areaH}
+  >
     {#if areaW > 0}<Board {view} size={boardSize} callouts={ctrl.callouts} />{/if}
-    <div class="autos"><AutoToggles {ctrl} /></div>
+    <div class="autos" bind:clientHeight={autosH}><AutoToggles {ctrl} /></div>
+    <div
+      class="info-wrap"
+      class:row={portrait}
+      style:top={portrait ? `${infoTop}px` : null}
+      style:--dead-w="{deadW}px"
+      bind:clientHeight={infoH}
+    >
+      <TableInfo {view} />
+    </div>
   </div>
   <div class="controls">
     <div class="actions">
@@ -158,6 +193,18 @@
   .actions :global(button) {
     pointer-events: auto;
   }
+  /* 供託・積み棒と王牌: 左上。縦長の画面では自動操作の下（top は計算で入れる） */
+  .info-wrap {
+    position: absolute;
+    left: 8px;
+    top: 8px;
+    z-index: 3;
+  }
+  .info-wrap.row :global(.info) {
+    grid-auto-flow: column;
+    align-items: center;
+    gap: 14px;
+  }
   /* 自動操作: 横長の画面では卓の右下に縦に並べ、縦長の画面では卓の上に横に並べる */
   .autos {
     position: absolute;
@@ -199,6 +246,10 @@
     .top {
       position: absolute;
       z-index: 5;
+    }
+    /* 上の「中断してタイトルへ」の下に置く */
+    .info-wrap {
+      top: 56px;
     }
     /* 背の低い横長の画面では、待ちの表示を手牌の上の左端に重ね、その分だけ卓を大きくする */
     .assist-wrap {

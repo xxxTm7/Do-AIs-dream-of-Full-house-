@@ -38,13 +38,13 @@
 
 <style>
   .river {
-    --tile-w: 30px;
+    --tile-w: 33px;
     display: grid;
     grid-template-columns: repeat(6, auto);
     justify-content: start;
     align-content: start;
     gap: 3px 1px;
-    width: 196px;
+    width: calc((var(--tile-w) + 1px) * 6 + var(--tile-w) / 3);
   }
   .slot {
     display: inline-flex;

@@ -3,7 +3,7 @@ import { newGame } from '../../engine/game';
 import { apply } from '../../engine/reducer';
 import { toPlayerView } from '../../engine/view';
 import { STANDARD_3P, STANDARD_4P } from '../../rules/presets';
-import { wallLayout } from './wall-layout';
+import { deadWallStacks, wallLayout } from './wall-layout';
 
 const count = (sides: ReturnType<typeof wallLayout>) =>
   sides.flat().reduce((a, s) => a + (s.top ? 1 : 0) + (s.bottom ? 1 : 0), 0);
@@ -27,5 +27,19 @@ describe('牌山の表示', () => {
         .filter((x) => x.indicator !== null)
         .map((x) => x.indicator),
     ).toEqual(v.round!.doraIndicators);
+  });
+
+  it.each([
+    ['四麻', STANDARD_4P],
+    ['三麻', STANDARD_3P],
+  ])('%s: 王牌は嶺上牌の幢から順に並び、ドラ表示牌はその次', (_, rules) => {
+    const s = apply(newGame(rules, 'wall'), { by: 'system', act: { type: 'startRound' } }).state;
+    const v = toPlayerView(s, 0);
+    const dead = deadWallStacks(v);
+    expect(dead).toHaveLength((rules.rinshanCount + 10) / 2);
+    expect(dead.every((x) => x.dead && x.top && x.bottom)).toBe(true);
+    const first = rules.rinshanCount / 2;
+    expect(dead.findIndex((x) => x.indicator !== null)).toBe(first);
+    expect(dead[first]!.indicator).toBe(v.round!.doraIndicators[0]);
   });
 });

@@ -103,8 +103,8 @@
   }
   .river {
     position: absolute;
-    left: 262px;
-    top: 478px;
+    left: 256px;
+    top: 484px;
   }
   .wall {
     position: absolute;
