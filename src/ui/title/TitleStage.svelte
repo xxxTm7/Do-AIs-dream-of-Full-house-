@@ -119,8 +119,8 @@
     font-size: clamp(32px, 4.4vw, 56px);
     line-height: 1.04;
     letter-spacing: var(--tracking-display);
-    /* 網が伸びきったころに、下から浮かび上がる */
-    animation: emerge 900ms var(--ease-out) 450ms both;
+    /* 網が伸びきったころに、下から 1.8 秒かけて浮かび上がる。15 秒ごとに一度消えて、また浮かび上がる */
+    animation: emerge 15s var(--ease-out) 450ms infinite both;
   }
   .reel {
     position: relative;
@@ -175,10 +175,25 @@
       transform: translateX(-50%);
     }
   }
+  /* 15 秒のうち、0〜1.8 秒で現れ、14.3 秒まで表示、最後の 0.7 秒で消える */
   @keyframes emerge {
-    from {
+    0% {
       opacity: 0;
       transform: translateY(12px);
+      /* 出だしが速すぎると短く見えるので、現れる区間はゆるい ease-out にする */
+      animation-timing-function: cubic-bezier(0.25, 0.6, 0.35, 1);
+    }
+    12%,
+    95.3% {
+      opacity: 1;
+      transform: none;
+    }
+    95.3% {
+      animation-timing-function: var(--ease-in);
+    }
+    100% {
+      opacity: 0;
+      transform: none;
     }
   }
   @media (prefers-reduced-motion: reduce) {
