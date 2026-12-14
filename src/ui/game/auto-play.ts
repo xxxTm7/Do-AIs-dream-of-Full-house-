@@ -1,7 +1,7 @@
 import type { PlayerAction } from '../../engine/actions';
 import type { DecisionRequest } from '../../runner/player';
 
-/** 対局中の自動操作の切り替え（その対局の間だけ有効） */
+/** 対局中の自動操作の切り替え（その局の間だけ有効。局が始まるたびにオフに戻る） */
 export interface AutoPlay {
   /** ロン・ツモができるときは自動で和了する */
   win: boolean;

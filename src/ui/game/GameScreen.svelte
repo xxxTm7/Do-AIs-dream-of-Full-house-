@@ -154,7 +154,8 @@
     z-index: 4;
     pointer-events: none;
   }
-  .actions > :global(*) {
+  /* 横いっぱいの帯は素通しにして、ボタンだけ押せるようにする（帯が右下の自動操作のボタンを覆っていた） */
+  .actions :global(button) {
     pointer-events: auto;
   }
   /* 自動操作: 横長の画面では卓の右下に縦に並べ、縦長の画面では卓の上に横に並べる */

@@ -74,7 +74,7 @@ export class GameController {
   saveFailed = $state(false);
   /** 持ち時間（ms）。持ち時間なしのルールや、手番でないときは null */
   clock = $state.raw<{ turn: number; bank: number } | null>(null);
-  /** 自動和了・鳴きなし・ツモ切り（この対局の間だけ有効） */
+  /** 自動和了・鳴きなし・ツモ切り・自動北抜き（その局の間だけ有効。局が始まるたびにオフに戻す） */
   auto = $state.raw<AutoPlay>({ ...AUTO_OFF });
   /** 発声（ポン・立直・ロンなど）の表示 */
   callouts = $state.raw<Callout[]>([]);
@@ -105,6 +105,8 @@ export class GameController {
       onApplied: async ({ action, state, events }) => {
         this.state = state;
         this.persist();
+        // 前の局の自動操作を持ち越して、うっかり北抜きやツモ切りをしないようにする（自動整理は設定なので残す）
+        if (events.some((e) => e.type === 'roundStart')) this.auto = { ...AUTO_OFF };
         this.react(events);
         // 局が終わったら、結果の画面を出す前に「ロン」「ツモ」の発声を見せる。
         // 自分の和了（手動・自動とも）は AI の待ち時間が入らず、すぐ結果の画面で隠れていた
