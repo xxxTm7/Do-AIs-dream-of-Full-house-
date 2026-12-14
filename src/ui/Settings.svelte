@@ -31,7 +31,7 @@
 
 <main class="page settings">
   <header class="page-head">
-    <h1>設定</h1>
+    <h1>setting</h1>
     <button class="btn btn-primary" onclick={onClose}>完了</button>
   </header>
   <section>

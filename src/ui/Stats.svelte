@@ -44,7 +44,7 @@
 
 <main class="stats">
   <header class="head">
-    <h1>戦績</h1>
+    <h1>record/stats</h1>
     <div class="seg mode" role="radiogroup" aria-label="人数">
       <label>
         <input type="radio" name="stats-mode" checked={mode === 4} onchange={() => (mode = 4)} />四人麻雀
@@ -142,7 +142,7 @@
     display: grid;
     grid-template-rows: auto auto minmax(0, 1fr) auto;
     gap: 16px;
-    min-height: 100dvh;
+    min-height: 100%;
     padding: max(16px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right))
       max(16px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
   }

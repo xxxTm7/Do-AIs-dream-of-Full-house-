@@ -11,7 +11,7 @@
 
 <main class="page help">
   <header class="page-head">
-    <h1>役と遊び方</h1>
+    <h1>rule</h1>
     <button class="btn btn-primary" onclick={onClose}>閉じる</button>
   </header>
 

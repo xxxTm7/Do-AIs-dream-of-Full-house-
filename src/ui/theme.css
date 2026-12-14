@@ -69,6 +69,9 @@
 
   /* 角の丸み。押すものはカプセル、入れ物はカード */
   --radius-pill: 999px;
+  /* ページのアイコンの列（NavRail）の幅・高さ */
+  --rail-w: 84px;
+  --rail-h: 72px;
   --radius-card: 22px;
   --radius-field: 12px;
   /* 浮かせる影（ui-moments の暗い配色の値） */
@@ -115,6 +118,11 @@ body {
 
 #app {
   height: 100%;
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  :root {
+    --rail-w: 64px;
+  }
 }
 
 button,

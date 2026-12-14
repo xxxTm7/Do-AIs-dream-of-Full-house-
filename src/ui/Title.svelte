@@ -155,58 +155,11 @@
   }
 </script>
 
-{#snippet icon(name: 'home' | 'help' | 'stats' | 'settings')}
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    {#if name === 'home'}
-      <rect x="4" y="4" width="6.5" height="6.5" rx="2" /><rect
-        x="13.5"
-        y="4"
-        width="6.5"
-        height="6.5"
-        rx="2"
-      />
-      <rect x="4" y="13.5" width="6.5" height="6.5" rx="2" /><rect
-        x="13.5"
-        y="13.5"
-        width="6.5"
-        height="6.5"
-        rx="2"
-      />
-    {:else if name === 'help'}
-      <path d="M5 5.5A1.5 1.5 0 0 1 6.5 4H18v14H6.5A1.5 1.5 0 0 0 5 19.5z" /><path
-        d="M5 19.5A1.5 1.5 0 0 0 6.5 21H18"
-      />
-      <path d="M9 8.5h5" />
-    {:else if name === 'stats'}
-      <path d="M5 20V11" /><path d="M10 20V5" /><path d="M15 20v-6" /><path d="M20 20V8" />
-    {:else}
-      <path d="M4 7h9" /><path d="M17 7h3" /><circle cx="15" cy="7" r="2" /><path d="M4 17h3" />
-      <path d="M11 17h9" /><circle cx="9" cy="17" r="2" />
-    {/if}
-  </svg>
-{/snippet}
-
 <div class="screen" class:scroll={!fits} bind:this={screenEl}>
   <GlyphBackdrop image={tablePhoto} />
 
   <div class="fit" bind:this={fitEl}>
-    <nav class="rail" aria-label="画面">
-      <button class="rail-btn" aria-current="page" aria-label="タイトル" title="タイトル">
-        {@render icon('home')}
-      </button>
-      <button class="rail-btn" aria-label="役と遊び方" title="役と遊び方" onclick={() => onOpen('help')}>
-        {@render icon('help')}
-      </button>
-      <button class="rail-btn" aria-label="戦績" title="戦績" onclick={() => onOpen('stats')}>
-        {@render icon('stats')}
-      </button>
-      <button class="rail-btn" aria-label="設定" title="設定" onclick={() => onOpen('settings')}>
-        {@render icon('settings')}
-      </button>
-    </nav>
-
     <header class="top">
-      <p class="crumb">AI 対局 <strong>{players === 4 ? '四人麻雀' : '三人麻雀'}</strong></p>
       {#if titleMotionAllowed()}
         <button
           class="btn btn-quiet motion"
@@ -221,7 +174,6 @@
 
     <main class="panels">
       <section class="hero" class:still>
-        <p class="badge"><span>AI</span>ブラウザの中だけで動く麻雀</p>
         <h1>Do AIs <span class="dim">dream</span> of<br />Full house?</h1>
         <p class="lead">登録もインストールもいらない。開いてすぐ、AI と打つ。</p>
         <dl class="figures">
@@ -349,15 +301,13 @@
     --s: 1;
     position: relative;
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto 1fr auto;
-    column-gap: 20px;
     width: calc(100% / var(--s));
     height: calc(100% / var(--s));
     padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
       max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
-    /* アイコンの列は常に左端に置く。中身は幅 1240px までで、残りの幅の中央に寄せる */
-    padding-left: max(10px, env(safe-area-inset-left));
+    /* ページのアイコンの列は App 側（NavRail）。中身は幅 1240px までで中央に寄せる */
     transform: scale(var(--s));
     transform-origin: 0 0;
     overflow: hidden;
@@ -376,77 +326,13 @@
     justify-self: center;
   }
 
-  /* 左のアイコンの列（quiet-desk の枠組みを参考） */
-  .rail {
-    position: relative;
-    z-index: 3;
-    grid-row: 1 / -1;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    padding: 10px;
-    border-radius: 30px;
-    background: color-mix(in oklch, var(--paper-3) 55%, transparent);
-    box-shadow: inset 0 0 0 1px var(--rule-2);
-    -webkit-backdrop-filter: blur(16px);
-    backdrop-filter: blur(16px);
-  }
-  .rail-btn {
-    display: grid;
-    place-items: center;
-    width: 62px;
-    height: 62px;
-    padding: 0;
-    border: 0;
-    border-radius: 21px;
-    background: transparent;
-    color: var(--ink-2);
-    cursor: pointer;
-    transition:
-      background-color var(--dur-short) var(--ease-out),
-      scale 0.25s var(--spring);
-  }
-  .rail-btn svg {
-    width: 28px;
-    height: 28px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.6;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-  .rail-btn[aria-current='page'] {
-    background: var(--accent);
-    box-shadow: var(--shadow);
-    color: var(--accent-ink);
-    cursor: default;
-  }
-  @media (hover: hover) {
-    .rail-btn:not([aria-current]):hover {
-      background: var(--surface-2);
-    }
-  }
-  .rail-btn:not([aria-current]):active {
-    scale: 0.94;
-  }
-
   .top {
     position: relative;
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-end;
     gap: 12px;
     min-height: 48px;
-  }
-  .crumb {
-    margin: 0;
-    color: var(--muted);
-    font-size: 15px;
-  }
-  .crumb strong {
-    margin-left: 6px;
-    color: var(--ink);
-    font-weight: 600;
   }
   .motion {
     min-height: 40px;
@@ -472,26 +358,6 @@
     gap: 18px;
     padding: clamp(8px, 3vw, 40px) clamp(4px, 1.5vw, 24px) 0;
   }
-  .badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    justify-self: start;
-    margin: 0;
-    padding: 4px 12px 4px 4px;
-    border-radius: var(--radius-pill);
-    background: var(--surface-2);
-    box-shadow: inset 0 0 0 1px var(--rule-2);
-    font-size: 12px;
-    color: var(--ink-2);
-  }
-  .badge span {
-    padding: 2px 9px;
-    border-radius: var(--radius-pill);
-    background: var(--accent);
-    color: var(--accent-ink);
-    font-weight: 600;
-  }
   h1 {
     margin: 0;
     font-family: var(--font-display);
@@ -499,8 +365,8 @@
     font-size: clamp(34px, 4.3vw, 62px);
     line-height: 1.02;
     letter-spacing: var(--tracking-display);
-    /* 下から 1.8 秒かけて浮かび上がる。15 秒ごとに一度消えて、また浮かび上がる */
-    animation: emerge 15s var(--ease-out) 450ms infinite both;
+    /* 下から 1.8 秒かけて浮かび上がる。9 秒ごとに一度消えて、また浮かび上がる */
+    animation: emerge 9s var(--ease-out) 450ms infinite both;
   }
   .dim {
     color: var(--muted);
@@ -700,19 +566,19 @@
     cursor: pointer;
   }
 
-  /* 15 秒のうち、0〜1.8 秒で現れ、14.3 秒まで表示、最後の 0.7 秒で消える */
+  /* 9 秒のうち、0〜1.8 秒で現れ、8.3 秒まで表示、最後の 0.7 秒で消える */
   @keyframes emerge {
     0% {
       opacity: 0;
       transform: translateY(12px);
       animation-timing-function: cubic-bezier(0.25, 0.6, 0.35, 1);
     }
-    12%,
-    95.3% {
+    20%,
+    92.2% {
       opacity: 1;
       transform: none;
     }
-    95.3% {
+    92.2% {
       animation-timing-function: var(--ease-in);
     }
     100% {
@@ -820,7 +686,6 @@
     .top {
       min-height: 36px;
     }
-    .badge,
     .lead,
     .figures,
     .foot {
@@ -833,20 +698,9 @@
     h1 {
       font-size: clamp(24px, 3.4vw, 40px);
     }
-    .rail {
-      gap: 6px;
-      padding: 6px;
-      border-radius: 22px;
-    }
-    .rail-btn {
-      width: 50px;
-      height: 50px;
-      border-radius: 17px;
-    }
   }
   /* 背の低い縦長のスマホ（SE など）: 札と戦績の数字も省く */
   @media (orientation: portrait) and (max-height: 760px) {
-    .badge,
     .figures {
       display: none;
     }
@@ -870,18 +724,10 @@
       min-height: var(--hit);
     }
   }
-  /* 縦長で幅の狭い画面: アイコンの列は下に置く */
   @media (orientation: portrait) and (max-width: 760px) {
-    .fit {
-      grid-template-columns: minmax(0, 1fr);
-      grid-template-rows: auto 1fr auto auto;
-    }
-    .rail {
-      grid-row: 4;
-      flex-direction: row;
-      justify-content: space-around;
-      margin-top: 8px;
-      padding: 8px;
+    /* 下端のアイコンの列の分を除いた高さに収める */
+    .screen {
+      height: calc(100dvh - var(--rail-h) - max(12px, env(safe-area-inset-bottom)));
     }
     .foot {
       flex-wrap: wrap;

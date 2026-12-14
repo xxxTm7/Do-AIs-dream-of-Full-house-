@@ -11,7 +11,7 @@
 | @fontsource/geist-mono | OFL-1.1 | 見出しと数字の等幅フォント（300・500、ラテン文字だけ） |
 | @fontsource/ibm-plex-sans-jp | OFL-1.1 | 本文・操作の和文フォント（400・500） |
 
-SIL Open Font License 1.1 はフォントの利用・同梱・再配布ができる（フォント単体の販売は不可）。作成者が SIL OFL のフォントを可としている（docs/design.md の Q17）。各パッケージにライセンス文があり、ゲーム内の「役と遊び方」のクレジットと README にも表記した。フォントのファイルはビルド時に `dist/assets/` に複製され、自前で配信する。
+SIL Open Font License 1.1 はフォントの利用・同梱・再配布ができる（フォント単体の販売は不可）。作成者が SIL OFL のフォントを可としている（docs/design.md の Q17）。各パッケージにライセンス文があり、ゲーム内の rule 画面（役と遊び方）のクレジットと README にも表記した。フォントのファイルはビルド時に `dist/assets/` に複製され、自前で配信する。
 
 ## 開発用の依存（Svelte のランタイムだけが配布物に含まれる）
 
@@ -51,7 +51,7 @@ MIT 174、Apache-2.0 18、BSD-2-Clause 8、ISC 8、BSD-3-Clause 2、BlueOak-1.0.
 | 牌の画像（[riichi-mahjong-tiles](https://github.com/FluffyStuff/riichi-mahjong-tiles)） | FluffyStuff | CC BY 4.0 | `src/assets/tiles/` |
 | タイトル画面の背景の元写真（雀卓） | 作成者が提供 | 作成者の素材（2026-12-14 に試しに組み込み） | `src/assets/title/table.jpg`（1280px に縮小し、メタデータは消した） |
 
-CC BY 4.0 は商用利用・改変ができる。条件は、作者名・素材名・ライセンス（とそのリンク）・改変したことの表記。表記は README、`src/assets/tiles/README.md`、ゲーム内の「役と遊び方」画面のクレジット欄にある。改変の内容（合成・軽量化・裏面の色の変更）は `src/assets/tiles/README.md` に書いた。
+CC BY 4.0 は商用利用・改変ができる。条件は、作者名・素材名・ライセンス（とそのリンク）・改変したことの表記。表記は README、`src/assets/tiles/README.md`、ゲーム内の rule 画面（役と遊び方）のクレジット欄にある。改変の内容（合成・軽量化・裏面の色の変更）は `src/assets/tiles/README.md` に書いた。
 
 画面デザインは hallmark（[Nutlope/hallmark](https://github.com/Nutlope/hallmark)、MIT）のテーマ Blueprint の色・寸法の値と原則を参考にした。hallmark のファイルやスクリプトはリポジトリに含めていない。
 
