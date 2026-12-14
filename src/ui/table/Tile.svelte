@@ -42,17 +42,14 @@
     flex: none;
     /* 画像の角丸（幅 300 に対して半径 40）に合わせる */
     border-radius: calc(var(--tile-w, 30px) * 0.133);
-    box-shadow:
-      0 calc(var(--tile-w, 30px) * 0.06) 0 var(--tile-side),
-      0 calc(var(--tile-w, 30px) * 0.1) calc(var(--tile-w, 30px) * 0.12) rgb(0 0 0 / 0.28);
+    /* 厚みだけを描く（ぼかした影は使わない） */
+    box-shadow: 0 calc(var(--tile-w, 30px) * 0.06) 0 var(--tile-side);
     transition:
-      transform 180ms ease-out,
-      filter 180ms ease-out;
+      transform var(--dur-micro) var(--ease-out),
+      filter var(--dur-micro) var(--ease-out);
   }
   .tile.back {
-    box-shadow:
-      0 calc(var(--tile-w, 30px) * 0.06) 0 var(--tile-back-side),
-      0 calc(var(--tile-w, 30px) * 0.1) calc(var(--tile-w, 30px) * 0.12) rgb(0 0 0 / 0.28);
+    box-shadow: 0 calc(var(--tile-w, 30px) * 0.06) 0 var(--tile-back-side);
   }
   .sideways {
     width: calc(var(--tile-w, 30px) * 4 / 3);
@@ -79,7 +76,7 @@
     filter: brightness(0.72) saturate(0.6);
   }
   .highlight {
-    outline: 2px solid var(--accent);
-    outline-offset: 1px;
+    outline: var(--rule-heavy) solid var(--ink);
+    outline-offset: 2px;
   }
 </style>

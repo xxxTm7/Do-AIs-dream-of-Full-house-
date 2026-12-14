@@ -1,26 +1,62 @@
 /*
- * 配色と文字。M4 時点の土台で、M8 で仕上げる。
- * 卓は藍の羅紗、アクセントは真鍮。緑の卓と既存ゲームの配色は使わない。
- * 牌は FluffyStuff の画像（CC BY 4.0）を使う。
+ * 配色・書体・線・寸法・動きのトークンと、画面をまたいで使う部品。
+ * 方向は「設計図」: 紺青の紙（シアノタイプ）に白い線。hallmark（MIT）のテーマ Blueprint の値を下敷きにしている。
+ * - 色は白い線（インク）1 色だけ。状態は色ではなく、塗りの反転・線の太さ・文字で表す
+ * - 角は四角、影は使わない。奥行きは二重線か一段暗い地で出す
+ * - 発光（グロー）は使わない
+ * 牌は FluffyStuff の画像（CC BY 4.0）。裏面だけ配色に合わせて青に変えている（src/assets/tiles/README.md）。
  */
 :root {
-  --table: #22324b;
-  --table-deep: #18243a;
-  --table-line: rgb(255 255 255 / 0.08);
-  /* 牌の側面（厚み）。表と裏の色は牌の画像（src/assets/tiles/）に合わせる */
+  /* 紙（地）。2・3 の順に一段ずつ暗い */
+  --paper: oklch(35% 0.105 256);
+  --paper-2: oklch(31% 0.1 257);
+  --paper-3: oklch(26.5% 0.095 258);
+  /* インク（文字と線） */
+  --ink: oklch(97% 0.012 240);
+  --ink-2: oklch(90% 0.025 242);
+  --muted: oklch(80% 0.045 244);
+  --rule: oklch(93% 0.02 240 / 0.85);
+  --rule-2: oklch(93% 0.02 240 / 0.32);
+  /* 方眼（卓の上だけ） */
+  --grid: oklch(97% 0.01 240 / 0.07);
+  --grid-2: oklch(97% 0.01 240 / 0.16);
+  /* 主操作は白い塗りに紺の文字 */
+  --accent: var(--ink);
+  --accent-ink: oklch(33% 0.105 256);
+  --focus: var(--ink);
+  --scrim: oklch(22% 0.09 258 / 0.75);
+
+  /* 牌の側面（厚み）。表は牌の画像の地に、裏は back.svg の青に合わせる */
   --tile-side: #cdc3b5;
-  --tile-back-side: #b3282b;
-  --ink-red: #b42a33;
-  --accent: #d4a94f;
-  --text: #ece7da;
-  --text-dim: #a9b2c3;
-  --danger: #e0626a;
-  --panel: rgb(14 21 34 / 0.86);
-  --font-ui:
-    'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Yu Gothic UI', 'Meiryo', system-ui,
-    sans-serif;
-  --font-tile: 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif JP', 'BIZ UDMincho', serif;
+  --tile-back-side: oklch(38% 0.11 256);
+
+  /* 書体（すべて SIL OFL 1.1、src/ui/fonts.ts でセルフホスト） */
+  --font-display: 'Chakra Petch', 'IBM Plex Sans JP', sans-serif;
+  --font-body: 'IBM Plex Sans', 'IBM Plex Sans JP', sans-serif;
+  --font-figure: 'IBM Plex Mono', 'IBM Plex Sans JP', monospace;
+  --display-weight: 600;
+  --tracking-display: -0.012em;
+
+  /* 線 */
+  --rule-hair: 1px;
+  --rule-heavy: 2px;
+  /* 二重線の内側の線までの距離 */
+  --keyline-gap: 5px;
+
+  /* 操作部品の高さ（押せる範囲は 44px 以上） */
+  --control-h: 48px;
+  --hit: 44px;
+
+  /* 動き。頻繁に起きるもの（ツモ・打牌）は micro、ときどき起きるものは short、まれなもの（局の結果）は long */
+  --dur-micro: 120ms;
+  --dur-short: 220ms;
+  --dur-long: 420ms;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in: cubic-bezier(0.55, 0, 1, 0.45);
+
   color-scheme: dark;
+  /* 和文に太字がない重さを指定しても、偽の太字を作らない */
+  font-synthesis-weight: none;
 }
 
 *,
@@ -33,9 +69,10 @@ html,
 body {
   margin: 0;
   height: 100%;
-  background: var(--table-deep);
-  color: var(--text);
-  font-family: var(--font-ui);
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-weight: 400;
   -webkit-text-size-adjust: 100%;
   overscroll-behavior: none;
 }
@@ -44,14 +81,197 @@ body {
   height: 100%;
 }
 
-button {
+button,
+select,
+input,
+textarea {
   font: inherit;
   color: inherit;
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: var(--rule-heavy) solid var(--focus);
   outline-offset: 2px;
+}
+
+a {
+  color: var(--ink);
+  text-decoration: underline var(--rule-hair);
+  text-underline-offset: 3px;
+}
+@media (hover: hover) {
+  a:hover {
+    text-decoration-color: transparent;
+  }
+}
+
+/* ---------- 部品 ---------- */
+
+/* ボタン: 四角、細線の枠。ホバーで地が一段暗くなり、押すと 1px 沈む */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--control-h);
+  padding: 0 18px;
+  border: var(--rule-hair) solid var(--rule);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font-weight: 500;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color var(--dur-short) var(--ease-out),
+    color var(--dur-short) var(--ease-out),
+    transform var(--dur-micro) var(--ease-out);
+}
+@media (hover: hover) {
+  .btn:hover:not(:disabled) {
+    background-color: var(--paper-3);
+  }
+}
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+/* 主操作: 白い塗り */
+.btn.btn-primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+@media (hover: hover) {
+  .btn.btn-primary:hover:not(:disabled) {
+    background-color: var(--ink-2);
+  }
+}
+/* 控えめな操作: 細い線と淡い文字 */
+.btn.btn-quiet {
+  border-color: var(--rule-2);
+  color: var(--ink-2);
+  font-weight: 400;
+}
+
+/* 区切りボタン: ラジオボタンを横並びの四角いボタンとして見せる。選んだものは塗りを反転 */
+.seg {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+}
+.seg label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--hit);
+  padding: 0 8px;
+  border: var(--rule-hair) solid var(--rule-2);
+  color: var(--ink-2);
+  text-align: center;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-short) var(--ease-out),
+    color var(--dur-short) var(--ease-out);
+}
+.seg label + label {
+  border-left: 0;
+}
+.seg label:has(input:checked) {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--accent-ink);
+  font-weight: 500;
+}
+.seg label:has(input:focus-visible) {
+  outline: var(--rule-heavy) solid var(--focus);
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  .seg label:hover:not(:has(input:checked)) {
+    background: var(--paper-3);
+  }
+}
+.seg input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* チェックボックス・スライダー: 白い線の色 */
+input[type='checkbox'],
+input[type='range'] {
+  accent-color: var(--ink);
+}
+input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  flex: none;
+}
+
+/* 入力欄: 四角、細線、一段暗い地 */
+.field-input {
+  min-height: var(--hit);
+  padding: 0 10px;
+  border: var(--rule-hair) solid var(--rule);
+  border-radius: 0;
+  background: var(--paper-2);
+  color: var(--ink);
+}
+
+/* 二重線の枠: 外側の線と、内側 5px の淡い線 */
+.keyline {
+  border: var(--rule-hair) solid var(--rule);
+  outline: var(--rule-hair) solid var(--rule-2);
+  outline-offset: calc(-1 * (var(--keyline-gap) + var(--rule-hair) * 2));
+}
+
+/* 画面の見出し行（ルール・設定・戦績・役と遊び方） */
+.page {
+  margin: 0 auto;
+  padding: max(16px, env(safe-area-inset-top)) 16px 48px;
+}
+.page-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0 12px;
+  border-bottom: var(--rule-hair) solid var(--rule);
+  background: var(--paper);
+}
+.page-head h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  font-size: 26px;
+  line-height: 1.1;
+  letter-spacing: var(--tracking-display);
+}
+/* 区画: 細線の枠だけ（塗らない） */
+.page-section {
+  margin-top: 20px;
+  padding: 14px 16px 16px;
+  border: var(--rule-hair) solid var(--rule-2);
+}
+.page-section > h2 {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--muted);
 }
 
 @media (prefers-reduced-motion: reduce) {

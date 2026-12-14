@@ -53,7 +53,7 @@
 
 <div class="screen">
   <header class="top">
-    <button class="menu" onclick={onExit}>中断してタイトルへ</button>
+    <button class="btn btn-quiet menu" onclick={onExit}>中断してタイトルへ</button>
     {#if ctrl.saveFailed}<span class="warn" role="status">この端末に途中経過を保存できません</span>{/if}
   </header>
   <div class="area" bind:clientWidth={areaW} bind:clientHeight={areaH}>
@@ -88,39 +88,42 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 4px 8px;
+    padding: 6px 8px 4px;
   }
   .menu {
-    min-height: 44px;
+    min-height: var(--hit);
     padding: 0 12px;
-    border: 0;
-    background: none;
-    color: var(--text-dim);
-    font-size: 14px;
-    cursor: pointer;
+    font-size: 13px;
   }
   .clock {
     margin: 0 auto 4px;
     width: max-content;
     padding: 2px 12px;
-    border-radius: 999px;
-    background: var(--panel);
+    border: var(--rule-hair) solid var(--rule);
+    background: var(--paper-3);
+    font-family: var(--font-figure);
     font-size: 18px;
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
+    font-weight: 500;
   }
   .clock small {
     margin-left: 4px;
     font-size: 13px;
-    font-weight: 400;
-    color: var(--text-dim);
+    color: var(--muted);
   }
+  /* 残りが追加の持ち時間だけになったら塗りを反転する */
   .clock.low {
-    color: var(--danger);
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--accent-ink);
+  }
+  .clock.low small {
+    color: var(--accent-ink);
   }
   .warn {
+    padding: 2px 8px;
+    border: var(--rule-heavy) solid var(--ink);
     font-size: 13px;
-    color: var(--danger);
+    font-weight: 500;
   }
   .top {
     grid-row: 1;

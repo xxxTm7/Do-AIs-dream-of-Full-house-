@@ -107,7 +107,7 @@
     cursor: default;
   }
   .slot :global(.tile) {
-    transition: transform 160ms ease-out;
+    transition: transform var(--dur-micro) var(--ease-out);
   }
   @media (hover: hover) {
     .slot:not(:disabled):hover :global(.tile) {
@@ -120,9 +120,9 @@
   .drawn {
     margin-left: calc(var(--tile-w) * 0.35);
   }
+  /* 立直で切れる牌: 白い線で囲む */
   .riichi-mode .slot:not(:disabled) :global(.tile) {
-    box-shadow:
-      0 0 0 2px var(--accent),
-      0 4px 8px rgb(0 0 0 / 0.3);
+    outline: var(--rule-heavy) solid var(--ink);
+    outline-offset: 2px;
   }
 </style>

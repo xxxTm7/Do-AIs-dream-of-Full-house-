@@ -17,13 +17,13 @@
   ]);
 </script>
 
-<main class="stats">
-  <header>
+<main class="page stats">
+  <header class="page-head">
     <h1>戦績</h1>
-    <button class="close" onclick={onClose}>閉じる</button>
+    <button class="btn btn-primary" onclick={onClose}>閉じる</button>
   </header>
   {#each groups as g (g.name)}
-    <section>
+    <section class="page-section">
       <h2>{g.name}</h2>
       {#if g.s.games === 0}
         <p class="empty">まだ終局した対局がありません。最後まで打つと記録されます。</p>
@@ -71,7 +71,7 @@
     {#if confirming}
       <span>戦績をすべて消します。元に戻せません。</span>
       <button
-        class="danger"
+        class="btn btn-primary"
         onclick={() => {
           clearStats();
           stats = loadStats();
@@ -80,9 +80,9 @@
       >
         消す
       </button>
-      <button class="plain" onclick={() => (confirming = false)}>やめる</button>
+      <button class="btn btn-quiet" onclick={() => (confirming = false)}>やめる</button>
     {:else}
-      <button class="plain" onclick={() => (confirming = true)}>戦績を消す</button>
+      <button class="btn btn-quiet" onclick={() => (confirming = true)}>戦績を消す</button>
     {/if}
   </div>
 </main>
@@ -90,31 +90,6 @@
 <style>
   .stats {
     max-width: 560px;
-    margin: 0 auto;
-    padding: max(16px, env(safe-area-inset-top)) 16px 48px;
-  }
-  header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 8px 0;
-  }
-  h1 {
-    margin: 0;
-    font-size: 20px;
-  }
-  h2 {
-    margin: 0 0 8px;
-    font-size: 15px;
-    font-weight: 400;
-    color: var(--text-dim);
-  }
-  section {
-    margin-top: 14px;
-    padding: 12px 14px;
-    border-radius: 12px;
-    background: var(--table);
-    box-shadow: inset 0 0 0 1px var(--table-line);
   }
   dl {
     margin: 0;
@@ -125,51 +100,28 @@
   dl div {
     display: flex;
     justify-content: space-between;
-    padding: 6px 0;
-    border-top: 1px solid var(--table-line);
+    padding: 7px 0;
+    border-top: var(--rule-hair) solid var(--rule-2);
   }
   dt {
-    color: var(--text-dim);
+    color: var(--muted);
   }
   dd {
     margin: 0;
-    font-variant-numeric: tabular-nums;
+    font-family: var(--font-figure);
+    font-weight: 500;
   }
   .empty {
     margin: 0;
-    color: var(--text-dim);
+    color: var(--muted);
   }
   .reset {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 10px;
-    margin-top: 20px;
+    margin-top: 24px;
     font-size: 14px;
-  }
-  .close,
-  .plain,
-  .danger {
-    min-height: 44px;
-    padding: 0 14px;
-    border-radius: 10px;
-    cursor: pointer;
-  }
-  .close {
-    border: 0;
-    background: var(--accent);
-    color: var(--table-deep);
-    font-weight: 700;
-  }
-  .plain {
-    border: 1px solid rgb(255 255 255 / 0.2);
-    background: none;
-    color: var(--text-dim);
-  }
-  .danger {
-    border: 0;
-    background: var(--danger);
-    color: #fff;
   }
   @media (max-width: 420px) {
     dl {

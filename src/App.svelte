@@ -93,12 +93,13 @@
 {/if}
 
 <style>
+  /* お知らせ: 左に太い線 */
   .message {
     max-width: 520px;
     margin: 16px auto 0;
     padding: 10px 14px;
-    border-radius: 10px;
-    background: var(--panel);
-    color: var(--danger);
+    border-left: var(--rule-heavy) solid var(--ink);
+    background: var(--paper-2);
+    color: var(--ink);
   }
 </style>

@@ -29,7 +29,7 @@
 {#if view.pending.kind === 'roundEnd'}
   {@const res = view.pending.result}
   <div class="overlay" role="dialog" aria-modal="true" aria-labelledby="result-title">
-    <div class="panel">
+    <div class="panel keyline">
       {#if res.type === 'win'}
         {#each res.wins as w, i (i)}
           <section class="win">
@@ -96,12 +96,14 @@
           {/each}
         </tbody>
       </table>
-      <button class="next" onclick={onNext}>{view.pending.gameOver ? '最終結果へ' : '次の局へ'}</button>
+      <button class="btn btn-primary next" onclick={onNext}>
+        {view.pending.gameOver ? '最終結果へ' : '次の局へ'}
+      </button>
     </div>
   </div>
 {:else if view.pending.kind === 'gameEnd'}
   <div class="overlay" role="dialog" aria-modal="true" aria-labelledby="final-title">
-    <div class="panel">
+    <div class="panel keyline">
       <h2 id="final-title">対局終了</h2>
       <table class="deltas final">
         <thead><tr><th>順位</th><th></th><th>点数</th><th>ポイント</th></tr></thead>
@@ -118,7 +120,7 @@
           {/each}
         </tbody>
       </table>
-      <button class="next" onclick={onExit}>タイトルへ戻る</button>
+      <button class="btn btn-primary next" onclick={onExit}>タイトルへ戻る</button>
     </div>
   </div>
 {/if}
@@ -130,35 +132,38 @@
     display: grid;
     place-items: center;
     padding: 16px;
-    background: rgb(8 12 20 / 0.55);
+    background: var(--scrim);
     z-index: 20;
-    animation: fade 220ms ease-out;
+    animation: fade var(--dur-long) var(--ease-out);
   }
+  /* 二重線の枠。影も角丸も付けない */
   .panel {
     --tile-w: clamp(20px, 5.2vw, 34px);
     width: min(640px, 100%);
     max-height: calc(100dvh - 32px);
     overflow: auto;
-    padding: 20px 22px;
-    border-radius: 16px;
-    background: var(--panel);
-    box-shadow:
-      0 0 0 1px rgb(255 255 255 / 0.1),
-      0 24px 60px rgb(0 0 0 / 0.5);
+    padding: 24px 28px;
+    background: var(--paper-2);
+    animation: rise var(--dur-long) var(--ease-out);
   }
   h2 {
-    margin: 0 0 12px;
-    font-size: 20px;
+    margin: 0 0 14px;
+    font-family: var(--font-display);
+    font-size: 28px;
+    font-weight: var(--display-weight);
+    line-height: 1.1;
+    letter-spacing: var(--tracking-display);
   }
   .from {
+    font-family: var(--font-body);
     font-size: 15px;
     font-weight: 400;
-    color: var(--text-dim);
+    color: var(--muted);
   }
   .win + .win {
-    margin-top: 18px;
-    padding-top: 14px;
-    border-top: 1px solid var(--table-line);
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: var(--rule-hair) solid var(--rule);
   }
   .hand,
   .revealed {
@@ -166,7 +171,7 @@
     flex-wrap: wrap;
     align-items: flex-end;
     gap: 1px;
-    margin-bottom: 10px;
+    margin-bottom: 12px;
   }
   .hand :global(.melds) {
     --tile-w: clamp(18px, 4.6vw, 30px);
@@ -178,7 +183,7 @@
   .who {
     width: 3.5em;
     font-size: 14px;
-    color: var(--text-dim);
+    color: var(--muted);
   }
   .yaku {
     list-style: none;
@@ -190,13 +195,21 @@
   .yaku li {
     display: flex;
     justify-content: space-between;
-    padding: 2px 0;
+    padding: 5px 0;
+    border-bottom: var(--rule-hair) solid var(--rule-2);
     break-inside: avoid;
   }
+  .yaku li span + span {
+    font-family: var(--font-figure);
+    font-weight: 500;
+    color: var(--ink-2);
+  }
   .total {
-    margin: 10px 0 0;
-    font-size: 18px;
-    font-weight: 700;
+    margin: 12px 0 0;
+    font-family: var(--font-display);
+    font-size: 24px;
+    font-weight: var(--display-weight);
+    letter-spacing: var(--tracking-display);
     text-align: right;
   }
   .tenpai {
@@ -206,50 +219,64 @@
   }
   .deltas {
     width: 100%;
-    margin-top: 14px;
+    margin-top: 16px;
     border-collapse: collapse;
-    font-variant-numeric: tabular-nums;
+    font-family: var(--font-figure);
+    font-weight: 500;
   }
   .deltas th,
   .deltas td {
-    padding: 6px 4px;
+    padding: 7px 4px;
     text-align: right;
-    border-top: 1px solid var(--table-line);
+    border-top: var(--rule-hair) solid var(--rule-2);
   }
   .deltas th[scope='row'] {
     text-align: left;
+    font-family: var(--font-body);
     font-weight: 400;
   }
   .final thead th {
+    border-top: 0;
+    border-bottom: var(--rule-heavy) solid var(--rule);
+    font-family: var(--font-body);
     font-size: 13px;
-    font-weight: 400;
-    color: var(--text-dim);
+    font-weight: 500;
+    color: var(--muted);
   }
+  .final thead th:first-child,
+  .final td:first-child {
+    width: 4em;
+    text-align: left;
+  }
+  /* 自分の行は地を一段暗くする */
   .me {
-    color: var(--accent);
+    background: var(--paper-3);
   }
+  .me th[scope='row'] {
+    font-weight: 500;
+  }
+  /* 増減は符号と明るさで表す（色は増やさない） */
   .plus {
-    color: #8fd19e;
+    color: var(--ink);
   }
   .minus {
-    color: var(--danger);
+    color: var(--muted);
   }
   .next {
-    display: block;
-    margin: 18px auto 0;
-    min-height: 48px;
-    min-width: 180px;
-    border: 0;
-    border-radius: 10px;
-    background: var(--accent);
-    color: var(--table-deep);
+    display: flex;
+    margin: 20px auto 0;
+    min-width: 200px;
     font-size: 16px;
-    font-weight: 700;
-    cursor: pointer;
   }
   @keyframes fade {
     from {
       opacity: 0;
+    }
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: scale(0.96);
     }
   }
 </style>

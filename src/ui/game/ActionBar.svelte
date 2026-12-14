@@ -95,17 +95,17 @@
   <div class="bar" role="toolbar" aria-label="行動">
     {#if choosing}
       {#each choosing.options as a, i (i)}
-        <button class="opt" onclick={() => onAction(a)}>
+        <button class="btn opt" onclick={() => onAction(a)}>
           {#each optionTiles(a) as t (t)}<Tile tile={t} {red} />{/each}
         </button>
       {/each}
-      <button class="btn quiet" onclick={() => (choosing = null)}>戻る</button>
+      <button class="btn btn-quiet act" onclick={() => (choosing = null)}>戻る</button>
     {:else}
       {#each groups as g (g.key)}
         <button
-          class="btn"
-          class:primary={g.key === 'ron' || g.key === 'tsumo'}
-          class:quiet={g.key === 'pass' || g.key === 'continue'}
+          class="btn act"
+          class:btn-primary={g.key === 'ron' || g.key === 'tsumo'}
+          class:btn-quiet={g.key === 'pass' || g.key === 'continue'}
           class:active={g.key === 'riichi' && riichiMode}
           aria-pressed={g.key === 'riichi' ? riichiMode : undefined}
           onclick={() => press(g)}
@@ -125,38 +125,24 @@
     gap: 8px;
     padding: 6px 12px;
   }
-  .btn,
+  /* 卓の上に重なるので、細線のボタンにも一段暗い地を敷く */
+  .act,
   .opt {
-    min-height: 44px;
-    min-width: 72px;
-    padding: 0 18px;
-    border-radius: 10px;
-    border: 1px solid rgb(255 255 255 / 0.18);
-    background: var(--panel);
+    min-width: 88px;
+    background: var(--paper-3);
     font-size: 16px;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    cursor: pointer;
-    touch-action: manipulation;
+  }
+  .act.btn-primary {
+    background: var(--accent);
   }
   .opt {
     --tile-w: 28px;
-    display: inline-flex;
     gap: 2px;
-    align-items: center;
     padding: 6px 10px;
   }
-  .primary {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--table-deep);
-  }
-  .quiet {
-    font-weight: 400;
-    color: var(--text-dim);
-  }
+  /* 立直の打牌を選んでいる間は太い線 */
   .active {
-    border-color: var(--accent);
-    color: var(--accent);
+    border-width: var(--rule-heavy);
+    border-color: var(--ink);
   }
 </style>

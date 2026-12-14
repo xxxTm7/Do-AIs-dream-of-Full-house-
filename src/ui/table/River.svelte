@@ -50,10 +50,9 @@
     display: inline-flex;
     align-items: flex-end;
   }
+  /* 直前の打牌: 白い線で囲む */
   .slot.last :global(.tile) {
-    transform: translateY(-3px);
-    box-shadow:
-      0 0 0 2px var(--accent),
-      0 6px 10px rgb(0 0 0 / 0.35);
+    outline: var(--rule-heavy) solid var(--ink);
+    outline-offset: 1px;
   }
 </style>
