@@ -149,9 +149,6 @@
   }
 </script>
 
-{#snippet swap()}
-  <svg class="swap" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h14l-3-3M20 16H6l3 3" /></svg>
-{/snippet}
 {#snippet arrow()}
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
 {/snippet}
@@ -200,11 +197,11 @@
           <div class="line" role="radiogroup" aria-label="人数">
             <label class="word">
               <input type="radio" name="players" checked={players === 4} onchange={() => onPlayers(4)} />
-              {@render swap()}四人
+              四人
             </label>
             <label class="word">
               <input type="radio" name="players" checked={players === 3} onchange={() => onPlayers(3)} />
-              {@render swap()}三人
+              三人
             </label>
             <span class="joint" aria-hidden="true">で</span>
           </div>
@@ -216,7 +213,7 @@
                 checked={rules.length === 'tonpuu'}
                 onchange={() => onRules({ ...rules, length: 'tonpuu' })}
               />
-              {@render swap()}東風戦
+              東風戦
             </label>
             <label class="word">
               <input
@@ -225,7 +222,7 @@
                 checked={rules.length === 'hanchan'}
                 onchange={() => onRules({ ...rules, length: 'hanchan' })}
               />
-              {@render swap()}半荘戦
+              半荘戦
             </label>
             <span class="joint" aria-hidden="true">を打つ</span>
           </div>
@@ -493,30 +490,26 @@
     text-underline-offset: 0.2em;
     animation: word-in 0.45s var(--spring);
   }
-  /* 選んでいない語: 小さな札にして後ろへ */
+  /* 選んでいない語: 斜線の後ろに薄く小さく置く（枠で囲まない） */
   .word:not(:has(input:checked)) {
     order: 1;
-    align-self: flex-start;
     display: inline-flex;
-    align-items: center;
-    gap: 6px;
+    align-items: baseline;
     min-height: var(--hit);
-    margin-top: 0.12em;
-    padding: 0 14px 0 12px;
-    border-radius: var(--radius-pill);
-    background: var(--veil);
-    box-shadow: inset 0 0 0 1px var(--rule-2);
-    font-size: 17px;
-    font-weight: 500;
+    padding: 0 4px;
+    font-size: 0.42em;
+    font-weight: 400;
     letter-spacing: 0;
-    color: var(--ink-2);
-    -webkit-backdrop-filter: blur(8px);
-    backdrop-filter: blur(8px);
-    transition: background-color var(--dur-short) var(--ease-out);
+    color: var(--muted);
+    transition: color var(--dur-short) var(--ease-out);
+  }
+  .word:not(:has(input:checked))::before {
+    margin-right: 0.45em;
+    color: oklch(100% 0 0 / 0.35);
+    content: '/';
   }
   @media (hover: hover) {
     .word:not(:has(input:checked)):hover {
-      background: oklch(28% 0.07 262 / 0.85);
       color: var(--ink);
     }
   }
@@ -524,18 +517,6 @@
     outline: var(--rule-heavy) solid var(--focus);
     outline-offset: 4px;
     border-radius: 8px;
-  }
-  .swap {
-    width: 15px;
-    height: 15px;
-    fill: none;
-    stroke: var(--muted);
-    stroke-width: 2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-  .word:has(input:checked) .swap {
-    display: none;
   }
   .joint {
     order: 2;
@@ -763,9 +744,6 @@
     }
     .line {
       font-size: clamp(30px, 10cqi, 44px);
-    }
-    .word:not(:has(input:checked)) {
-      font-size: 15px;
     }
     /* 相手の札は 1 行に 3 つ並べ、幅を等分する（強さを替えても折り返さない） */
     .ai {
