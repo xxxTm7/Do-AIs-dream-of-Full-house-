@@ -126,6 +126,10 @@
     display: grid;
     place-items: center;
     padding: 16px;
+    /* 結果の画面は角丸を使わない（作成者の指定、2026-12-14） */
+    --radius-pill: 0;
+    --radius-card: 0;
+    --radius-field: 0;
     background: var(--scrim);
     z-index: 20;
     animation: fade var(--dur-long) var(--ease-out);
@@ -133,7 +137,7 @@
   /* 二重線の枠。影も角丸も付けない */
   .panel {
     --tile-w: clamp(20px, 5.2vw, 34px);
-    width: min(640px, 100%);
+    width: min(700px, 100%);
     max-height: calc(100dvh - 32px);
     overflow: auto;
     padding: 24px 28px;
@@ -143,14 +147,14 @@
   h2 {
     margin: 0 0 14px;
     font-family: var(--font-display);
-    font-size: 28px;
+    font-size: 34px;
     font-weight: var(--display-weight);
     line-height: 1.1;
     letter-spacing: var(--tracking-display);
   }
   .from {
     font-family: var(--font-body);
-    font-size: 15px;
+    font-size: 17px;
     font-weight: 400;
     color: var(--muted);
   }
@@ -176,7 +180,7 @@
   }
   .who {
     width: 3.5em;
-    font-size: 14px;
+    font-size: 16px;
     color: var(--muted);
   }
   .yaku {
@@ -189,8 +193,9 @@
   .yaku li {
     display: flex;
     justify-content: space-between;
-    padding: 5px 0;
+    padding: 6px 0;
     border-bottom: var(--rule-hair) solid var(--rule-2);
+    font-size: 18px;
     break-inside: avoid;
   }
   .yaku li span + span {
@@ -201,7 +206,7 @@
   .total {
     margin: 12px 0 0;
     font-family: var(--font-display);
-    font-size: 24px;
+    font-size: 30px;
     font-weight: var(--display-weight);
     letter-spacing: var(--tracking-display);
     text-align: right;
@@ -210,6 +215,7 @@
     display: flex;
     flex-wrap: wrap;
     gap: 6px 16px;
+    font-size: 17px;
   }
   .summary :global(.flow) {
     margin-top: 16px;
@@ -219,6 +225,7 @@
     margin-top: 16px;
     border-collapse: collapse;
     font-family: var(--font-figure);
+    font-size: 18px;
     font-weight: 500;
   }
   .deltas th,
@@ -236,7 +243,7 @@
     border-top: 0;
     border-bottom: var(--rule-heavy) solid var(--rule);
     font-family: var(--font-body);
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 500;
     color: var(--muted);
   }
@@ -263,7 +270,7 @@
     display: flex;
     margin: 20px auto 0;
     min-width: 200px;
-    font-size: 16px;
+    font-size: 18px;
   }
   /* 「次へ」は枠の下端に留め、内容が長くてもスクロールせずに押せるようにする */
   .next {
@@ -291,16 +298,16 @@
       --tile-w: clamp(14px, 3vw, 22px);
     }
     h2 {
-      font-size: 20px;
+      font-size: 24px;
       margin-bottom: 8px;
     }
     .total {
-      font-size: 18px;
+      font-size: 22px;
       margin-top: 6px;
     }
     .yaku li {
       padding: 3px 0;
-      font-size: 14px;
+      font-size: 16px;
     }
     .summary :global(.flow) {
       margin-top: 0;
