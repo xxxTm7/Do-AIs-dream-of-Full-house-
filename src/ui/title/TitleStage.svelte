@@ -89,7 +89,6 @@
     grid-template-rows: minmax(0, 1fr) auto;
     height: clamp(260px, 46vw, 420px);
     overflow: hidden;
-    animation: materialize 700ms var(--ease-out) backwards;
   }
   .net {
     position: absolute;
@@ -126,8 +125,8 @@
   .reel {
     position: relative;
     overflow: hidden;
-    border-top: var(--rule-hair) solid var(--lg-line);
-    background: oklch(14% 0.08 258 / 0.18);
+    border-top: var(--rule-hair) solid var(--glass-edge);
+    background: var(--glass-fill-2);
     padding: 10px 0 8px;
   }
   .track {
@@ -164,14 +163,12 @@
   }
   .pause {
     position: absolute;
-    top: 14px;
-    right: 14px;
+    top: 10px;
+    right: 10px;
     min-height: var(--hit);
-    padding: 0 14px;
+    padding: 0 12px;
+    background: var(--glass-fill-2);
     font-size: 12px;
-    /* 網の線が文字に重ならないよう、ボタンの下もぼかす */
-    -webkit-backdrop-filter: blur(8px);
-    backdrop-filter: blur(8px);
   }
   @keyframes flow {
     to {
@@ -200,7 +197,6 @@
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .stage,
     .track,
     h1 {
       animation: none;
