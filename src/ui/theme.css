@@ -1,20 +1,16 @@
 /*
  * 配色と文字。M4 時点の土台で、M8 で仕上げる。
- * 卓は藍の羅紗、牌は象牙色、アクセントは真鍮。緑の卓と既存ゲームの配色は使わない。
+ * 卓は藍の羅紗、アクセントは真鍮。緑の卓と既存ゲームの配色は使わない。
+ * 牌は FluffyStuff の画像（CC BY 4.0）を使う。
  */
 :root {
   --table: #22324b;
   --table-deep: #18243a;
   --table-line: rgb(255 255 255 / 0.08);
-  --tile-face: #f4efe2;
-  --tile-edge: #d9cfb8;
-  --tile-side: #c9bb98;
-  --tile-back: #2f6d62;
-  --tile-back-side: #1e4b43;
-  --ink: #1c2230;
+  /* 牌の側面（厚み）。表と裏の色は牌の画像（src/assets/tiles/）に合わせる */
+  --tile-side: #cdc3b5;
+  --tile-back-side: #b3282b;
   --ink-red: #b42a33;
-  --ink-blue: #24508f;
-  --ink-green: #22693f;
   --accent: #d4a94f;
   --text: #ece7da;
   --text-dim: #a9b2c3;

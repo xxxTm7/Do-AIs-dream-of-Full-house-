@@ -1,72 +1,5 @@
 import type { TileKind } from '../../engine/tile';
 
-export type Point = readonly [number, number];
-
-/** 筒子・索子の模様の配置（viewBox 60×80 の座標） */
-export const PIP_LAYOUTS: Record<number, readonly Point[]> = {
-  1: [[30, 40]],
-  2: [
-    [30, 22],
-    [30, 58],
-  ],
-  3: [
-    [16, 18],
-    [30, 40],
-    [44, 62],
-  ],
-  4: [
-    [18, 22],
-    [42, 22],
-    [18, 58],
-    [42, 58],
-  ],
-  5: [
-    [17, 19],
-    [43, 19],
-    [30, 40],
-    [17, 61],
-    [43, 61],
-  ],
-  6: [
-    [19, 16],
-    [41, 16],
-    [19, 40],
-    [41, 40],
-    [19, 64],
-    [41, 64],
-  ],
-  7: [
-    [14, 13],
-    [30, 19],
-    [46, 25],
-    [19, 47],
-    [41, 47],
-    [19, 66],
-    [41, 66],
-  ],
-  8: [
-    [19, 12],
-    [41, 12],
-    [19, 31],
-    [41, 31],
-    [19, 50],
-    [41, 50],
-    [19, 69],
-    [41, 69],
-  ],
-  9: [
-    [14, 16],
-    [30, 16],
-    [46, 16],
-    [14, 40],
-    [30, 40],
-    [46, 40],
-    [14, 64],
-    [30, 64],
-    [46, 64],
-  ],
-};
-
 export const KANJI_NUMERALS = ['一', '二', '三', '四', '五', '六', '七', '八', '九'];
 export const HONOR_CHARS = ['東', '南', '西', '北', '白', '發', '中'];
 
@@ -91,4 +24,15 @@ export function tileLabel(k: TileKind, red = false): string {
   if (f.kind === 'honor') return HONOR_CHARS[f.index]!;
   const suit = SUIT_NAMES[f.kind === 'man' ? 0 : f.kind === 'pin' ? 1 : 2]!;
   return `${red ? '赤' : ''}${KANJI_NUMERALS[f.n - 1]!}${suit}`;
+}
+
+const SUIT_FILES = ['man', 'pin', 'sou'];
+const HONOR_FILES = ['ton', 'nan', 'shaa', 'pei', 'haku', 'hatsu', 'chun'];
+
+/** 牌の画像ファイル名（拡張子なし。例: man5-dora、ton）。src/assets/tiles/ の名前に合わせる */
+export function tileImageName(k: TileKind, red = false): string {
+  const f = faceOf(k);
+  if (f.kind === 'honor') return HONOR_FILES[f.index]!;
+  const base = `${SUIT_FILES[f.kind === 'man' ? 0 : f.kind === 'pin' ? 1 : 2]!}${f.n}`;
+  return red && f.n === 5 ? `${base}-dora` : base;
 }

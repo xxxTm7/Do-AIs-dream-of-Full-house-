@@ -1,4 +1,4 @@
-# 依存ライブラリのライセンス
+# 依存ライブラリと素材のライセンス
 
 方針: MIT / Apache-2.0 / BSD / ISC など許容的なライセンスに限る。GPL・AGPL は不可。
 確認方法: `package-lock.json` の各パッケージの `license` フィールド（2026-12-14 時点）。
@@ -33,3 +33,13 @@ MIT 174、Apache-2.0 18、BSD-2-Clause 8、ISC 8、BSD-3-Clause 2、BlueOak-1.0.
 ### 注意: wrangler（デプロイ時のみ）
 
 デプロイコマンド `npx wrangler deploy` は Cloudflare のビルド環境で wrangler（MIT OR Apache-2.0）を取得して実行する。wrangler → miniflare → sharp の配布バイナリ（@img/sharp-libvips-*）は LGPL-3.0-or-later。リポジトリの依存・配布物には含まれない。詳細は docs/deploy.md。
+
+## 素材
+
+| 素材 | 作者 | ライセンス | 場所 |
+| --- | --- | --- | --- |
+| 牌の画像（[riichi-mahjong-tiles](https://github.com/FluffyStuff/riichi-mahjong-tiles)） | FluffyStuff | CC BY 4.0 | `src/assets/tiles/` |
+
+CC BY 4.0 は商用利用・改変ができる。条件は、作者名・素材名・ライセンス（とそのリンク）・改変したことの表記。表記は README、`src/assets/tiles/README.md`、ゲーム内の「役と遊び方」画面のクレジット欄にある。改変の内容は `src/assets/tiles/README.md` に書いた。
+
+軽量化に使った SVGO（MIT）は一度だけ手元で実行したもので、依存には入れていない。
