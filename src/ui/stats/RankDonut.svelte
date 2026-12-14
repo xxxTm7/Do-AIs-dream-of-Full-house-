@@ -192,7 +192,7 @@
   .swatch {
     width: 12px;
     height: 12px;
-    border-radius: 4px;
+    border-radius: 0;
   }
   .count,
   .share {
