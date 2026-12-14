@@ -42,7 +42,7 @@
     >
       {#each dead as s, i (i)}
         <span class="stack" class:open={s.indicator !== null}>
-          <Tile tile={s.indicator} {red} />
+          <Tile tile={s.indicator} {red} plain />
         </span>
       {/each}
     </div>
@@ -54,12 +54,9 @@
     display: grid;
     gap: 10px;
     justify-items: start;
-    padding: 10px 12px 12px;
-    border-radius: 14px;
-    background: color-mix(in oklch, var(--paper-3) 72%, transparent);
-    box-shadow: inset 0 0 0 1px var(--rule-2);
-    -webkit-backdrop-filter: blur(10px);
-    backdrop-filter: blur(10px);
+    /* 地も枠も置かず、左に細い縦線だけ */
+    padding: 4px 0 6px 12px;
+    border-left: 1px solid oklch(100% 0 0 / 0.4);
   }
   .sticks {
     display: flex;

@@ -11,8 +11,11 @@
   import AutoToggles from './AutoToggles.svelte';
   import TableInfo from './TableInfo.svelte';
   import { deadWallSize } from '../../engine/wall';
+  import { doraKindOf } from '../../engine/hand/dora';
+  import { setDoraContext } from '../table/dora-context';
   import { waitInfo } from './assist';
   import { display } from '../display.svelte';
+  import { WIND_CHARS } from '../labels';
 
   interface Props {
     ctrl: GameController;
@@ -21,7 +24,17 @@
   let { ctrl, onExit }: Props = $props();
 
   const view = $derived(ctrl.view);
+  const doraKinds = $derived(
+    new Set(view.round?.doraIndicators.map((i) => doraKindOf(i, view.rules.players)) ?? []),
+  );
+  setDoraContext({ isDoraKind: (k) => doraKinds.has(k) });
   const legal = $derived(ctrl.prompt?.legal ?? []);
+  /** 背景の大きな局の文字（東1 など）と、縁の小さな注記 */
+  const WIND_EN = ['EAST', 'SOUTH', 'WEST', 'NORTH'] as const;
+  const giant = $derived(`${WIND_CHARS[view.table.roundWind]}${view.table.roundNumber + 1}`);
+  const edgeNote = $derived(
+    `${WIND_EN[view.table.roundWind]} ${view.table.roundNumber + 1} / HONBA ${view.table.honba}`,
+  );
   let riichiMode = $state(false);
   let preview = $state<TileId | null>(null);
   const assist = $derived.by(() => {
@@ -84,6 +97,7 @@
     bind:clientWidth={areaW}
     bind:clientHeight={areaH}
   >
+    <div class="giant" aria-hidden="true">{giant}</div>
     {#if areaW > 0}<Board {view} size={boardSize} callouts={ctrl.callouts} />{/if}
     <div class="autos" bind:clientHeight={autosH}><AutoToggles {ctrl} /></div>
     <div
@@ -96,6 +110,8 @@
       <TableInfo {view} />
     </div>
   </div>
+  <p class="edge left" aria-hidden="true">{edgeNote}</p>
+  <p class="edge right" aria-hidden="true">DO AIS DREAM OF FULL HOUSE?</p>
   <div class="controls">
     <div class="actions">
       {#if ctrl.clock}
@@ -116,7 +132,13 @@
 </div>
 
 <style>
+  /*
+   * 対局画面は「大きな数字の誌面」: 枠を置かず、背景に局（東1 など）の大きな輪郭文字、
+   * 卓の上下に細い線、縁に小さな等幅の注記。点数と局は細い等幅の数字で大きく出す
+   */
   .screen {
+    position: relative;
+    background: oklch(13% 0.05 262);
     height: 100dvh;
     display: grid;
     grid-template-rows: auto minmax(0, 1fr) auto;
@@ -167,9 +189,57 @@
   .top {
     grid-row: 1;
   }
+  /* 背景の局の文字。輪郭だけを細い線で描き、牌や数字の邪魔をしない */
+  .giant {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    z-index: 0;
+    translate: -50% -50%;
+    font-family: var(--font-display);
+    font-size: min(68cqh, 46cqw);
+    font-weight: 300;
+    line-height: 1;
+    letter-spacing: -0.08em;
+    white-space: nowrap;
+    color: transparent;
+    -webkit-text-stroke: 1px oklch(100% 0 0 / 0.1);
+    pointer-events: none;
+    user-select: none;
+  }
+  .area > :global(:not(.giant)) {
+    z-index: 1;
+  }
+  /* 縁の注記（縦書きの等幅） */
+  .edge {
+    position: absolute;
+    z-index: 0;
+    margin: 0;
+    font-family: var(--font-figure);
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    color: var(--muted);
+    writing-mode: vertical-rl;
+    pointer-events: none;
+  }
+  .edge.left {
+    left: max(14px, env(safe-area-inset-left));
+    bottom: 140px;
+  }
+  .edge.right {
+    right: max(14px, env(safe-area-inset-right));
+    top: 72px;
+  }
+  /* 狭い画面では注記を出さない（自動操作や王牌と重なる） */
+  @media (max-height: 560px), (max-width: 760px) {
+    .edge {
+      display: none;
+    }
+  }
   .area {
     grid-row: 2;
     position: relative;
+    container-type: size;
     min-height: 0;
     display: grid;
     place-items: center;

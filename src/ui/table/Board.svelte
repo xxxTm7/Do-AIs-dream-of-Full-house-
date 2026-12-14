@@ -70,23 +70,11 @@
 </div>
 
 <style>
-  /* 卓: 一段暗い紙に方眼（24px と 120px）。縁は二重線。角は四角で、影は付けない */
+  /* 卓: 枠も方眼も置かず、上下に細い線だけを引く（誌面の罫線のように） */
   .board-frame {
-    --sheet-inset: 20px;
     position: relative;
-    overflow: hidden;
-    background:
-      linear-gradient(var(--grid-2) 1px, transparent 1px) var(--sheet-inset) var(--sheet-inset) / 120px 120px,
-      linear-gradient(90deg, var(--grid-2) 1px, transparent 1px) var(--sheet-inset) var(--sheet-inset) / 120px
-        120px,
-      linear-gradient(var(--grid) 1px, transparent 1px) var(--sheet-inset) var(--sheet-inset) / 24px 24px,
-      linear-gradient(90deg, var(--grid) 1px, transparent 1px) var(--sheet-inset) var(--sheet-inset) / 24px
-        24px,
-      var(--paper-3);
-    box-shadow:
-      inset 0 0 0 var(--rule-hair) var(--rule),
-      inset 0 0 0 calc(var(--keyline-gap) + var(--rule-hair)) var(--paper-3),
-      inset 0 0 0 calc(var(--keyline-gap) + var(--rule-hair) * 2) var(--rule-2);
+    border-top: 1px solid oklch(100% 0 0 / 0.5);
+    border-bottom: 1px solid oklch(100% 0 0 / 0.5);
   }
   .board {
     position: absolute;

@@ -129,6 +129,34 @@
   .slot:disabled {
     cursor: default;
   }
+  /* 牌の下に小さな番号（01〜14）。誌面の図版番号のように */
+  .row {
+    counter-reset: tile;
+  }
+  .slot {
+    counter-increment: tile;
+    display: grid;
+    justify-items: center;
+    padding-bottom: 2px;
+  }
+  .slot::after {
+    content: counter(tile, decimal-leading-zero);
+    margin-top: 3px;
+    font-family: var(--font-figure);
+    font-size: 10px;
+    line-height: 1;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+  }
+  /* 背の低い画面では番号を出さず、その分だけ卓を大きくする */
+  @media (max-height: 460px) {
+    .slot {
+      padding-bottom: 6px;
+    }
+    .slot::after {
+      display: none;
+    }
+  }
   .slot :global(.tile) {
     transition: transform var(--dur-micro) var(--ease-out);
   }

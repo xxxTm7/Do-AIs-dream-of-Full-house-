@@ -59,7 +59,10 @@
     gap: 8px;
     min-height: var(--hit);
     padding: 0 12px 0 8px;
-    background: color-mix(in oklch, var(--paper-3) 80%, transparent);
+    border-radius: 0;
+    /* 地を置かず、下に細い線だけ */
+    background: none;
+    box-shadow: inset 0 -1px 0 oklch(100% 0 0 / 0.22);
     font-size: 13px;
     white-space: nowrap;
   }

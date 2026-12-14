@@ -186,7 +186,7 @@
     display: grid;
     gap: 2px;
     padding: 8px 12px;
-    border-radius: 12px;
+    border-radius: 0;
     background: var(--ink);
     color: var(--accent-ink);
     font-size: 12px;

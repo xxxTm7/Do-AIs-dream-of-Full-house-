@@ -16,7 +16,7 @@
 
 <div class="center">
   <div class="round">
-    <div class="name">{roundLabel(view.table, view.extension)}</div>
+    <div class="name" class:long={view.extension}>{roundLabel(view.table, view.extension)}</div>
     {#if view.round}
       <div class="remain" aria-label="残り枚数">残り {view.round.wallRemaining}</div>
     {/if}
@@ -41,32 +41,33 @@
     top: 244px;
     width: 232px;
     height: 232px;
-    background: var(--paper-3);
-    box-shadow:
-      inset 0 0 0 var(--rule-hair) var(--rule),
-      inset 0 0 0 calc(var(--keyline-gap) + var(--rule-hair)) var(--paper-3),
-      inset 0 0 0 calc(var(--keyline-gap) + var(--rule-hair) * 2) var(--rule-2);
   }
   .round {
     position: absolute;
-    inset: 52px 58px;
+    inset: 44px 36px;
     display: grid;
     place-content: center;
     text-align: center;
     gap: 4px;
   }
+  /* 局は細い等幅で大きく */
   .name {
     font-family: var(--font-display);
-    font-size: 34px;
-    font-weight: var(--display-weight);
-    line-height: 1.05;
-    letter-spacing: var(--tracking-display);
+    font-size: 50px;
+    font-weight: 300;
+    line-height: 1;
+    letter-spacing: -0.06em;
+    white-space: nowrap;
+  }
+  .name.long {
+    font-size: 30px;
   }
   .remain {
     font-family: var(--font-figure);
-    font-size: 15px;
+    font-size: 13px;
     font-weight: 500;
-    color: var(--ink-2);
+    letter-spacing: 0.14em;
+    color: var(--muted);
   }
   /* 文字は回転させず、各席の方向の辺に置く */
   .seat {
@@ -108,7 +109,6 @@
     font-size: 16px;
     font-weight: 500;
     color: var(--muted);
-    box-shadow: inset 0 0 0 var(--rule-hair) var(--rule-2);
   }
   /* 親は塗りを反転 */
   .wind.dealer {
@@ -118,19 +118,21 @@
   }
   .score {
     font-family: var(--font-figure);
-    font-size: 19px;
-    font-weight: 500;
+    font-size: 24px;
+    font-weight: 300;
+    letter-spacing: -0.03em;
     color: var(--ink-2);
   }
   .pos1 .score,
   .pos3 .score {
     writing-mode: vertical-rl;
     text-orientation: mixed;
-    font-size: 17px;
+    font-size: 21px;
   }
-  /* 手番: 点数を白くし、辺に太い線を引く */
+  /* 手番: 点数を白く太くし、辺に太い線を引く */
   .turn .score {
     color: var(--ink);
+    font-weight: 500;
   }
   .turn::after {
     content: '';

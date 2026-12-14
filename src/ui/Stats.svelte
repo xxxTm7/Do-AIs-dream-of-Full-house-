@@ -42,9 +42,9 @@
   ]);
 </script>
 
-<main class="stats">
-  <header class="head">
-    <h1>record/stats</h1>
+<main class="ch-page stats">
+  <header class="ch-head head">
+    <h1>record/<wbr />stats</h1>
     <div class="seg mode" role="radiogroup" aria-label="人数">
       <label>
         <input type="radio" name="stats-mode" checked={mode === 4} onchange={() => (mode = 4)} />四人麻雀
@@ -53,7 +53,7 @@
         <input type="radio" name="stats-mode" checked={mode === 3} onchange={() => (mode = 3)} />三人麻雀
       </label>
     </div>
-    <button class="btn btn-primary close" onclick={onClose}>閉じる</button>
+    <button class="ch-close" onclick={onClose}>閉じる</button>
   </header>
 
   {#if s.games === 0}
@@ -76,13 +76,13 @@
 
       <div class="charts">
         <section class="card donut-card" aria-labelledby="dist-title">
-          <h2 id="dist-title">順位分布</h2>
+          <h2 id="dist-title" class="ch-num">順位分布</h2>
           <RankDonut ranks={s.ranks} />
         </section>
 
         <section class="card line-card" aria-labelledby="trend-title">
           <div class="card-head">
-            <h2 id="trend-title">順位の推移</h2>
+            <h2 id="trend-title" class="ch-num">順位の推移</h2>
             {#if s.recent.length > 20}
               <div class="seg spans" role="radiogroup" aria-label="範囲">
                 {#each SPANS.filter((x) => x.n === 20 || s.recent.length > x.n / 2) as sp (sp.n)}
@@ -141,30 +141,19 @@
     --rank-4: oklch(52% 0.11 262);
     display: grid;
     grid-template-rows: auto auto minmax(0, 1fr) auto;
-    gap: 16px;
+    gap: 28px;
     min-height: 100%;
-    padding: max(16px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right))
-      max(16px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
   }
+  /* 見出し・人数・閉じるを一行に。章の組み方は theme.css の .ch-* */
   .head {
     display: grid;
     grid-template-columns: 1fr auto auto;
-    align-items: center;
-    gap: 16px;
+    align-items: end;
+    gap: 16px 32px;
   }
-  h1 {
-    margin: 0;
-    font-family: var(--font-display);
-    font-weight: var(--display-weight);
-    font-size: clamp(34px, 5vw, 64px);
-    line-height: 1;
-    letter-spacing: var(--tracking-display);
-  }
-  .mode {
-    min-width: 260px;
-  }
-  .close {
-    min-width: 96px;
+  .head h1 {
+    font-size: clamp(48px, 7vw, 110px);
   }
 
   .tiles {
@@ -173,14 +162,13 @@
     gap: 10px;
     margin: 0;
   }
+  /* 数字: 枠を置かず、左の細い線で区切る */
   .tile {
     display: flex;
     flex-direction: column-reverse;
-    gap: 4px;
-    padding: 14px 16px;
-    border-radius: var(--radius-card);
-    background: var(--surface);
-    box-shadow: inset 0 0 0 1px var(--rule-2);
+    gap: 6px;
+    padding: 2px 0 4px 14px;
+    border-left: var(--rule-hair) solid var(--rule);
   }
   .tile dt {
     font-size: 12px;
@@ -189,9 +177,10 @@
   .tile dd {
     margin: 0;
     font-family: var(--font-figure);
-    font-size: clamp(24px, 2.6vw, 34px);
-    font-weight: 300;
-    letter-spacing: -0.02em;
+    font-size: clamp(28px, 3.2vw, 46px);
+    font-weight: 200;
+    line-height: 1;
+    letter-spacing: -0.05em;
     white-space: nowrap;
   }
   .tile small {
@@ -211,10 +200,9 @@
     grid-template-rows: auto minmax(0, 1fr);
     gap: 12px;
     min-height: 0;
-    padding: 18px 20px;
-    border-radius: 28px;
-    background: color-mix(in oklch, var(--paper-2) 70%, transparent);
-    box-shadow: inset 0 0 0 1px var(--rule-2);
+    padding: 20px 0 0;
+    border-top: var(--rule-hair) solid var(--rule);
+    counter-increment: chapter;
   }
   .line-card {
     grid-template-rows: auto auto minmax(0, 1fr);
@@ -223,7 +211,11 @@
     margin: 0;
     font-size: 15px;
     font-weight: 500;
-    color: var(--ink-2);
+    color: var(--ink);
+  }
+  h2::before {
+    font-size: 48px;
+    margin-bottom: 8px;
   }
   .card-head {
     display: flex;
@@ -232,12 +224,9 @@
     gap: 12px;
     min-height: 36px;
   }
-  .spans {
-    font-size: 13px;
-  }
   .spans label {
     min-height: 32px;
-    padding: 0 12px;
+    font-size: 14px;
   }
   .legend {
     display: flex;
@@ -312,7 +301,6 @@
     .mode {
       grid-column: 1 / -1;
       grid-row: 2;
-      min-width: 0;
     }
     .tiles {
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -324,7 +312,10 @@
   /* 背の低い横長: 数字の札を一段に詰め、グラフを並べる */
   @media (orientation: landscape) and (max-height: 560px) {
     .stats {
-      gap: 10px;
+      gap: 12px;
+    }
+    .head h1 {
+      font-size: 44px;
     }
     .charts {
       grid-template-columns: minmax(220px, 1fr) minmax(0, 2fr);
@@ -334,7 +325,10 @@
       gap: 6px;
     }
     .tile {
-      padding: 8px 10px;
+      padding: 0 0 2px 10px;
+    }
+    h2::before {
+      font-size: 32px;
     }
     .tile dd {
       font-size: clamp(16px, 2.3vw, 24px);
