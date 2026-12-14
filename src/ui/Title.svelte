@@ -247,9 +247,9 @@
           <div class="go-row">
             {#if canResume}
               <button type="button" class="go" onclick={onResume}>
-                <span class="disc">{@render arrow()}</span>続きから打つ
+                <span class="disc">{@render arrow()}</span>Continue
               </button>
-              <HoldButton label="新しく始める" hint="長押しで開始。途中の対局は消えます" onConfirm={start} />
+              <HoldButton label="New game" hint="長押しで開始。途中の対局は消えます" onConfirm={start} />
             {:else}
               <button type="submit" class="go">
                 <span class="disc">{@render arrow()}</span>対局を始める
@@ -401,6 +401,10 @@
   .setup {
     --veil: oklch(16% 0.06 262 / 0.75);
     --disc: 88px;
+    /* この部分は角丸を使わない（作成者の指定、2026-12-14） */
+    --radius-pill: 0;
+    --radius-card: 0;
+    --radius-field: 0;
     container-type: inline-size;
     display: grid;
     align-content: center;
@@ -516,7 +520,6 @@
   .word:has(input:focus-visible) {
     outline: var(--rule-heavy) solid var(--focus);
     outline-offset: 4px;
-    border-radius: 8px;
   }
   .joint {
     order: 2;
@@ -536,7 +539,6 @@
   }
   .vs {
     padding: 4px 7px;
-    border-radius: 6px;
     background: var(--veil);
     font-family: var(--font-figure);
     color: var(--muted);
@@ -631,7 +633,6 @@
     place-items: center;
     width: var(--disc);
     height: var(--disc);
-    border-radius: 50%;
     background: var(--ink);
     color: var(--accent-ink);
     box-shadow: 0 0 0 8px oklch(100% 0 0 / 0.08);
