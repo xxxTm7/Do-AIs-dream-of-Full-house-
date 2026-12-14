@@ -90,6 +90,25 @@
       </tbody>
     </table>
   </section>
+
+  <section>
+    <h2>クレジット</h2>
+    <p class="credit">
+      牌の画像: FluffyStuff「<a
+        href="https://github.com/FluffyStuff/riichi-mahjong-tiles"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        riichi-mahjong-tiles
+      </a>」（<a
+        href="https://creativecommons.org/licenses/by/4.0/deed.ja"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        CC BY 4.0
+      </a>）。牌の表と絵柄を1枚に合成し、ファイルを軽量化して使っています。
+    </p>
+  </section>
 </main>
 
 <style>
@@ -164,6 +183,14 @@
     margin: 10px 0 0;
     font-size: 13px;
     color: var(--text-dim);
+  }
+  .credit {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.7;
+  }
+  .credit a {
+    color: var(--accent);
   }
   .close {
     min-height: 44px;

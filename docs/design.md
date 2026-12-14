@@ -10,7 +10,7 @@
 | 言語 | TypeScript（strict） |
 | ビルド | Vite |
 | UI | Svelte 5 |
-| 描画 | DOM + CSS + インラインSVG |
+| 描画 | DOM + CSS + SVG（牌は SVG 画像、それ以外はインライン SVG） |
 | テスト | Vitest |
 | Lint/整形 | ESLint + Prettier |
 | 設定の検証 | 自作の検査（`src/rules/validate.ts`・`fields.ts`。依存を増やさないため valibot は導入しなかった） |
@@ -77,7 +77,7 @@ AI(Web Worker) ──┼─ PlayerView・合法手 ─▶ runner ─ Action ─�
 デザインのコンセプト・牌のスタイル・配色・音（Q15〜Q18）は M8 で次のように決めた（変更の指示があれば差し替える）。
 
 - コンセプト: 夜の卓。藍色の羅紗（#22324b）に象牙色の牌、アクセントは真鍮色（#d4a94f）。緑の卓や既存ゲームの配色は使わない
-- 牌: 自作 SVG。萬子は漢数字＋萬、筒子・索子は図形、字牌は明朝体の漢字。赤ドラは赤色に加えて右上の菱形の印で区別
+- 牌: FluffyStuff の [riichi-mahjong-tiles](https://github.com/FluffyStuff/riichi-mahjong-tiles)（CC BY 4.0）。2026-12-14 に自作 SVG から差し替えた。表と絵柄を合成・軽量化した SVG を `src/assets/tiles/` に置き、`<img>` で表示する。赤五は絵柄が赤く、点の印もある。裏面は赤。クレジットはゲーム内の「役と遊び方」と README に表記
 - 文字: OS 標準の日本語フォント（ゴシック体・明朝体）。Web フォントは読み込まない（CSP で外部を禁止しているため）
 - 音: 音源ファイルは使わず Web Audio で合成（打牌の乾いた音、鳴きの2音、立直の単音、和了の分散和音）
 

@@ -4,7 +4,11 @@
 すべてブラウザ内で完結し、サーバー処理・外部 API は使わない。
 
 - 設計書: [docs/design.md](docs/design.md)
-- 依存ライブラリのライセンス: [docs/licenses.md](docs/licenses.md)
+- 依存ライブラリと素材のライセンス: [docs/licenses.md](docs/licenses.md)
+
+## クレジット
+
+牌の画像は FluffyStuff の [riichi-mahjong-tiles](https://github.com/FluffyStuff/riichi-mahjong-tiles) を [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) で利用している。牌の表と絵柄を1枚に合成し、軽量化した（変更点は [src/assets/tiles/README.md](src/assets/tiles/README.md)）。
 
 ## 開発
 
