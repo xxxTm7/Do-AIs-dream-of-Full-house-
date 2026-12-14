@@ -17,9 +17,19 @@
 <div class="center">
   <div class="round">
     <div class="name">{roundLabel(view.table, view.extension)}</div>
-    <div class="sub">
-      <span aria-label="積み棒">{view.table.honba}本場</span>
-      <span aria-label="供託">供託 {view.table.riichiSticks}</span>
+    <!-- 供託（千点棒）と積み棒（百点棒）: 棒の形と本数で見せる。0 本は薄く -->
+    <div class="sticks">
+      {#each [{ kind: 'k1000', count: view.table.riichiSticks, label: '供託' }, { kind: 'k100', count: view.table.honba, label: '積み棒' }] as st (st.kind)}
+        <span
+          class="pile"
+          class:zero={st.count === 0}
+          aria-label="{st.label} {st.count}本"
+          title="{st.label} {st.count}本"
+        >
+          <span class="bar {st.kind}" aria-hidden="true"></span>
+          {#key st.count}<span class="count">{st.count}</span>{/key}
+        </span>
+      {/each}
     </div>
     {#if view.round}
       <div class="remain" aria-label="残り枚数">残り {view.round.wallRemaining}</div>
@@ -66,12 +76,66 @@
     line-height: 1.05;
     letter-spacing: var(--tracking-display);
   }
-  .sub {
+  .sticks {
+    display: grid;
+    gap: 5px;
+    justify-items: center;
+    margin: 2px 0;
+  }
+  .pile {
     display: flex;
-    gap: 10px;
-    justify-content: center;
-    font-size: 12px;
-    color: var(--muted);
+    align-items: center;
+    gap: 8px;
+    transition: opacity var(--dur-short) var(--ease-out);
+  }
+  .pile.zero {
+    opacity: 0.35;
+  }
+  /* 点棒: 白い棒。千点棒は中央に赤い点 1 つ、百点棒は黒い点を 2 列 4 個ずつ */
+  .bar {
+    position: relative;
+    width: 44px;
+    height: 8px;
+    border-radius: 2px;
+    background: var(--ink);
+  }
+  .k1000::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 5px;
+    height: 5px;
+    margin: -2.5px 0 0 -2.5px;
+    border-radius: 50%;
+    background: oklch(58% 0.2 25);
+  }
+  .k100 {
+    background:
+      radial-gradient(circle, var(--accent-ink) 1.1px, transparent 1.5px) 3px 0 / 4.5px 4px repeat,
+      var(--ink);
+    background-clip: content-box, border-box;
+  }
+  .k100 {
+    padding: 0 12px;
+  }
+  .count {
+    min-width: 1.2em;
+    font-family: var(--font-figure);
+    font-size: 17px;
+    font-weight: 500;
+    line-height: 1;
+    color: var(--ink);
+    text-align: left;
+    animation: bump 0.45s var(--spring);
+  }
+  .zero .count {
+    animation: none;
+  }
+  @keyframes bump {
+    from {
+      scale: 1.5;
+    }
   }
   .remain {
     font-family: var(--font-figure);
