@@ -1,0 +1,32 @@
+# デプロイ（Cloudflare Workers の静的アセット）
+
+サーバー側の処理はなく、`dist/` の静的ファイルを配るだけです。API トークンを GitHub に置かないよう、Cloudflare 側から GitHub リポジトリに接続する Workers Builds を使います。
+
+## 初回の設定（Cloudflare のダッシュボードで作成者が行う）
+
+画面の名称は 2026-12 時点のドキュメントに基づきます。変わっている場合は Cloudflare の「Workers Builds」のドキュメントに従ってください。
+
+1. Cloudflare のダッシュボードで「Workers & Pages」→「作成」→「Git リポジトリをインポート」を選ぶ
+2. GitHub を連携し、`Do-AIs-dream-of-Full-house-` を選ぶ（Cloudflare の GitHub App に許可するリポジトリはこの1つだけで足ります）
+3. 設定
+   - Worker 名: `do-ais-dream-of-full-house`（`wrangler.jsonc` の `name` と同じにする）
+   - ビルドコマンド: `npm ci && npm run build`
+   - デプロイコマンド: `npx wrangler deploy`（既定値）
+   - 本番ブランチ: `main`
+4. 保存すると、以後 `main` に push するたびにビルドとデプロイが走る
+
+`*.workers.dev` の URL で公開されます。独自ドメインは任意です。
+
+## 配信するヘッダー
+
+`public/_headers` がビルドで `dist/_headers` にコピーされ、静的アセットの応答に付きます。
+
+- CSP: 自サイト以外からのスクリプト・スタイル・通信・埋め込みをすべて禁止（`default-src 'none'`）。AI の Web Worker は `worker-src 'self'`
+- `X-Frame-Options: DENY`・`frame-ancestors 'none'`（他サイトへの埋め込み禁止）、`nosniff`、`Referrer-Policy: no-referrer`、`Permissions-Policy`（カメラ・マイク・位置情報などを使わない）
+- `/assets/*` はファイル名にハッシュが付くため長期キャッシュ
+
+この CSP を付けた状態で対局を進め、CSP 違反とエラーが出ないことを確認済み（Playwright）。
+
+## wrangler について
+
+`wrangler` は `package.json` の依存に入れていません。wrangler が依存する miniflare は画像処理ライブラリ sharp に依存し、sharp の配布バイナリ（libvips）は LGPL-3.0 です。配布物には含まれずデプロイ時に Cloudflare のビルド環境で `npx` が取得して使うだけですが、ライセンス方針（GPL・AGPL 不可）に照らして判断が必要なため、リポジトリの依存には加えていません。

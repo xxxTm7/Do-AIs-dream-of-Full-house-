@@ -1,0 +1,245 @@
+import type { AiLevel } from '../../ai/types';
+import type { PlayerAction } from '../../engine/actions';
+import { newGame } from '../../engine/game';
+import type { GameState, Seat } from '../../engine/state';
+import { toPlayerView, type PlayerView } from '../../engine/view';
+import type { RuleConfig } from '../../rules/types';
+import { LocalAiPlayer } from '../../runner/local-ai';
+import { defaultAction, type Decision, type DecisionRequest, type Player } from '../../runner/player';
+import { GameRunner, type RunnerNote } from '../../runner/runner';
+import { aiSeatSeed } from '../../runner/seed';
+import { WorkerAiPlayer } from '../../runner/worker-ai';
+import type { Action, GameEvent } from '../../engine/actions';
+import { aiPaceFactor } from '../display.svelte';
+import { playCall, playRiichi, playTile, playWin } from '../sound';
+import { clearSave, saveGame } from '../../storage/save';
+import { recordGame } from '../../storage/stats';
+
+export interface GameSetup {
+  rules: RuleConfig;
+  seed: string;
+  humanSeat: Seat;
+  levels: (AiLevel | null)[];
+}
+
+export interface ResumeData {
+  state: GameState;
+  actions: Action[];
+  notes: RunnerNote[];
+}
+
+export type CalloutKind = 'call' | 'riichi' | 'win' | 'yakuman';
+export interface Callout {
+  id: number;
+  seat: Seat;
+  text: string;
+  kind: CalloutKind;
+}
+
+const CALL_NAMES: Record<string, string> = {
+  chi: 'チー',
+  pon: 'ポン',
+  minkan: 'カン',
+  kakan: 'カン',
+  ankan: 'カン',
+};
+
+/** AI の行動の後の待ち時間（ms） */
+const AI_PACE = { discard: 420, call: 650, other: 500 };
+
+const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
+class HumanPlayer implements Player {
+  constructor(private readonly ctrl: GameController) {}
+  decide(req: DecisionRequest): Promise<Decision> {
+    return new Promise((resolve) => this.ctrl.ask(req, (action) => resolve({ action })));
+  }
+}
+
+/** 対局画面の状態。UI に渡すのは人間の席から見た PlayerView だけ */
+export class GameController {
+  readonly humanSeat: Seat;
+  readonly setup: GameSetup;
+  private state = $state.raw<GameState>(null as unknown as GameState);
+  readonly view: PlayerView = $derived.by(() => toPlayerView(this.state, this.humanSeat));
+  prompt = $state.raw<DecisionRequest | null>(null);
+  /** 局の結果の表示中（「次へ」待ち） */
+  waitingNext = $state(false);
+  saveFailed = $state(false);
+  /** 持ち時間（ms）。持ち時間なしのルールや、手番でないときは null */
+  clock = $state.raw<{ turn: number; bank: number } | null>(null);
+  /** 発声（ポン・立直・ロンなど）の表示 */
+  callouts = $state.raw<Callout[]>([]);
+  private calloutSeq = 0;
+  private bankMs = 0;
+  private tick: ReturnType<typeof setInterval> | null = null;
+  private answer: ((a: PlayerAction) => void) | null = null;
+  private proceed: (() => void) | null = null;
+  private readonly runner: GameRunner;
+  private readonly players: Player[];
+  private disposed = false;
+
+  constructor(setup: GameSetup, resume?: ResumeData) {
+    this.setup = setup;
+    this.humanSeat = setup.humanSeat;
+    const initial = resume?.state ?? newGame(setup.rules, setup.seed);
+    this.state = initial;
+    this.bankMs = (setup.rules.timeLimit?.bankSec ?? 0) * 1000;
+    const useWorker = typeof Worker !== 'undefined';
+    this.players = setup.levels.map((level, seat) => {
+      if (level === null) return new HumanPlayer(this);
+      const seed = aiSeatSeed(setup.seed, seat);
+      return useWorker ? new WorkerAiPlayer(level, seed) : new LocalAiPlayer(level, seed);
+    });
+    this.runner = new GameRunner(initial, {
+      players: this.players,
+      ...(resume ? { actions: resume.actions, notes: resume.notes } : {}),
+      onApplied: async ({ action, state, events }) => {
+        this.state = state;
+        this.persist();
+        this.react(events);
+        if (action.by !== 'system' && action.by !== this.humanSeat) {
+          const t = action.act.type;
+          if (t === 'pass') return;
+          const base =
+            t === 'discard'
+              ? AI_PACE.discard
+              : t === 'pon' || t === 'chi' || t === 'minkan'
+                ? AI_PACE.call
+                : AI_PACE.other;
+          await sleep(base * aiPaceFactor());
+        }
+      },
+      beforeSystem: async (s, act) => {
+        if (act.type !== 'nextRound') return;
+        this.state = s;
+        this.waitingNext = true;
+        await new Promise<void>((r) => (this.proceed = r));
+        this.waitingNext = false;
+      },
+    });
+  }
+
+  async start(): Promise<void> {
+    await this.runner.run();
+    if (!this.disposed) {
+      this.state = this.runner.state;
+      if (this.state.pending.kind === 'gameEnd') {
+        clearSave();
+        recordGame(this.state, this.runner.actions, this.humanSeat);
+      }
+    }
+  }
+
+  /** イベントに応じて音と発声表示を出す（演出のみ。進行には影響しない） */
+  private react(events: GameEvent[]): void {
+    for (const ev of events) {
+      if (ev.type === 'discard') {
+        if (ev.riichi) {
+          this.callout(ev.seat, '立直', 'riichi');
+          playRiichi();
+        } else playTile();
+      } else if (ev.type === 'call') {
+        this.callout(ev.seat, CALL_NAMES[ev.meld.type] ?? '', 'call');
+        playCall();
+      } else if (ev.type === 'kita') {
+        this.callout(ev.seat, '北', 'call');
+        playCall();
+      } else if (ev.type === 'roundEnd' && ev.result.type === 'win') {
+        const yakuman = ev.result.wins.some((w) => w.score.yakumanMultiplier > 0);
+        for (const w of ev.result.wins) {
+          this.callout(
+            w.winner,
+            w.loser === null ? 'ツモ' : 'ロン',
+            w.score.yakumanMultiplier > 0 ? 'yakuman' : 'win',
+          );
+        }
+        playWin(yakuman);
+      }
+    }
+  }
+
+  private callout(seat: Seat, text: string, kind: CalloutKind): void {
+    const c: Callout = { id: ++this.calloutSeq, seat, text, kind };
+    this.callouts = [...this.callouts, c];
+    setTimeout(
+      () => (this.callouts = this.callouts.filter((x) => x.id !== c.id)),
+      kind === 'call' ? 1100 : 1700,
+    );
+  }
+
+  /** HumanPlayer から呼ばれる */
+  ask(req: DecisionRequest, answer: (a: PlayerAction) => void): void {
+    // 選択肢が1つだけの打牌（立直中のツモ切り）は自動で行う
+    if (req.legal.length === 1 && req.legal[0]!.type === 'discard') {
+      setTimeout(() => answer(req.legal[0]!), 380);
+      return;
+    }
+    this.prompt = req;
+    this.answer = answer;
+    this.startClock(req);
+  }
+
+  private startClock(req: DecisionRequest): void {
+    const tl = this.setup.rules.timeLimit;
+    if (!tl) return;
+    const started = performance.now();
+    const turnMs = tl.perTurnSec * 1000;
+    const bankAtStart = this.bankMs;
+    const update = () => {
+      const elapsed = performance.now() - started;
+      const turn = Math.max(0, turnMs - elapsed);
+      const bank = Math.max(0, bankAtStart - Math.max(0, elapsed - turnMs));
+      this.bankMs = bank;
+      this.clock = { turn, bank };
+      // 時間切れはツモ切り・パス（アガリやめの確認は続行しない＝やめる）
+      if (turn === 0 && bank === 0) this.choose(defaultAction(req));
+    };
+    this.tick = setInterval(update, 100);
+    update();
+  }
+
+  private stopClock(): void {
+    if (this.tick !== null) clearInterval(this.tick);
+    this.tick = null;
+    this.clock = null;
+  }
+
+  choose(action: PlayerAction): void {
+    const answer = this.answer;
+    if (!answer) return;
+    this.stopClock();
+    this.answer = null;
+    this.prompt = null;
+    answer(action);
+  }
+
+  next(): void {
+    const p = this.proceed;
+    this.proceed = null;
+    p?.();
+  }
+
+  private persist(): void {
+    if (this.state.pending.kind === 'gameEnd') return;
+    const ok = saveGame({
+      version: 1,
+      paifu: this.runner.paifu(),
+      humanSeat: this.humanSeat,
+      levels: this.setup.levels,
+      savedAt: Date.now(),
+    });
+    this.saveFailed = !ok;
+  }
+
+  dispose(): void {
+    this.disposed = true;
+    this.stopClock();
+    this.runner.stop();
+    this.players.forEach((p) => p.dispose?.());
+    // 待っている Promise を解放する（stop 済みなので行動は適用されない）
+    this.next();
+    this.answer = null;
+    this.prompt = null;
+  }
+}
