@@ -169,7 +169,7 @@
     <main class="panels">
       <section class="hero" class:still>
         <h1>Do AIs <span class="dim">dream</span> of<br />Full house?</h1>
-        <p class="lead">A.Iは役満の夢を見るのか</p>
+        <p class="lead">A.I.は役満の夢を見るのか</p>
         <dl class="figures">
           {#each figures as f (f.label)}
             <div>
@@ -362,13 +362,25 @@
     font-size: clamp(34px, 4.3vw, 62px);
     line-height: 1.02;
     letter-spacing: var(--tracking-display);
-    /* 下から 1.8 秒かけて浮かび上がる。9 秒ごとに一度消えて、また浮かび上がる */
-    animation: emerge 9s var(--ease-out) 450ms infinite both;
+    /* 開いたときに下から 1.8 秒かけて浮かび上がり、その後は光の帯が 8 秒かけて文字の上をゆっくり横切り続ける */
+    color: transparent;
+    /* 短縮形の background はビルド時に色の補い（@supports）で書き直され、background-clip が戻るので個別に書く */
+    background-image: linear-gradient(100deg, var(--ink-2) 0 38%, #fff 50%, var(--ink-2) 62% 100%);
+    background-size: 300% 100%;
+    background-position: 0 0;
+    -webkit-background-clip: text;
+    background-clip: text;
+    animation:
+      emerge 1.8s cubic-bezier(0.25, 0.6, 0.35, 1) 450ms both,
+      sheen 8s linear 2.2s infinite;
   }
+  /* dream だけは薄く、ゆっくり明滅する */
   .dim {
     color: var(--muted);
+    animation: breathe 6s ease-in-out 2.2s infinite;
   }
-  .still h1 {
+  .still h1,
+  .still .dim {
     animation: none;
   }
   .lead {
@@ -567,28 +579,28 @@
     cursor: pointer;
   }
 
-  /* 9 秒のうち、0〜1.8 秒で現れ、8.3 秒まで表示、最後の 0.7 秒で消える */
   @keyframes emerge {
-    0% {
+    from {
       opacity: 0;
       transform: translateY(12px);
-      animation-timing-function: cubic-bezier(0.25, 0.6, 0.35, 1);
     }
-    20%,
-    92.2% {
-      opacity: 1;
-      transform: none;
+  }
+  @keyframes sheen {
+    from {
+      background-position: 100% 0;
     }
-    92.2% {
-      animation-timing-function: var(--ease-in);
+    to {
+      background-position: 0 0;
     }
-    100% {
-      opacity: 0;
-      transform: none;
+  }
+  @keyframes breathe {
+    50% {
+      opacity: 0.45;
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    h1 {
+    h1,
+    .dim {
       animation: none;
     }
   }
