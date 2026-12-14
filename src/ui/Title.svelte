@@ -66,7 +66,7 @@
   }
 </script>
 
-<main class="title">
+<main class="title liquid">
   <DotWave />
   <div class="intro">
     <TitleStage />
@@ -180,7 +180,8 @@
     display: grid;
     gap: 12px;
     margin-top: 28px;
-    padding: 14px;
+    padding: var(--lg-pad);
+    animation: materialize 700ms var(--ease-out) 120ms backwards;
   }
   .setup {
     display: grid;
@@ -189,9 +190,11 @@
   fieldset {
     margin: 0;
     padding: 10px 14px 14px;
-    border: var(--rule-hair) solid var(--glass-edge);
-    border-radius: 0;
-    background: var(--glass-fill-2);
+    border: 0;
+    /* 窓の角と中心をそろえた丸み */
+    border-radius: var(--lg-inner);
+    background: var(--lg-well);
+    box-shadow: inset 0 0 0 1px var(--lg-line);
     min-width: 0;
   }
   legend {
@@ -216,7 +219,7 @@
     cursor: pointer;
   }
   .level + .level {
-    border-top: var(--rule-hair) solid var(--rule-2);
+    border-top: var(--rule-hair) solid var(--lg-line);
   }
   .level select {
     min-width: 8.5em;
@@ -258,6 +261,12 @@
   @media (hover: hover) {
     .more button:hover {
       text-decoration-color: transparent;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .side {
+      animation: none;
     }
   }
 
