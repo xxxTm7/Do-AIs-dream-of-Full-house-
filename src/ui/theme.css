@@ -1,53 +1,78 @@
 /*
  * 配色・書体・線・寸法・動きのトークンと、画面をまたいで使う部品。
- * 方向は「設計図」: 紺青の紙（シアノタイプ）に白い線。hallmark（MIT）のテーマ Blueprint の値を下敷きにしている。
- * - 色は白い線（インク）1 色だけ。状態は色ではなく、塗りの反転・線の太さ・文字で表す
- * - 角は四角、影は使わない。奥行きは二重線か一段暗い地で出す（タイトル画面だけ、すりガラスの窓で奥行きを出す）
- * - 発光（グロー）は使わない
+ * 方向（2026-12-14 更新）: 深い紺の夜。参考にしたもの
+ * - 全体の雰囲気: Tm が渡した動画（紺のグラデーション、細い等幅の見出し、カプセル形のボタン）
+ * - ボタン・切り替え・区切り: ui-moments（guanmo-ai、MIT）の originals。値と動きを参考に書き直したもの
+ * - 色は白（インク）が主で、強調は白い塗りの反転。光る色は背景の文字の粒だけに使う
  * 牌は FluffyStuff の画像（CC BY 4.0）。裏面だけ配色に合わせて青に変えている（src/assets/tiles/README.md）。
  */
+@property --sw-x {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --sw-ink {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --sw-knob {
+  syntax: '<color>';
+  inherits: false;
+  initial-value: white;
+}
+
 :root {
-  /* 紙（地）。2・3 の順に一段ずつ暗い */
-  --paper: oklch(35% 0.105 256);
-  --paper-2: oklch(31% 0.1 257);
-  --paper-3: oklch(26.5% 0.095 258);
+  /* 地。2・3 の順に一段ずつ暗い */
+  --paper: oklch(23% 0.075 262);
+  --paper-2: oklch(19.5% 0.068 263);
+  --paper-3: oklch(16% 0.06 265);
   /* インク（文字と線） */
-  --ink: oklch(97% 0.012 240);
-  --ink-2: oklch(90% 0.025 242);
-  --muted: oklch(80% 0.045 244);
-  --rule: oklch(93% 0.02 240 / 0.85);
-  --rule-2: oklch(93% 0.02 240 / 0.32);
+  --ink: oklch(97% 0.008 255);
+  --ink-2: oklch(87% 0.02 255);
+  --muted: oklch(72% 0.035 258);
+  --rule: oklch(100% 0 0 / 0.4);
+  --rule-2: oklch(100% 0 0 / 0.12);
+  /* 面（カード・レール・区切りの溝） */
+  --surface: oklch(100% 0 0 / 0.05);
+  --surface-2: oklch(100% 0 0 / 0.09);
+  --rail: oklch(100% 0 0 / 0.13);
   /* 方眼（卓の上だけ） */
-  --grid: oklch(97% 0.01 240 / 0.07);
-  --grid-2: oklch(97% 0.01 240 / 0.16);
+  --grid: oklch(100% 0 0 / 0.035);
+  --grid-2: oklch(100% 0 0 / 0.08);
   /* 主操作は白い塗りに紺の文字 */
   --accent: var(--ink);
-  --accent-ink: oklch(33% 0.105 256);
+  --accent-ink: oklch(21% 0.07 263);
   --focus: var(--ink);
-  --scrim: oklch(22% 0.09 258 / 0.75);
-  /* すりガラスの窓（タイトル画面）。後ろの点の波がぼけて透ける */
-  --glass-fill: color-mix(in oklch, var(--paper-3) 28%, transparent);
-  --glass-fill-2: color-mix(in oklch, var(--paper-3) 22%, transparent);
-  --glass-edge: oklch(97% 0.012 240 / 0.3);
-  --glass-sheen: oklch(100% 0 0 / 0.16);
-  --glass-blur: 9px;
+  --scrim: oklch(12% 0.05 265 / 0.72);
+  /* 背景の文字の粒の色（暗い所から明るい所へ: 青 → 橙 → 黄緑） */
+  --glyph-cool: oklch(64% 0.15 255);
+  --glyph-warm: oklch(72% 0.16 45);
+  --glyph-hot: oklch(93% 0.19 125);
 
   /* 牌の側面（厚み）。表は牌の画像の地に、裏は back.svg の青に合わせる */
   --tile-side: #cdc3b5;
   --tile-back-side: oklch(38% 0.11 256);
 
   /* 書体（すべて SIL OFL 1.1、src/ui/fonts.ts でセルフホスト） */
-  --font-display: 'Chakra Petch', 'IBM Plex Sans JP', sans-serif;
-  --font-body: 'IBM Plex Sans', 'IBM Plex Sans JP', sans-serif;
-  --font-figure: 'IBM Plex Mono', 'IBM Plex Sans JP', monospace;
-  --display-weight: 600;
-  --tracking-display: -0.012em;
+  --font-display: 'Geist Mono', 'IBM Plex Sans JP', monospace;
+  --font-body: 'Geist', 'IBM Plex Sans JP', sans-serif;
+  --font-figure: 'Geist Mono', 'IBM Plex Sans JP', monospace;
+  --display-weight: 300;
+  --tracking-display: -0.03em;
 
   /* 線 */
   --rule-hair: 1px;
   --rule-heavy: 2px;
-  /* 二重線の内側の線までの距離 */
+  /* 二重線の内側の線までの距離（卓の枠） */
   --keyline-gap: 5px;
+
+  /* 角の丸み。押すものはカプセル、入れ物はカード */
+  --radius-pill: 999px;
+  --radius-card: 22px;
+  --radius-field: 12px;
+  /* 浮かせる影（ui-moments の暗い配色の値） */
+  --shadow: 0 1px 2px oklch(0% 0 0 / 0.5), 0 8px 24px oklch(0% 0 0 / 0.35);
 
   /* 操作部品の高さ（押せる範囲は 44px 以上） */
   --control-h: 48px;
@@ -59,6 +84,8 @@
   --dur-long: 420ms;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in: cubic-bezier(0.55, 0, 1, 0.45);
+  /* 少し行き過ぎて戻る（ui-moments の spring） */
+  --spring: cubic-bezier(0.3, 1.45, 0.5, 1);
 
   color-scheme: dark;
   /* 和文に太字がない重さを指定しても、偽の太字を作らない */
@@ -75,7 +102,10 @@ html,
 body {
   margin: 0;
   height: 100%;
-  background: var(--paper);
+  background:
+    radial-gradient(120% 90% at 12% 0%, oklch(33% 0.09 258 / 0.9), transparent 62%),
+    radial-gradient(90% 80% at 100% 100%, oklch(13% 0.05 268), transparent 72%), var(--paper);
+  background-attachment: fixed;
   color: var(--ink);
   font-family: var(--font-body);
   font-weight: 400;
@@ -111,19 +141,20 @@ a {
   }
 }
 
-/* ---------- 部品 ---------- */
+/* ---------- 部品（ui-moments の originals を参考に書き直したもの） ---------- */
 
-/* ボタン: 四角、細線の枠。ホバーで地が一段暗くなり、押すと 1px 沈む */
+/* ボタン: カプセル形。ホバーで面が明るくなり、押すと少し縮んで戻る */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
   min-height: var(--control-h);
-  padding: 0 18px;
-  border: var(--rule-hair) solid var(--rule);
-  border-radius: 0;
-  background: transparent;
+  padding: 0 20px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--rule-2);
   color: var(--ink);
   font-weight: 500;
   cursor: pointer;
@@ -132,15 +163,15 @@ a {
   transition:
     background-color var(--dur-short) var(--ease-out),
     color var(--dur-short) var(--ease-out),
-    transform var(--dur-micro) var(--ease-out);
+    scale 0.25s var(--spring);
 }
 @media (hover: hover) {
   .btn:hover:not(:disabled) {
-    background-color: var(--paper-3);
+    background-color: oklch(100% 0 0 / 0.15);
   }
 }
 .btn:active:not(:disabled) {
-  transform: translateY(1px);
+  scale: 0.965;
 }
 .btn:disabled {
   opacity: 0.45;
@@ -148,8 +179,8 @@ a {
 }
 /* 主操作: 白い塗り */
 .btn.btn-primary {
-  border-color: var(--accent);
   background: var(--accent);
+  box-shadow: var(--shadow);
   color: var(--accent-ink);
 }
 @media (hover: hover) {
@@ -157,18 +188,61 @@ a {
     background-color: var(--ink-2);
   }
 }
-/* 控えめな操作: 細い線と淡い文字 */
+/* 控えめな操作: 塗らずに細い線だけ */
 .btn.btn-quiet {
-  border-color: var(--rule-2);
+  background: transparent;
   color: var(--ink-2);
   font-weight: 400;
 }
 
-/* 区切りボタン: ラジオボタンを横並びの四角いボタンとして見せる。選んだものは塗りを反転 */
+/*
+ * 区切りボタン: ラジオボタンをカプセルの溝に並べ、選んだ所へ白い粒が滑って移る（ui-moments の Leaf Tabs を参考）。
+ * 粒の位置は選ばれたラベルの順番から CSS だけで決める（4 つまで）
+ */
 .seg {
+  --n: 2;
+  --i: 0;
+  position: relative;
+  isolation: isolate;
   display: grid;
   grid-auto-columns: 1fr;
   grid-auto-flow: column;
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--rule-2);
+}
+.seg:has(> label:nth-child(3)) {
+  --n: 3;
+}
+.seg:has(> label:nth-child(4)) {
+  --n: 4;
+}
+.seg:has(> label:nth-child(2) input:checked) {
+  --i: 1;
+}
+.seg:has(> label:nth-child(3) input:checked) {
+  --i: 2;
+}
+.seg:has(> label:nth-child(4) input:checked) {
+  --i: 3;
+}
+.seg::before {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  z-index: -1;
+  width: calc((100% - 6px) / var(--n));
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  box-shadow: var(--shadow);
+  translate: calc(var(--i) * 100%) 0;
+  transition: translate 0.5s var(--spring);
+  content: '';
+}
+.seg:not(:has(input:checked))::before {
+  opacity: 0;
 }
 .seg label {
   position: relative;
@@ -177,20 +251,13 @@ a {
   justify-content: center;
   min-height: var(--hit);
   padding: 0 8px;
-  border: var(--rule-hair) solid var(--rule-2);
+  border-radius: var(--radius-pill);
   color: var(--ink-2);
   text-align: center;
   cursor: pointer;
-  transition:
-    background-color var(--dur-short) var(--ease-out),
-    color var(--dur-short) var(--ease-out);
-}
-.seg label + label {
-  border-left: 0;
+  transition: color var(--dur-short) var(--ease-out) 0.08s;
 }
 .seg label:has(input:checked) {
-  border-color: var(--ink);
-  background: var(--ink);
   color: var(--accent-ink);
   font-weight: 500;
 }
@@ -200,7 +267,7 @@ a {
 }
 @media (hover: hover) {
   .seg label:hover:not(:has(input:checked)) {
-    background: var(--paper-3);
+    color: var(--ink);
   }
 }
 .seg input {
@@ -213,48 +280,70 @@ a {
   pointer-events: none;
 }
 
-/* チェックボックス・スライダー: 白い線の色 */
-input[type='checkbox'],
+/*
+ * チェックボックス: 切り替えスイッチ（ui-moments の Ink Switch を参考）。
+ * オンにすると、つまみの位置からインクが溝いっぱいに広がり、つまみは少し行き過ぎて止まる。
+ * 擬似要素を使わず背景の重ねだけで描くので、どのチェックボックスにもそのまま効く
+ */
+input[type='checkbox'] {
+  --sw-x: 0px;
+  --sw-ink: 0px;
+  --sw-knob: var(--ink);
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  width: 46px;
+  height: 28px;
+  margin: 0;
+  border-radius: var(--radius-pill);
+  background:
+    radial-gradient(circle at calc(14px + var(--sw-x)) 50%, var(--sw-knob) 10px, transparent 10.5px),
+    radial-gradient(circle at 14px 50%, var(--accent) var(--sw-ink), transparent calc(var(--sw-ink) + 0.5px)),
+    var(--rail);
+  cursor: pointer;
+  transition:
+    --sw-x 0.52s var(--spring),
+    --sw-ink 0.64s cubic-bezier(0.2, 0.75, 0.25, 1),
+    --sw-knob 0.3s var(--ease-out),
+    box-shadow var(--dur-short) var(--ease-out);
+}
+input[type='checkbox']:checked {
+  --sw-x: 18px;
+  --sw-ink: 52px;
+  --sw-knob: var(--accent-ink);
+}
+@media (hover: hover) {
+  input[type='checkbox']:hover:not(:disabled) {
+    box-shadow: 0 0 0 4px var(--surface-2);
+  }
+}
+input[type='checkbox']:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
 input[type='range'] {
   accent-color: var(--ink);
 }
-input[type='checkbox'] {
-  width: 20px;
-  height: 20px;
-  margin: 0;
-  flex: none;
-}
 
-/* 入力欄: 四角、細線、一段暗い地 */
+/* 入力欄: 角丸、淡い面 */
 .field-input {
   min-height: var(--hit);
-  padding: 0 10px;
-  border: var(--rule-hair) solid var(--rule);
-  border-radius: 0;
-  background: var(--paper-2);
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-field);
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--rule-2);
   color: var(--ink);
 }
+/* 開いた一覧は不透明な地にする */
+.field-input option {
+  background: var(--paper-2);
+}
 
-/* 二重線の枠: 外側の線と、内側 5px の淡い線 */
+/* 枠: 角丸のカード（結果の表示など） */
 .keyline {
-  border: var(--rule-hair) solid var(--rule);
-  outline: var(--rule-hair) solid var(--rule-2);
-  outline-offset: calc(-1 * (var(--keyline-gap) + var(--rule-hair) * 2));
-}
-
-/* すりガラスの窓。上辺だけ細い光の線を入れ、影やぼかした光は使わない */
-.glass {
-  background: var(--glass-fill);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.4);
-  backdrop-filter: blur(var(--glass-blur)) saturate(1.4);
-  border: var(--rule-hair) solid var(--glass-edge);
-  box-shadow: inset 0 1px 0 var(--glass-sheen);
-}
-/* ぼかしに対応していないブラウザでは、ほぼ不透明にして文字を読めるようにする */
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .glass {
-    background: color-mix(in oklch, var(--paper-3) 92%, transparent);
-  }
+  border: var(--rule-hair) solid var(--rule-2);
+  border-radius: var(--radius-card);
 }
 
 /* 画面の見出し行（ルール・設定・戦績・役と遊び方） */
@@ -270,9 +359,12 @@ input[type='checkbox'] {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 8px 0 12px;
-  border-bottom: var(--rule-hair) solid var(--rule);
-  background: var(--paper);
+  margin: 0 -16px;
+  padding: 8px 16px 12px;
+  border-bottom: var(--rule-hair) solid var(--rule-2);
+  background: color-mix(in oklch, var(--paper-2) 70%, transparent);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
 }
 .page-head h1 {
   margin: 0;
@@ -282,11 +374,13 @@ input[type='checkbox'] {
   line-height: 1.1;
   letter-spacing: var(--tracking-display);
 }
-/* 区画: 細線の枠だけ（塗らない） */
+/* 区画: 角丸の淡い面 */
 .page-section {
-  margin-top: 20px;
+  margin-top: 16px;
   padding: 14px 16px 16px;
   border: var(--rule-hair) solid var(--rule-2);
+  border-radius: var(--radius-card);
+  background: var(--surface);
 }
 .page-section > h2 {
   margin: 0 0 8px;

@@ -301,10 +301,6 @@
     font-size: 12px;
     color: var(--muted);
   }
-  input[type='checkbox'] {
-    width: 22px;
-    height: 22px;
-  }
   input[type='number'] {
     width: 6.5em;
     text-align: right;

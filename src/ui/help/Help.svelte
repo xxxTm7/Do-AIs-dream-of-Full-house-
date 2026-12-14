@@ -109,8 +109,7 @@
       </a>）。牌の表と絵柄を1枚に合成し、裏面の色を赤から青に変え、ファイルを軽量化して使っています。
     </p>
     <p class="credit">
-      フォント: Chakra Petch（The Chakra Petch Project Authors）、IBM Plex Sans・IBM Plex Sans JP・IBM Plex
-      Mono（IBM Corp.）。いずれも<a
+      フォント: Geist・Geist Mono（The Geist Project Authors）、IBM Plex Sans JP（IBM Corp.）。いずれも<a
         href="https://openfontlicense.org/"
         target="_blank"
         rel="noopener noreferrer"

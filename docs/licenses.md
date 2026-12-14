@@ -7,10 +7,9 @@
 
 | パッケージ | ライセンス | 用途 |
 | --- | --- | --- |
-| @fontsource/chakra-petch | OFL-1.1 | 見出しのフォント（600、ラテン文字のみ） |
-| @fontsource/ibm-plex-sans | OFL-1.1 | 本文・操作の欧文フォント（400・500） |
+| @fontsource/geist | OFL-1.1 | 本文・操作の欧文フォント（400・500・600、ラテン文字だけ） |
+| @fontsource/geist-mono | OFL-1.1 | 見出しと数字の等幅フォント（300・500、ラテン文字だけ） |
 | @fontsource/ibm-plex-sans-jp | OFL-1.1 | 本文・操作の和文フォント（400・500） |
-| @fontsource/ibm-plex-mono | OFL-1.1 | 点数・枚数の数字（500） |
 
 SIL Open Font License 1.1 はフォントの利用・同梱・再配布ができる（フォント単体の販売は不可）。作成者が SIL OFL のフォントを可としている（docs/design.md の Q17）。各パッケージにライセンス文があり、ゲーム内の「役と遊び方」のクレジットと README にも表記した。フォントのファイルはビルド時に `dist/assets/` に複製され、自前で配信する。
 
@@ -54,5 +53,37 @@ MIT 174、Apache-2.0 18、BSD-2-Clause 8、ISC 8、BSD-3-Clause 2、BlueOak-1.0.
 CC BY 4.0 は商用利用・改変ができる。条件は、作者名・素材名・ライセンス（とそのリンク）・改変したことの表記。表記は README、`src/assets/tiles/README.md`、ゲーム内の「役と遊び方」画面のクレジット欄にある。改変の内容（合成・軽量化・裏面の色の変更）は `src/assets/tiles/README.md` に書いた。
 
 画面デザインは hallmark（[Nutlope/hallmark](https://github.com/Nutlope/hallmark)、MIT）のテーマ Blueprint の色・寸法の値と原則を参考にした。hallmark のファイルやスクリプトはリポジトリに含めていない。
+
+2026-12-14 の作り直しでは、次のものを参考にした。どれもファイルやスクリプトはリポジトリに含めていない。
+
+- ボタン・切り替え・区切り・長押し確定: ui-moments（[guanmo-ai/ui-moments](https://github.com/guanmo-ai/ui-moments)、MIT、Copyright (c) 2026 guanmo-ai）の originals（Ink Switch、Hold to Confirm、Leaf Tabs）。動きの値（ばねの曲線・長さ・形）を参考に、Svelte と CSS で書き直した。同じリポジトリの Fluent UI・Astryx の例は使っていない
+- 画面の枠組み（左のアイコン列・上部の行・角丸のパネル・指を追う光の札・下部の注記）: Quiet Desk（[duanebester/quiet-desk](https://github.com/duanebester/quiet-desk)、MIT、Copyright (c) 2026 Duane Bester）。配置の考え方だけで、コードは使っていない
+- 全体の雰囲気（紺のグラデーション、明るい所を文字の粒で描く背景、細い等幅の見出し）: 作成者が渡した動画の静止画。画像・ロゴ・文言は使っていない
+
+MIT ライセンスの条文（ui-moments）:
+
+```
+MIT License
+
+Copyright (c) 2026 guanmo-ai
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
 
 軽量化に使った SVGO（MIT）は一度だけ手元で実行したもので、依存には入れていない。

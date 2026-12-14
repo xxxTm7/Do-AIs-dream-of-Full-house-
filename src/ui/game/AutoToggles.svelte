@@ -51,26 +51,40 @@
     justify-content: flex-start;
     gap: 8px;
     min-height: var(--hit);
-    padding: 0 12px;
-    background: var(--paper-3);
+    padding: 0 12px 0 8px;
+    background: color-mix(in oklch, var(--paper-3) 80%, transparent);
     font-size: 13px;
     white-space: nowrap;
   }
-  /* 状態は四角い印の塗りと文字の明るさで表す */
+  /* 状態は小さな切り替えスイッチで表す（チェックボックスと同じインクの広がり） */
   .mark {
-    width: 10px;
-    height: 10px;
+    --sw-x: 0px;
+    --sw-ink: 0px;
+    --sw-knob: var(--ink-2);
+    width: 26px;
+    height: 16px;
     flex: none;
-    border: var(--rule-hair) solid var(--rule);
-    transition: background-color var(--dur-micro) var(--ease-out);
+    border-radius: var(--radius-pill);
+    background:
+      radial-gradient(circle at calc(8px + var(--sw-x)) 50%, var(--sw-knob) 5.5px, transparent 6px),
+      radial-gradient(
+        circle at 8px 50%,
+        var(--accent) var(--sw-ink),
+        transparent calc(var(--sw-ink) + 0.5px)
+      ),
+      var(--rail);
+    transition:
+      --sw-x 0.52s var(--spring),
+      --sw-ink 0.64s cubic-bezier(0.2, 0.75, 0.25, 1),
+      --sw-knob 0.3s var(--ease-out);
   }
   .on {
-    border-color: var(--rule);
     color: var(--ink);
     font-weight: 500;
   }
   .on .mark {
-    border-color: var(--ink);
-    background: var(--ink);
+    --sw-x: 10px;
+    --sw-ink: 30px;
+    --sw-knob: var(--accent-ink);
   }
 </style>
