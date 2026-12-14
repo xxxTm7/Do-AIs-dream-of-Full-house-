@@ -139,6 +139,15 @@
     void tick().then(refit);
   });
 
+  // 対局のガラスの面の光の点もポインタを追う
+  let panelEl: HTMLElement | undefined = $state();
+  $effect(() => {
+    const el = panelEl;
+    if (!el) return;
+    el.addEventListener('pointermove', moveLight);
+    return () => el.removeEventListener('pointermove', moveLight);
+  });
+
   /** ガラスの札の光を指・ポインタの位置へ寄せる（quiet-desk の時計の札を参考） */
   function moveLight(e: PointerEvent) {
     if (still) return;
@@ -170,7 +179,7 @@
         </div>
       </section>
 
-      <section class="panel setup" aria-labelledby="setup-title">
+      <section class="panel setup" aria-labelledby="setup-title" bind:this={panelEl}>
         <div class="panel-head">
           <h2 id="setup-title">対局</h2>
           <span class="chip">{rules.length === 'tonpuu' ? '東風戦' : '半荘戦'}</span>
@@ -398,18 +407,125 @@
     mask-composite: intersect;
   }
 
-  /* 右: 対局の準備（ガラスの面） */
+  /*
+   * 右: 対局の準備。iOS 26 の Liquid Glass を参考にした透明なガラスの面
+   * - 地はごく薄い紺。後ろの写真をぼかし、彩度を上げて透かす（文字の読みやすさのため暗さは少し残す）
+   * - 縁の反射: 左上と右下が明るい細い線（::after）。上辺の内側に明るい線
+   * - 屈折の代わりに、縁の内側を少し明るくして厚みのあるガラスに見せる。光の点はポインタを追う
+   * 本当の屈折（背景のゆがみ）は Safari・Firefox で作れないので入れていない
+   */
   .panel {
+    --lx: 78%;
+    --ly: 0%;
+    position: relative;
+    isolation: isolate;
     display: grid;
     gap: 14px;
     padding: 22px;
     border-radius: 30px;
-    background: color-mix(in oklch, var(--paper-2) 62%, transparent);
+    background:
+      radial-gradient(440px 280px at var(--lx) var(--ly), oklch(100% 0 0 / 0.1), transparent 70%),
+      linear-gradient(
+        160deg,
+        oklch(100% 0 0 / 0.13),
+        oklch(100% 0 0 / 0.03) 34%,
+        oklch(100% 0 0 / 0.01) 66%,
+        oklch(100% 0 0 / 0.07)
+      ),
+      oklch(17% 0.06 262 / 0.3);
     box-shadow:
-      inset 0 0 0 1px var(--rule-2),
-      0 30px 60px -30px oklch(0% 0 0 / 0.6);
-    -webkit-backdrop-filter: blur(20px) saturate(1.2);
-    backdrop-filter: blur(20px) saturate(1.2);
+      inset 0 1px 0 oklch(100% 0 0 / 0.42),
+      inset 0 -1px 0 oklch(100% 0 0 / 0.1),
+      inset 14px 14px 28px -20px oklch(100% 0 0 / 0.3),
+      inset -14px -14px 28px -20px oklch(100% 0 0 / 0.16),
+      0 30px 60px -28px oklch(4% 0.04 262 / 0.7),
+      0 2px 12px -4px oklch(4% 0.04 262 / 0.35);
+    -webkit-backdrop-filter: blur(22px) saturate(1.8) brightness(1.06);
+    backdrop-filter: blur(22px) saturate(1.8) brightness(1.06);
+  }
+  /* 縁の反射。線だけを残すため、内側をマスクで抜く */
+  .panel::after {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    padding: 1px;
+    border-radius: inherit;
+    background: linear-gradient(
+      135deg,
+      oklch(100% 0 0 / 0.75),
+      oklch(100% 0 0 / 0.16) 24%,
+      oklch(100% 0 0 / 0.05) 50%,
+      oklch(100% 0 0 / 0.16) 76%,
+      oklch(100% 0 0 / 0.5)
+    );
+    -webkit-mask-image: linear-gradient(#000 0 0), linear-gradient(#000 0 0);
+    -webkit-mask-clip: content-box, border-box;
+    -webkit-mask-composite: xor;
+    mask-image: linear-gradient(#000 0 0), linear-gradient(#000 0 0);
+    mask-clip: content-box, border-box;
+    mask-composite: exclude;
+    pointer-events: none;
+    content: '';
+  }
+  /* ぼかしに対応していないブラウザと、透明度を下げる設定では、ほぼ不透明にして文字を読めるようにする */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .panel {
+      background-color: color-mix(in oklch, var(--paper-2) 94%, transparent);
+    }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    .panel {
+      background-color: var(--paper-2);
+    }
+  }
+  /* ガラスの中の部品: 線ではなく淡い塗りと上辺の光で区切る */
+  /* 明るいガラスの上でも項目名が読めるよう、灰色を少し明るくする */
+  .panel .legend,
+  .panel .rules small {
+    color: color-mix(in oklch, var(--muted), var(--ink-2) 50%);
+  }
+  .panel .chip {
+    background: oklch(100% 0 0 / 0.1);
+    box-shadow:
+      inset 0 1px 0 oklch(100% 0 0 / 0.3),
+      inset 0 0 0 1px oklch(100% 0 0 / 0.08);
+  }
+  .panel .seg {
+    background: oklch(8% 0.05 262 / 0.28);
+    box-shadow:
+      inset 0 1px 2px oklch(0% 0 0 / 0.3),
+      inset 0 0 0 1px oklch(100% 0 0 / 0.1);
+  }
+  .panel .seg::before {
+    background: linear-gradient(180deg, oklch(100% 0 0), oklch(92% 0.02 245));
+    box-shadow:
+      inset 0 1px 0 oklch(100% 0 0),
+      inset 0 -1px 0 oklch(78% 0.04 245 / 0.6),
+      0 6px 16px -6px oklch(4% 0.04 262 / 0.7);
+  }
+  .panel .row {
+    background: oklch(100% 0 0 / 0.06);
+    box-shadow:
+      inset 0 1px 0 oklch(100% 0 0 / 0.16),
+      inset 0 0 0 1px oklch(100% 0 0 / 0.07);
+  }
+  .panel .field-input {
+    border-color: transparent;
+    background: oklch(100% 0 0 / 0.1);
+    box-shadow:
+      inset 0 1px 0 oklch(100% 0 0 / 0.26),
+      inset 0 0 0 1px oklch(100% 0 0 / 0.08);
+  }
+  /* 開いた一覧は不透明な地にする（透明だと OS の一覧の地と文字が重なる） */
+  .panel .field-input option {
+    background: var(--paper-2);
+  }
+  .panel .btn-primary {
+    background: linear-gradient(180deg, oklch(100% 0 0), oklch(91% 0.025 245));
+    box-shadow:
+      inset 0 1px 0 oklch(100% 0 0),
+      inset 0 -1px 0 oklch(78% 0.04 245 / 0.6),
+      0 12px 28px -12px oklch(4% 0.04 262 / 0.8);
   }
   .panel-head {
     display: flex;
@@ -480,8 +596,8 @@
       scale 0.25s var(--spring);
   }
   @media (hover: hover) {
-    .rules:hover {
-      background: var(--surface-2);
+    .panel .rules:hover {
+      background: oklch(100% 0 0 / 0.11);
     }
   }
   .rules:active {
