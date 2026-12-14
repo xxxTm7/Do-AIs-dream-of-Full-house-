@@ -8,7 +8,7 @@
   }
   let { ctrl }: Props = $props();
 
-  const ITEMS: { key: keyof AutoPlay; label: string; hint: string }[] = [
+  const BASE: { key: keyof AutoPlay; label: string; hint: string }[] = [
     { key: 'win', label: '自動和了', hint: 'ロン・ツモができるときは自動で和了します' },
     { key: 'noCalls', label: '鳴きなし', hint: 'ポン・チー・カンを自動で見送ります（ロンは見送りません）' },
     {
@@ -17,9 +17,16 @@
       hint: 'ツモった牌をそのまま切ります（和了できるときと鳴いた後は止まります）',
     },
   ];
+  const KITA = {
+    key: 'kita' as const,
+    label: '自動北抜き',
+    hint: '北を引いたら自動で抜きます（国士無双などで北を手に残したいときはオフにしてください）',
+  };
+  // 北抜きのある三麻だけ「自動北抜き」を出す
+  const ITEMS = $derived(ctrl.view.rules.sanma?.kita ? [...BASE, KITA] : BASE);
 </script>
 
-<div class="toggles" role="group" aria-label="自動操作">
+<div class="toggles" role="group" aria-label="自動操作" data-count={ITEMS.length + 1}>
   <button
     class="btn btn-quiet toggle"
     class:on={display.autoSort}

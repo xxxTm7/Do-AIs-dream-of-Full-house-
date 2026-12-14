@@ -183,6 +183,10 @@
       grid-template-columns: repeat(4, minmax(0, 1fr));
       width: min(100%, 480px);
     }
+    /* 三麻で「自動北抜き」が加わったときは 3 列 2 段にする */
+    .autos :global(.toggles[data-count='5']) {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
     .autos :global(.toggle) {
       justify-content: center;
       gap: 6px;

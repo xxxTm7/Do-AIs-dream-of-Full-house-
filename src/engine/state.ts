@@ -60,8 +60,15 @@ export interface WinRecord {
   pao: Seat | null;
 }
 
+/** 局の精算での点数の移動。from が 'pot' なら供託（立直棒） */
+export interface Transfer {
+  from: Seat | 'pot';
+  to: Seat;
+  amount: number;
+}
+
 export type RoundResult =
-  | { type: 'win'; wins: WinRecord[]; deltas: number[] }
+  | { type: 'win'; wins: WinRecord[]; deltas: number[]; transfers: Transfer[] }
   | {
       type: 'draw';
       reason: DrawReason;
@@ -70,6 +77,7 @@ export type RoundResult =
       revealed: { seat: Seat; hand: TileId[] }[];
       nagashi: Seat[];
       deltas: number[];
+      transfers: Transfer[];
     };
 
 /** 局をまたいで引き継ぐ卓の状態 */

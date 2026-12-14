@@ -2,9 +2,10 @@
   import type { Seat } from '../../engine/state';
   import type { TileId } from '../../engine/tile';
   import type { PlayerView } from '../../engine/view';
-  import { DRAW_REASON_NAMES, formatDelta, formatPoints, LIMIT_NAMES } from '../labels';
+  import { DRAW_REASON_NAMES, formatPoints, LIMIT_NAMES } from '../labels';
   import MeldRow from '../table/MeldRow.svelte';
   import Tile from '../table/Tile.svelte';
+  import PointFlow from './PointFlow.svelte';
 
   interface Props {
     view: PlayerView;
@@ -87,18 +88,7 @@
         {/if}
       </div>
       <div class="summary">
-        <table class="deltas">
-          <tbody>
-            {#each seats as s (s)}
-              {@const d = res.deltas[s] ?? 0}
-              <tr>
-                <th scope="row">{seatName(s)}</th>
-                <td>{formatPoints(view.scores[s] ?? 0)}</td>
-                <td class:plus={d > 0} class:minus={d < 0}>{formatDelta(d)}</td>
-              </tr>
-            {/each}
-          </tbody>
-        </table>
+        <PointFlow {view} deltas={res.deltas} transfers={res.transfers} {seatName} />
         <button class="btn btn-primary next" onclick={onNext}>
           {view.pending.gameOver ? '最終結果へ' : '次の局へ'}
         </button>
@@ -221,6 +211,9 @@
     flex-wrap: wrap;
     gap: 6px 16px;
   }
+  .summary :global(.flow) {
+    margin-top: 16px;
+  }
   .deltas {
     width: 100%;
     margin-top: 16px;
@@ -309,12 +302,8 @@
       padding: 3px 0;
       font-size: 14px;
     }
-    .deltas {
+    .summary :global(.flow) {
       margin-top: 0;
-    }
-    .deltas th,
-    .deltas td {
-      padding: 5px 4px;
     }
     .next {
       width: 100%;

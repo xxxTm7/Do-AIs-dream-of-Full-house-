@@ -22,7 +22,7 @@ const discards: PlayerAction[] = [
   { type: 'discard', tile: drawnTile, riichi: true },
   { type: 'discard', tile: drawnTile },
 ];
-const all = { win: true, noCalls: true, tsumogiri: true };
+const all = { win: true, noCalls: true, tsumogiri: true, kita: true };
 
 describe('自動操作', () => {
   it('すべてオフなら何もしない', () => {
@@ -53,6 +53,24 @@ describe('自動操作', () => {
       tile: drawnTile,
     });
     expect(autoAction(req(discards, null), { ...AUTO_OFF, tsumogiri: true })).toBeNull();
+  });
+
+  it('自動北抜き: 北を抜けるときは抜く。ツモ切りより先、和了の判断より後', () => {
+    const legal: PlayerAction[] = [{ type: 'kita' }, ...discards];
+    expect(autoAction(req(legal), { ...AUTO_OFF, kita: true })).toEqual({ type: 'kita' });
+    expect(autoAction(req(legal), { ...AUTO_OFF, tsumogiri: true, kita: true })).toEqual({ type: 'kita' });
+    expect(autoAction(req(legal), { ...AUTO_OFF, tsumogiri: true })).toEqual({
+      type: 'discard',
+      tile: drawnTile,
+    });
+    expect(autoAction(req(legal), AUTO_OFF)).toBeNull();
+    // 和了できるときは自動和了がオフなら人間に聞く（北を抜いて和了を逃さない）
+    expect(autoAction(req([{ type: 'tsumo' }, ...legal]), { ...AUTO_OFF, kita: true })).toBeNull();
+  });
+
+  it('九種九牌を宣言できるときは北抜きもツモ切りもしない', () => {
+    const legal: PlayerAction[] = [{ type: 'kyuushu' }, { type: 'kita' }, ...discards];
+    expect(autoAction(req(legal), { ...all, win: false })).toBeNull();
   });
 
   it('アガリやめの確認は自動にしない', () => {

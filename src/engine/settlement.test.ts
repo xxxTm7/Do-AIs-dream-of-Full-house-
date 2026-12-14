@@ -36,22 +36,22 @@ const win = (
 describe('和了の精算', () => {
   it('子のロン満貫、2本場・供託1本', () => {
     const s = game(STANDARD_4P, { honba: 2, riichiSticks: 1 });
-    expect(settleWins(s, [win(1, 2, 2000)])).toEqual([0, 8000 + 600 + 1000, -(8000 + 600), 0]);
+    expect(settleWins(s, [win(1, 2, 2000)]).deltas).toEqual([0, 8000 + 600 + 1000, -(8000 + 600), 0]);
   });
 
   it('子のツモ満貫、1本場（各100点）', () => {
     const s = game(STANDARD_4P, { honba: 1 });
-    expect(settleWins(s, [win(1, null, 2000)])).toEqual([-4100, 8300, -2100, -2100]);
+    expect(settleWins(s, [win(1, null, 2000)]).deltas).toEqual([-4100, 8300, -2100, -2100]);
   });
 
   it('親のツモ 2600オール', () => {
-    expect(settleWins(game(), [win(0, null, 1280)])).toEqual([7800, -2600, -2600, -2600]);
+    expect(settleWins(game(), [win(0, null, 1280)]).deltas).toEqual([7800, -2600, -2600, -2600]);
   });
 
   it('ダブロンは積み棒・供託を放銃者に近い方が受け取る', () => {
     const s = game(STANDARD_4P, { honba: 1, riichiSticks: 2 });
     // 席3が放銃、席0（親・近い）と席1が和了
-    expect(settleWins(s, [win(0, 3, 480), win(1, 3, 320)])).toEqual([
+    expect(settleWins(s, [win(0, 3, 480), win(1, 3, 320)]).deltas).toEqual([
       2900 + 300 + 2000,
       1300,
       0,
@@ -61,50 +61,96 @@ describe('和了の精算', () => {
 
   it('三麻の子ツモ満貫はツモ損（北家分なし）、積み棒は各100', () => {
     const s = game(STANDARD_3P, { honba: 1 });
-    expect(settleWins(s, [win(1, null, 2000)])).toEqual([-4100, 6200, -2100]);
+    expect(settleWins(s, [win(1, null, 2000)]).deltas).toEqual([-4100, 6200, -2100]);
   });
 
   it('ツモ損なしの設定では北家分を折半', () => {
     const rules = { ...structuredClone(STANDARD_3P), sanma: { kita: true, tsumoLoss: false } };
-    expect(settleWins(game(rules), [win(1, null, 2000)])).toEqual([-5000, 8000, -3000]);
+    expect(settleWins(game(rules), [win(1, null, 2000)]).deltas).toEqual([-5000, 8000, -3000]);
   });
 
   it('責任払い（ツモ）: 大三元の子ツモは責任者が全額。積み棒も責任者', () => {
     const s = game(STANDARD_4P, { honba: 1 });
-    expect(settleWins(s, [win(1, null, 8000, 0, 2, 8000)])).toEqual([0, 32300, -32300, 0]);
+    expect(settleWins(s, [win(1, null, 8000, 0, 2, 8000)]).deltas).toEqual([0, 32300, -32300, 0]);
   });
 
   it('責任払い（ロン）: 責任者と放銃者で折半', () => {
-    expect(settleWins(game(), [win(1, 3, 8000, 0, 2, 8000)])).toEqual([0, 32000, -16000, -16000]);
+    expect(settleWins(game(), [win(1, 3, 8000, 0, 2, 8000)]).deltas).toEqual([0, 32000, -16000, -16000]);
   });
 
   it('責任払い: 役満が複合したら対象部分だけ（大三元＋字一色のロン）', () => {
-    expect(settleWins(game(), [win(1, 3, 16000, 0, 2, 8000)])).toEqual([0, 64000, -16000, -48000]);
+    expect(settleWins(game(), [win(1, 3, 16000, 0, 2, 8000)]).deltas).toEqual([0, 64000, -16000, -48000]);
   });
 
   it('責任者自身が放銃したら全額', () => {
-    expect(settleWins(game(), [win(1, 2, 8000, 0, 2, 8000)])).toEqual([0, 32000, -32000, 0]);
+    expect(settleWins(game(), [win(1, 2, 8000, 0, 2, 8000)]).deltas).toEqual([0, 32000, -32000, 0]);
+  });
+});
+
+describe('点数の移動（誰から誰へ）', () => {
+  it('ロン: 放銃者から和了者へ（積み棒込み）、供託は別に記録する', () => {
+    const s = game(STANDARD_4P, { honba: 2, riichiSticks: 1 });
+    expect(settleWins(s, [win(1, 2, 2000)]).transfers).toEqual([
+      { from: 2, to: 1, amount: 8600 },
+      { from: 'pot', to: 1, amount: 1000 },
+    ]);
+  });
+
+  it('ダブロン: 放銃者から2人へ', () => {
+    const s = game(STANDARD_4P, { honba: 1, riichiSticks: 2 });
+    expect(settleWins(s, [win(0, 3, 480), win(1, 3, 320)]).transfers).toEqual([
+      { from: 3, to: 0, amount: 3200 },
+      { from: 'pot', to: 0, amount: 2000 },
+      { from: 3, to: 1, amount: 1300 },
+    ]);
+  });
+
+  it('責任払いのロン: 放銃者と責任者がそれぞれ払う', () => {
+    expect(settleWins(game(), [win(1, 3, 8000, 0, 2, 8000)]).transfers).toEqual([
+      { from: 2, to: 1, amount: 16000 },
+      { from: 3, to: 1, amount: 16000 },
+    ]);
+  });
+
+  it('ノーテン罰符: ノーテン者がテンパイ者に等分して払う', () => {
+    expect(notenPayments(game(), [0, 2]).transfers).toEqual([
+      { from: 1, to: 0, amount: 750 },
+      { from: 1, to: 2, amount: 750 },
+      { from: 3, to: 0, amount: 750 },
+      { from: 3, to: 2, amount: 750 },
+    ]);
+  });
+
+  it('移動の合計は増減と一致する', () => {
+    const s = game(STANDARD_4P, { honba: 3, riichiSticks: 2 });
+    const r = settleWins(s, [win(2, null, 2000, 0)]);
+    const sum = [0, 0, 0, 0];
+    for (const t of r.transfers) {
+      if (t.from !== 'pot') sum[t.from]! -= t.amount;
+      sum[t.to]! += t.amount;
+    }
+    expect(sum).toEqual(r.deltas);
   });
 });
 
 describe('流局の精算', () => {
   it('ノーテン罰符（四麻 合計3000）', () => {
     const s = game();
-    expect(notenPayments(s, [0])).toEqual([3000, -1000, -1000, -1000]);
-    expect(notenPayments(s, [0, 2])).toEqual([1500, -1500, 1500, -1500]);
-    expect(notenPayments(s, [0, 1, 2])).toEqual([1000, 1000, 1000, -3000]);
-    expect(notenPayments(s, [])).toEqual([0, 0, 0, 0]);
-    expect(notenPayments(s, [0, 1, 2, 3])).toEqual([0, 0, 0, 0]);
+    expect(notenPayments(s, [0]).deltas).toEqual([3000, -1000, -1000, -1000]);
+    expect(notenPayments(s, [0, 2]).deltas).toEqual([1500, -1500, 1500, -1500]);
+    expect(notenPayments(s, [0, 1, 2]).deltas).toEqual([1000, 1000, 1000, -3000]);
+    expect(notenPayments(s, []).deltas).toEqual([0, 0, 0, 0]);
+    expect(notenPayments(s, [0, 1, 2, 3]).deltas).toEqual([0, 0, 0, 0]);
   });
 
   it('ノーテン罰符（三麻 合計2000）', () => {
     const s = game(STANDARD_3P);
-    expect(notenPayments(s, [1])).toEqual([-1000, 2000, -1000]);
-    expect(notenPayments(s, [0, 2])).toEqual([1000, -2000, 1000]);
+    expect(notenPayments(s, [1]).deltas).toEqual([-1000, 2000, -1000]);
+    expect(notenPayments(s, [0, 2]).deltas).toEqual([1000, -2000, 1000]);
   });
 
   it('流し満貫は満貫ツモ相当', () => {
-    expect(nagashiPayments(game(), [2])).toEqual([-4000, -2000, 8000, -2000]);
+    expect(nagashiPayments(game(), [2]).deltas).toEqual([-4000, -2000, 8000, -2000]);
   });
 });
 
@@ -115,11 +161,13 @@ const exhaustive = (tenpai: Seat[]): RoundResult => ({
   revealed: [],
   nagashi: [],
   deltas: [0, 0, 0, 0],
+  transfers: [],
 });
 const winBy = (winner: Seat): RoundResult => ({
   type: 'win',
   wins: [{ winner } as never],
   deltas: [0, 0, 0, 0],
+  transfers: [],
 });
 
 describe('連荘・親流れ・終局', () => {

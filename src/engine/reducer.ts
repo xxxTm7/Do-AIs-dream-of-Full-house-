@@ -15,7 +15,7 @@ import { scoreWin, type ScoreResult } from './hand/score';
 import { claimOptions, kuikaeKinds, legalActions, legalSystemActions, sameAction } from './legal';
 import type { Meld } from './meld';
 import { finalize, progress } from './progression';
-import { nagashiPayments, notenPayments, settleWins, type WinToSettle } from './settlement';
+import { nagashiPayments, notenPayments, settleWins, type Settlement, type WinToSettle } from './settlement';
 import {
   nextSeat,
   seatsOf,
@@ -532,8 +532,8 @@ function endWithWins(s: GameState, wins: WinInput[], ev: GameEvent[]): void {
       pao: paoSeat,
     });
   }
-  const deltas = settleWins(s, toSettle);
-  finishRound(s, { type: 'win', wins: records, deltas }, ev);
+  const { deltas, transfers } = settleWins(s, toSettle);
+  finishRound(s, { type: 'win', wins: records, deltas, transfers }, ev);
 }
 
 function paoOf(p: PlayerRoundState, score: ScoreResult): { paoSeat: Seat | null; paoBase: number } {
@@ -562,16 +562,16 @@ function endWithDraw(
   const n = s.rules.players;
   let tenpai: Seat[] = [];
   let nagashi: Seat[] = [];
-  let deltas = new Array<number>(n).fill(0);
+  let settled: Settlement = { deltas: new Array<number>(n).fill(0), transfers: [] };
   if (reason === 'exhaustive') {
     tenpai = seatsOf(s.rules).filter((seat) => isTenpaiForDraw(s, seat));
     nagashi = s.rules.nagashiMangan ? seatsOf(s.rules).filter((seat) => isNagashi(r.players[seat]!)) : [];
-    deltas = nagashi.length > 0 ? nagashiPayments(s, nagashi) : notenPayments(s, tenpai);
+    settled = nagashi.length > 0 ? nagashiPayments(s, nagashi) : notenPayments(s, tenpai);
     revealed = tenpai.map((seat) => ({ seat, hand: [...r.players[seat]!.hand] }));
   } else {
     ev.push({ type: 'abortiveDraw', reason });
   }
-  finishRound(s, { type: 'draw', reason, tenpai, revealed, nagashi, deltas }, ev);
+  finishRound(s, { type: 'draw', reason, tenpai, revealed, nagashi, ...settled }, ev);
 }
 
 /** 荒牌流局時のテンパイ判定。形式テンパイなしなら、役のある待ちが必要 */
