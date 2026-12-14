@@ -2,7 +2,7 @@
  * 配色・書体・線・寸法・動きのトークンと、画面をまたいで使う部品。
  * 方向は「設計図」: 紺青の紙（シアノタイプ）に白い線。hallmark（MIT）のテーマ Blueprint の値を下敷きにしている。
  * - 色は白い線（インク）1 色だけ。状態は色ではなく、塗りの反転・線の太さ・文字で表す
- * - 角は四角、影は使わない。奥行きは二重線か一段暗い地で出す
+ * - 角は四角、影は使わない。奥行きは二重線か一段暗い地で出す（タイトル画面だけ、すりガラスの窓で奥行きを出す）
  * - 発光（グロー）は使わない
  * 牌は FluffyStuff の画像（CC BY 4.0）。裏面だけ配色に合わせて青に変えている（src/assets/tiles/README.md）。
  */
@@ -25,6 +25,12 @@
   --accent-ink: oklch(33% 0.105 256);
   --focus: var(--ink);
   --scrim: oklch(22% 0.09 258 / 0.75);
+  /* すりガラスの窓（タイトル画面）。後ろの点の波がぼけて透ける */
+  --glass-fill: color-mix(in oklch, var(--paper-3) 28%, transparent);
+  --glass-fill-2: color-mix(in oklch, var(--paper-3) 22%, transparent);
+  --glass-edge: oklch(97% 0.012 240 / 0.3);
+  --glass-sheen: oklch(100% 0 0 / 0.16);
+  --glass-blur: 9px;
 
   /* 牌の側面（厚み）。表は牌の画像の地に、裏は back.svg の青に合わせる */
   --tile-side: #cdc3b5;
@@ -234,6 +240,21 @@ input[type='checkbox'] {
   border: var(--rule-hair) solid var(--rule);
   outline: var(--rule-hair) solid var(--rule-2);
   outline-offset: calc(-1 * (var(--keyline-gap) + var(--rule-hair) * 2));
+}
+
+/* すりガラスの窓。上辺だけ細い光の線を入れ、影やぼかした光は使わない */
+.glass {
+  background: var(--glass-fill);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.4);
+  backdrop-filter: blur(var(--glass-blur)) saturate(1.4);
+  border: var(--rule-hair) solid var(--glass-edge);
+  box-shadow: inset 0 1px 0 var(--glass-sheen);
+}
+/* ぼかしに対応していないブラウザでは、ほぼ不透明にして文字を読めるようにする */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass {
+    background: color-mix(in oklch, var(--paper-3) 92%, transparent);
+  }
 }
 
 /* 画面の見出し行（ルール・設定・戦績・役と遊び方） */

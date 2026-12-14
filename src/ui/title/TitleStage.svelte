@@ -1,11 +1,11 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { motionMs } from '../display.svelte';
   import Tile from '../table/Tile.svelte';
   import { startSynapse, type SynapseHandle } from './synapse';
   import { yakumanSequence, type YakumanHand } from './yakuman-hands';
   import { scoreWin } from '../../engine/hand/score';
   import { STANDARD_4P } from '../../rules/presets';
+  import { titleMotion, titleMotionAllowed, titleStill } from './title-motion.svelte';
 
   // 開くたびにランダムな順で 10 手を作り、2 周分並べて切れ目なく流す
   const hands = yakumanSequence(10).map((h) => ({ ...h, name: nameOf(h) }));
@@ -40,9 +40,7 @@
   }
 
   let canvas = $state<HTMLCanvasElement>();
-  let paused = $state(false);
-  const reduced = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const still = $derived(paused || reduced || motionMs() === 0);
+  const still = $derived(titleStill());
   let net: SynapseHandle | null = null;
 
   onMount(() => {
@@ -55,7 +53,7 @@
   });
 </script>
 
-<div class="stage keyline" class:still>
+<div class="stage glass" class:still>
   <canvas bind:this={canvas} class="net" aria-hidden="true"></canvas>
   <div class="shade" aria-hidden="true"></div>
   <h1>Do AIs dream of<br />Full house?</h1>
@@ -72,9 +70,14 @@
       {/each}
     </div>
   </div>
-  {#if !reduced && motionMs() !== 0}
-    <button class="btn btn-quiet pause" aria-pressed={paused} onclick={() => (paused = !paused)}>
-      {paused ? '動かす' : '止める'}
+  {#if titleMotionAllowed()}
+    <button
+      class="btn btn-quiet pause"
+      aria-pressed={titleMotion.paused}
+      title="背景の波も含めて、動き続ける表示を止める"
+      onclick={() => (titleMotion.paused = !titleMotion.paused)}
+    >
+      {titleMotion.paused ? '動かす' : '止める'}
     </button>
   {/if}
 </div>
@@ -86,7 +89,6 @@
     grid-template-rows: minmax(0, 1fr) auto;
     height: clamp(260px, 46vw, 420px);
     overflow: hidden;
-    background: var(--paper-3);
   }
   .net {
     position: absolute;
@@ -101,8 +103,8 @@
     inset: 0;
     background: linear-gradient(
       90deg,
-      color-mix(in oklch, var(--paper-3) 80%, transparent) 0%,
-      color-mix(in oklch, var(--paper-3) 40%, transparent) 60%,
+      color-mix(in oklch, var(--paper-3) 55%, transparent) 0%,
+      color-mix(in oklch, var(--paper-3) 20%, transparent) 60%,
       transparent 100%
     );
     pointer-events: none;
@@ -123,8 +125,8 @@
   .reel {
     position: relative;
     overflow: hidden;
-    border-top: var(--rule-hair) solid var(--rule-2);
-    background: color-mix(in oklch, var(--paper-3) 85%, transparent);
+    border-top: var(--rule-hair) solid var(--glass-edge);
+    background: var(--glass-fill-2);
     padding: 10px 0 8px;
   }
   .track {
@@ -165,7 +167,7 @@
     right: 10px;
     min-height: var(--hit);
     padding: 0 12px;
-    background: var(--paper-3);
+    background: var(--glass-fill-2);
     font-size: 12px;
   }
   @keyframes flow {

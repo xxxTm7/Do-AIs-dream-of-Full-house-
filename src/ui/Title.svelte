@@ -4,6 +4,7 @@
   import type { Seat } from '../engine/state';
   import type { RuleConfig } from '../rules/types';
   import type { GameSetup } from './game/controller.svelte';
+  import DotWave from './title/DotWave.svelte';
   import TitleStage from './title/TitleStage.svelte';
 
   interface Props {
@@ -66,12 +67,13 @@
 </script>
 
 <main class="title">
+  <DotWave />
   <div class="intro">
     <TitleStage />
     <p class="lead">AI と打つ麻雀。ブラウザの中だけで動きます。</p>
   </div>
 
-  <div class="side">
+  <div class="side glass">
     {#if canResume}
       <button class="btn btn-primary wide" onclick={onResume}>続きから打つ</button>
     {/if}
@@ -163,6 +165,11 @@
     margin: 0 auto;
     padding: max(32px, env(safe-area-inset-top)) 20px 40px;
   }
+  /* 背景の点の波より手前に出す */
+  .intro,
+  .side {
+    position: relative;
+  }
   .lead {
     margin: 14px 0 0;
     color: var(--ink-2);
@@ -173,6 +180,7 @@
     display: grid;
     gap: 12px;
     margin-top: 28px;
+    padding: 14px;
   }
   .setup {
     display: grid;
@@ -181,9 +189,9 @@
   fieldset {
     margin: 0;
     padding: 10px 14px 14px;
-    border: var(--rule-hair) solid var(--rule);
+    border: var(--rule-hair) solid var(--glass-edge);
     border-radius: 0;
-    background: var(--paper-2);
+    background: var(--glass-fill-2);
     min-width: 0;
   }
   legend {
