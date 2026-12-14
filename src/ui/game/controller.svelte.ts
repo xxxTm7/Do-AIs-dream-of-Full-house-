@@ -115,6 +115,11 @@ export class GameController {
           await sleep(end.result.type === 'win' ? ROUND_END_HOLD.win : ROUND_END_HOLD.draw);
           return;
         }
+        // 自分の打牌の後も、AI どうしの打牌と同じだけ間を置く（すぐ下家が切ると速く感じる）
+        if (action.by === this.humanSeat && action.act.type === 'discard') {
+          await sleep(AI_PACE.discard * aiPaceFactor() * jitter());
+          return;
+        }
         if (action.by !== 'system' && action.by !== this.humanSeat) {
           const t = action.act.type;
           if (t === 'pass') return;
