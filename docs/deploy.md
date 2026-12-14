@@ -15,7 +15,12 @@
    - 本番ブランチ: `main`
 4. 保存すると、以後 `main` に push するたびにビルドとデプロイが走る
 
-`*.workers.dev` の URL で公開されます。独自ドメインは任意です。
+`https://<Worker 名>.<アカウントのサブドメイン>.workers.dev` で公開されます。独自ドメインは任意です。
+
+- アカウントのサブドメインは、Cloudflare のアカウント作成時のメールアドレスなどから自動で付くことがあります。公開してよい名前か確認し、変える場合は「Workers & Pages」の「Your subdomain」の「Change」から変更する（URL が変わります）
+- `wrangler.jsonc` で `workers_dev` と `preview_urls` を明示しています。`preview_urls: true` のため、`main` 以外のブランチのビルドにも確認用の URL が付きます（同じサブドメインの下）
+- `send_metrics: false` で、デプロイ時に wrangler の利用統計を送らないようにしています
+- デプロイログの「Total Upload: 0.3 KiB 前後」は Worker のスクリプト部分の大きさです。このプロジェクトはスクリプトを持たないため小さいのが正常で、ゲーム本体は「Uploaded N of N assets」の静的アセット（index.html と assets/ の JS・CSS・Worker）です。ファイル内容に変化がないアセットは再アップロードされません
 
 ## 配信するヘッダー
 
