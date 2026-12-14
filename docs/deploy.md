@@ -19,7 +19,7 @@
 
 - アカウントのサブドメインは、Cloudflare のアカウント作成時のメールアドレスなどから自動で付くことがあります。公開してよい名前か確認し、変える場合は「Workers & Pages」の「Your subdomain」の「Change」から変更する（URL が変わります）
 - `wrangler.jsonc` で `workers_dev` と `preview_urls` を明示しています。`preview_urls: true` のため、`main` 以外のブランチのビルドにも確認用の URL が付きます（同じサブドメインの下）。リポジトリが public なので、この URL は Cloudflare のボットが PR のコメントに投稿し、誰でも見られます。サブドメインは公開してよい名前にしておく
-- `send_metrics: false` で、デプロイ時に wrangler の利用統計を送らないようにしています
+- `send_metrics: false` で、デプロイ時に wrangler の利用統計（匿名の端末 ID・OS・コマンド名など）を送らないようにしています。ただし wrangler 4.173.1 で確認したところ、この設定があっても自動設定（autoconfig）関連の一部のイベントは送信されました。すべて止めるには、Workers Builds の「変数とシークレット」（ビルド用）に `WRANGLER_SEND_METRICS` = `false` を追加する（手元の確認では、この環境変数ですべて止まった）
 - デプロイログの「Total Upload: 0.3 KiB 前後」は Worker のスクリプト部分の大きさです。このプロジェクトはスクリプトを持たないため小さいのが正常で、ゲーム本体は「Uploaded N of N assets」の静的アセット（index.html と assets/ の JS・CSS・Worker）です。ファイル内容に変化がないアセットは再アップロードされません
 
 ## 配信するヘッダー
