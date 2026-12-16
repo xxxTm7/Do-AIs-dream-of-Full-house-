@@ -54,9 +54,7 @@
     /* 厚みだけを描く（ぼかした影は使わない）。立体の卓では、どの席の牌も画面の手前側に厚みを出す（--side-x/-y） */
     box-shadow: calc(var(--tile-w, 30px) * var(--side-x, 0)) calc(var(--tile-w, 30px) * var(--side-y, 0.06)) 0
       var(--tile-side);
-    transition:
-      transform var(--dur-micro) var(--ease-out),
-      filter var(--dur-micro) var(--ease-out);
+    transition: transform var(--dur-micro) var(--ease-out);
   }
   .tile.back {
     box-shadow: calc(var(--tile-w, 30px) * var(--side-x, 0)) calc(var(--tile-w, 30px) * var(--side-y, 0.06)) 0
@@ -83,7 +81,8 @@
     -webkit-user-drag: none;
     pointer-events: none;
   }
-  .dim {
+  /* 暗くするのは画像だけ（filter は立体の卓で牌の箱を平らにしてしまうため、牌の枠には掛けない） */
+  .dim img {
     filter: brightness(0.72) saturate(0.6);
   }
   /* ドラ: 金の縁と、ごく弱い金の光。厚みの影はそのまま残す */

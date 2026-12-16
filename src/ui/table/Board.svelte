@@ -43,13 +43,6 @@
     view.pending.kind === 'claim' && view.pending.source === 'discard' ? view.pending.tile : null,
   );
   const ROT = [0, -90, 180, 90];
-  /** 立体の卓で、牌の厚みを画面の手前側に出すための向き（各席の回転を打ち消す） */
-  const SIDE = [
-    { x: 0, y: 0.06 },
-    { x: -0.06, y: 0 },
-    { x: 0, y: -0.06 },
-    { x: 0.06, y: 0 },
-  ];
 </script>
 
 <div
@@ -76,12 +69,7 @@
         {#each seats as seat (seat)}
           {@const pos = posOf(seat)}
           {@const p = view.round?.players[seat]}
-          <div
-            class="layer"
-            style:transform="rotate({ROT[pos]}deg)"
-            style:--side-x={tilt ? SIDE[pos]!.x : null}
-            style:--side-y={tilt ? SIDE[pos]!.y : null}
-          >
+          <div class="layer pos{pos}" style:transform="rotate({ROT[pos]}deg)">
             {#if p}
               <div class="river"><River discards={p.discards} {red} {lastTile} /></div>
               <div class="wall"><WallSide stacks={walls[seat] ?? []} {red} /></div>
@@ -194,8 +182,88 @@
     background: linear-gradient(oklch(100% 0 0 / 0.42) 0 1px, oklch(32% 0.08 258) 1px, oklch(19% 0.06 262));
   }
   .tilt .board,
-  .tilt .layer {
+  .tilt .layer,
+  .tilt :is(.river, .wall, .melds),
+  .tilt :is(.river, .wall, .melds) :global(*) {
     transform-style: preserve-3d;
+  }
+  /*
+   * 卓に置いた牌（河・壁牌・鳴き牌）は箱にする: 牌の面を厚みの分だけ浮かせ、縁から卓まで側面を下ろす。
+   * 側面は ::before が画面の手前を向く面、::after は横の席だけ卓の中央を向く面（遠近で見える側）。
+   * 表向きの牌は上が象牙色・下が裏の青、伏せた牌はその逆。平面の厚みの影（--side-*）は消す
+   */
+  .tilt .layer {
+    --side-x: 0;
+    --side-y: 0;
+  }
+  .tilt :is(.river, .wall, .melds) :global(.tile) {
+    --th: calc(var(--tile-w, 30px) * 0.7);
+    --c-near: var(--tile-side);
+    --c-far: var(--tile-back-side);
+    translate: 0 0 var(--th);
+  }
+  .tilt :is(.river, .wall, .melds) :global(.tile.back) {
+    --c-near: var(--tile-back-side);
+    --c-far: var(--tile-side);
+  }
+  .tilt :is(.river, .wall, .melds) :global(.tile)::before,
+  .tilt .pos1 :is(.river, .wall, .melds) :global(.tile)::after,
+  .tilt .pos3 :is(.river, .wall, .melds) :global(.tile)::after {
+    content: '';
+    position: absolute;
+    pointer-events: none;
+    --face: var(--c-near) 0 58%, var(--c-far) 58%;
+  }
+  .tilt .pos1 :is(.river, .wall, .melds) :global(.tile)::after,
+  .tilt .pos3 :is(.river, .wall, .melds) :global(.tile)::after {
+    filter: brightness(0.78);
+  }
+  /* 席から見た下の縁（自分の席では手前） */
+  .tilt .pos0 :is(.river, .wall, .melds) :global(.tile)::before {
+    left: 0;
+    top: 100%;
+    width: 100%;
+    height: var(--th);
+    transform-origin: top;
+    transform: rotateX(-90deg);
+    background: linear-gradient(to bottom, var(--face));
+  }
+  /* 席から見た上の縁（卓の中央の側。対面では手前、左右の席では横） */
+  .tilt .pos2 :is(.river, .wall, .melds) :global(.tile)::before,
+  .tilt .pos1 :is(.river, .wall, .melds) :global(.tile)::after,
+  .tilt .pos3 :is(.river, .wall, .melds) :global(.tile)::after {
+    left: 0;
+    bottom: 100%;
+    width: 100%;
+    height: var(--th);
+    transform-origin: bottom;
+    transform: rotateX(90deg);
+    background: linear-gradient(to top, var(--face));
+  }
+  /* 席から見た左の縁（下家では手前） */
+  .tilt .pos1 :is(.river, .wall, .melds) :global(.tile)::before {
+    top: 0;
+    right: 100%;
+    width: var(--th);
+    height: 100%;
+    transform-origin: right;
+    transform: rotateY(-90deg);
+    background: linear-gradient(to left, var(--face));
+  }
+  /* 席から見た右の縁（上家では手前） */
+  .tilt .pos3 :is(.river, .wall, .melds) :global(.tile)::before {
+    top: 0;
+    left: 100%;
+    width: var(--th);
+    height: 100%;
+    transform-origin: left;
+    transform: rotateY(90deg);
+    background: linear-gradient(to right, var(--face));
+  }
+  /* 壁牌の上段は、2 次元のずらしをやめて 1 枚分の厚みだけ上に積む */
+  .tilt .wall :global(.upper) {
+    bottom: 0;
+    translate: 0 0 calc(var(--tile-w) * 0.7);
   }
   /* 相手の手牌は、外側の辺を軸に立てる（裏が卓の中央を向く） */
   .tilt .hand {
