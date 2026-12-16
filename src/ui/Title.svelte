@@ -398,7 +398,7 @@
    */
   .setup {
     --veil: oklch(16% 0.06 262 / 0.75);
-    --disc: 88px;
+    --disc: 74px;
     /* この部分は角丸を使わない（作成者の指定、2026-12-14） */
     --radius-pill: 0;
     --radius-card: 0;
@@ -580,6 +580,50 @@
   .pick option {
     background: var(--paper-2);
     color: var(--ink);
+    text-align: center;
+  }
+  /*
+   * 開いた一覧: 枠なし・中央揃え（2026-12-16）。
+   * 一覧の見た目を変えられるブラウザ（Chrome・Edge 135 以降）だけ。他は OS の一覧のまま
+   */
+  @supports (appearance: base-select) {
+    .pick select,
+    .pick select::picker(select) {
+      appearance: base-select;
+    }
+    .pick select::picker(select) {
+      margin-top: 6px;
+      padding: 4px 0;
+      border: 0;
+      background: oklch(18% 0.06 262 / 0.92);
+      -webkit-backdrop-filter: blur(14px);
+      backdrop-filter: blur(14px);
+      color: var(--ink);
+      font-size: 15px;
+      opacity: 1;
+    }
+    .pick option {
+      justify-content: center;
+      min-height: 40px;
+      padding: 0 12px;
+      background: transparent;
+      color: var(--ink-2);
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .pick option::checkmark {
+      display: none;
+    }
+    .pick option:hover,
+    .pick option:focus-visible {
+      outline: none;
+      background: oklch(100% 0 0 / 0.1);
+      color: var(--ink);
+    }
+    .pick option:checked {
+      color: var(--ink);
+      box-shadow: inset 0 -2px 0 var(--ink);
+    }
   }
   @media (hover: hover) {
     .pick:not(.vacant):hover {
@@ -631,9 +675,10 @@
       box-shadow 0.3s var(--ease-out),
       scale 0.3s var(--spring);
   }
+  /* 四角は小さめ、矢印は四角に対して大きめ（2026-12-16） */
   .disc svg {
-    width: 38%;
-    height: 38%;
+    width: 56%;
+    height: 56%;
     fill: none;
     stroke: currentColor;
     stroke-width: 2;
@@ -728,7 +773,7 @@
   }
   @media (orientation: portrait), (max-height: 620px) {
     .setup {
-      --disc: 68px;
+      --disc: 58px;
       gap: 12px;
     }
     .sentence {
@@ -825,7 +870,7 @@
       padding: 4px 0 0;
     }
     .setup {
-      --disc: 56px;
+      --disc: 48px;
       gap: 8px;
       padding-top: 4px;
     }
