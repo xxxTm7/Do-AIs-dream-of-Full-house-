@@ -22,8 +22,8 @@
   // 図の座標（viewBox 320×220）。ノードは中心から幅 ±NW・高さ ±NH の箱
   const W = 320;
   const H = 220;
-  const NW = 47;
-  const NH = 25;
+  const NW = 52;
+  const NH = 29;
   const n = $derived(view.rules.players);
 
   /** 自分から見た位置（0=自分 下、1=下家 右、2=対面 上、3=上家 左。三麻の上家は左） */
@@ -281,8 +281,9 @@
   .node {
     display: grid;
     justify-items: center;
-    width: 29.4%;
-    height: 22.7%;
+    /* NW・NH（図の座標）と合わせる: 104/320、58/220 */
+    width: 32.5%;
+    height: 26.4%;
     align-content: center;
     gap: 1px;
     background: var(--surface);
@@ -295,7 +296,7 @@
   }
   .name {
     font-family: var(--font-body);
-    font-size: clamp(11px, 2.9cqi, 13px);
+    font-size: clamp(12px, 3.4cqi, 15px);
     color: var(--muted);
   }
   .wind {
@@ -303,13 +304,13 @@
     color: var(--ink-2);
   }
   .score {
-    font-size: clamp(14px, 4.4cqi, 20px);
+    font-size: clamp(18px, 6cqi, 28px);
     font-weight: 500;
     color: var(--ink);
     font-variant-numeric: tabular-nums;
   }
   .delta {
-    font-size: clamp(11px, 2.9cqi, 13px);
+    font-size: clamp(13px, 4cqi, 18px);
     color: var(--muted);
   }
   .gain .delta {
@@ -320,7 +321,7 @@
     padding: 2px 8px;
     border-radius: 0;
     font-family: var(--font-body);
-    font-size: clamp(11px, 2.9cqi, 13px);
+    font-size: clamp(12px, 3.4cqi, 15px);
     color: var(--ink-2);
     box-shadow: inset 0 0 0 1px var(--rule-2);
     background: var(--paper-2);
@@ -338,7 +339,7 @@
     border-radius: 0;
     background: var(--ink);
     color: var(--accent-ink);
-    font-size: clamp(12px, 3.1cqi, 14px);
+    font-size: clamp(14px, 4.4cqi, 20px);
     font-weight: 500;
     white-space: nowrap;
     opacity: 0;
