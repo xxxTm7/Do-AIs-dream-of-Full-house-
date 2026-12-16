@@ -42,4 +42,27 @@ describe('牌山の表示', () => {
     expect(dead.findIndex((x) => x.indicator !== null)).toBe(first);
     expect(dead[first]!.indicator).toBe(v.round!.doraIndicators[0]);
   });
+
+  it('嶺上牌を取ると王牌の端の幢から上段・下段の順に減り、山の最後の牌は卓に残る', () => {
+    const s = apply(newGame(STANDARD_4P, 'wall'), { by: 'system', act: { type: 'startRound' } }).state;
+    const v = toPlayerView(s, 0);
+    const before = count(wallLayout(v));
+    // 槓 1 回: 嶺上牌を 1 枚取り、海底が王牌に回る（山の残りは 1 枚減る）
+    const r = v.round!;
+    const kan = { ...v, round: { ...r, kanCount: 1, wallRemaining: r.wallRemaining - 1 } };
+    const dead = deadWallStacks(kan);
+    expect(dead[0]).toMatchObject({ top: false, bottom: true });
+    expect(dead.slice(1).every((x) => x.top && x.bottom)).toBe(true);
+    expect(count(wallLayout(kan))).toBe(before - 1);
+    const kan2 = { ...v, round: { ...r, kanCount: 2, wallRemaining: r.wallRemaining - 2 } };
+    expect(deadWallStacks(kan2)[0]).toMatchObject({ top: false, bottom: false });
+  });
+
+  it('幢ごとに輪の通し番号が付き、重ならない', () => {
+    const s = apply(newGame(STANDARD_4P, 'wall'), { by: 'system', act: { type: 'startRound' } }).state;
+    const rings = wallLayout(toPlayerView(s, 0))
+      .flat()
+      .map((x) => x.ring);
+    expect(new Set(rings).size).toBe(68);
+  });
 });

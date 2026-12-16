@@ -43,6 +43,20 @@ export function animateDom(
     const to = specs[i]!;
     const from = m.from;
     for (const a of el.getAnimations()) a.cancel();
+    if (m.kind === 'flip') {
+      // 新ドラ: 横に細い帯から表へ開く
+      el.animate(
+        [
+          { transform: 'scaleX(0.05)', filter: opts.filters && m.blur ? 'url(#mb-x2)' : 'none' },
+          { transform: 'none', filter: 'none' },
+        ],
+        {
+          duration: m.duration,
+          easing: EASE,
+        },
+      );
+      continue;
+    }
     if (m.kind === 'draw') {
       el.animate(
         [

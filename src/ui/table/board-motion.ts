@@ -3,11 +3,15 @@
  *
  * 平面（DOM）と立体（WebGL）のどちらも、牌の位置は卓の論理座標（collect.ts の TileSpec）で持つので、
  * 動きもその座標で決め、描き方だけをそれぞれで受け持つ。
- * 表向きの牌は牌の番号で同じ牌を追い、伏せた相手の手牌は席と並びの番号で追う。
+ * 表向きの牌は牌の番号で同じ牌を追い、伏せた相手の手牌は席と並びの番号で、牌山（王牌を含む）は場所で追う。
  */
 import type { TileSpec } from './gl/collect';
 
-export type MotionKind = 'discard' | 'call' | 'reveal' | 'draw' | 'move';
+/**
+ * rinshan: 嶺上牌を王牌から相手の手元へ。flip: 新ドラの表示牌をめくる。
+ * exit: 卓から消える牌（自分が取った嶺上牌）を持ち上げて消す。key は前の盤面の牌で、from がその位置
+ */
+export type MotionKind = 'discard' | 'call' | 'reveal' | 'draw' | 'move' | 'rinshan' | 'flip' | 'exit';
 
 export interface Motion {
   key: string;
@@ -61,8 +65,10 @@ export function computeMotions(
   hand: HandOrigins,
   timing: MotionTiming,
   rand: () => number = Math.random,
+  /** 前の盤面と同じ局か（局が変わったら山の位置が変わるので、何も動かさない） */
+  sameRound = true,
 ): Motion[] {
-  if (timing.move <= 0 || prev.length === 0) return [];
+  if (timing.move <= 0 || prev.length === 0 || !sameRound) return [];
   const prevByKey = new Map<string, TileSpec>();
   for (const t of prev) if (t.key) prevByKey.set(t.key, t);
   const nextKeys = new Set(next.map((t) => t.key).filter((k): k is string => k !== null));
@@ -76,6 +82,8 @@ export function computeMotions(
     if (!nextKeys.has(t.key)) (vanished.get(t.seat) ?? vanished.set(t.seat, []).get(t.seat)!).push(t);
   }
   const used = new Set<string>();
+  // 王牌から無くなった牌（嶺上牌）
+  const deadGone = prev.filter((t) => t.key && t.zone === 'wall' && t.dead && !nextKeys.has(t.key));
   /** 相手の手牌から 1 枚選ぶ（まだ使っていない牌を優先） */
   const pickHand = (seat: number): TileSpec | null => {
     const v = (vanished.get(seat) ?? []).find((t) => !used.has(t.key!));
@@ -104,7 +112,13 @@ export function computeMotions(
 
   for (const t of next) {
     const key = t.key;
-    if (!key || t.zone === 'wall') continue;
+    if (!key) continue;
+    if (t.zone === 'wall') {
+      // 新ドラ: 伏せていた王牌の上段を表に返す
+      const before = prevByKey.get(key);
+      if (before && before.down && !t.down) push(key, 'flip', before);
+      continue;
+    }
     const kind: MotionKind =
       t.zone === 'river'
         ? 'discard'
@@ -124,9 +138,13 @@ export function computeMotions(
       if (moved(before, t) && !/^[hd]/.test(key)) push(key, kind, before, delay);
       continue;
     }
-    // 相手のツモ: 上から置く
+    // 相手のツモ: 嶺上牌なら王牌から手元へ、ふつうのツモは上から置く
     if (key.startsWith('d')) {
-      if (timing.draw > 0) push(key, 'draw', t);
+      const rinshan = deadGone.find((w) => !used.has(w.key!));
+      if (rinshan) {
+        used.add(rinshan.key!);
+        push(key, 'rinshan', rinshan);
+      } else if (timing.draw > 0) push(key, 'draw', t);
       continue;
     }
     if (key.startsWith('h')) continue;
@@ -160,7 +178,19 @@ export function computeMotions(
     }
     if (from) push(key, kind, from, delay);
   }
+  // 自分が取った嶺上牌（卓の上に行き先がない）は、持ち上げて消す。局の始めのように一度に多く消えるときは動かさない
+  const rest = deadGone.filter((w) => !used.has(w.key!));
+  if (rest.length <= 2) for (const w of rest) push(w.key!, 'exit', w);
   return out;
+}
+
+/** 局を見分ける名前（局が変わったら牌を動かさない） */
+export function roundKey(view: {
+  extension: boolean;
+  table: { roundWind: number; roundNumber: number; honba: number };
+}): string {
+  const t = view.table;
+  return `${view.extension}-${t.roundWind}-${t.roundNumber}-${t.honba}`;
 }
 
 /** 0〜1 の進み具合の曲線（出だしが速く、なめらかに止まる） */
