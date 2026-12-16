@@ -1,7 +1,9 @@
 <script lang="ts">
   import { seatWindOf, type Seat } from '../../engine/state';
   import type { PlayerView } from '../../engine/view';
-  import { formatPoints, roundLabel, WIND_CHARS } from '../labels';
+  import { onDestroy, untrack } from 'svelte';
+  import { motionMs } from '../display.svelte';
+  import { formatDelta, formatPoints, roundLabel, WIND_CHARS } from '../labels';
 
   interface Props {
     view: PlayerView;
@@ -12,6 +14,84 @@
   let { view, posOf, turnSeat }: Props = $props();
   const n = $derived(view.rules.players);
   const seats = $derived(Array.from({ length: n }, (_, i) => i as Seat));
+
+  /*
+   * 卓の点数は、局の結果を出している間は局の前の値のまま据え置き、
+   * 結果を閉じて次の局へ進むときにメーターのように数え上げて反映する（増減の札も一緒に出す）。
+   * 立直棒などの局の途中の増減はすぐ反映する。
+   */
+  const COUNT_MS = 1400;
+  const GAIN_HOLD_MS = 1400;
+  let shown = $state<number[]>(untrack(() => initialScores()));
+  let gain = $state<number[] | null>(null);
+  /** 増減の札が出ている時間（現れて、数え終えるまで留まり、消える） */
+  let gainLife = $state(0);
+  /** 前回、結果の表示のために値を据え置いていたか */
+  let held = untrack(() => view.pending.kind === 'roundEnd');
+  let anim: { from: number[]; to: number[]; t0: number; dur: number } | null = null;
+  let raf = 0;
+  let gainTimer: ReturnType<typeof setTimeout> | undefined;
+
+  function initialScores(): number[] {
+    const p = view.pending;
+    return p.kind === 'roundEnd'
+      ? view.scores.map((v, i) => v - (p.result.deltas[i] ?? 0))
+      : [...view.scores];
+  }
+
+  function frame(now: number): void {
+    if (!anim) return;
+    const t = Math.min(1, (now - anim.t0) / anim.dur);
+    const e = 1 - (1 - t) ** 3;
+    const a = anim;
+    shown = a.to.map((to, i) => Math.round(((a.from[i] ?? to) + (to - (a.from[i] ?? to)) * e) / 100) * 100);
+    if (t < 1) {
+      raf = requestAnimationFrame(frame);
+      return;
+    }
+    shown = [...a.to];
+    anim = null;
+    gainTimer = setTimeout(() => (gain = null), GAIN_HOLD_MS + 50);
+  }
+
+  $effect(() => {
+    const target = [...view.scores];
+    const p = view.pending;
+    if (p.kind === 'roundEnd') {
+      held = true;
+      untrack(() => {
+        cancelAnimationFrame(raf);
+        anim = null;
+        clearTimeout(gainTimer);
+        gain = null;
+        shown = target.map((v, i) => v - (p.result.deltas[i] ?? 0));
+      });
+      return;
+    }
+    untrack(() => {
+      if (anim) {
+        anim.to = target;
+        return;
+      }
+      const from = [...shown];
+      const dur = motionMs(COUNT_MS);
+      if (!held || dur === 0 || from.every((v, i) => v === target[i])) {
+        held = false;
+        shown = target;
+        return;
+      }
+      held = false;
+      const diff = target.map((v, i) => v - (from[i] ?? v));
+      gain = diff.some((d) => d !== 0) ? diff : null;
+      gainLife = dur + GAIN_HOLD_MS;
+      anim = { from, to: target, t0: performance.now(), dur };
+      raf = requestAnimationFrame(frame);
+    });
+  });
+  onDestroy(() => {
+    cancelAnimationFrame(raf);
+    clearTimeout(gainTimer);
+  });
 </script>
 
 <div class="center">
@@ -26,7 +106,13 @@
     {@const pos = posOf(seat)}
     <div class="seat pos{pos}" class:turn={turnSeat === seat}>
       <span class="wind" class:dealer={wind === 0}>{WIND_CHARS[wind]}</span>
-      <span class="score">{formatPoints(view.scores[seat] ?? 0)}</span>
+      <span class="score-wrap">
+        <span class="score" class:counting={gain !== null}>{formatPoints(shown[seat] ?? 0)}</span>
+        {#if gain && (gain[seat] ?? 0) !== 0}
+          {@const g = gain[seat] ?? 0}
+          <span class="gain" class:plus={g > 0} style:--life="{gainLife}ms">{formatDelta(g)}</span>
+        {/if}
+      </span>
       {#if view.round?.players[seat]?.riichi}
         <span class="stick" aria-label="立直"></span>
       {/if}
@@ -128,6 +214,74 @@
     writing-mode: vertical-rl;
     text-orientation: mixed;
     font-size: 21px;
+  }
+  /* 点数を数え上げている間は白く */
+  .score.counting {
+    color: var(--ink);
+  }
+  /* 局の精算の増減。点数の内側（卓の中央寄り）に出して、数え終えたら消える */
+  .gain {
+    position: absolute;
+    font-family: var(--font-figure);
+    font-size: 15px;
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    color: var(--muted);
+    white-space: nowrap;
+    animation: gain-life var(--life) linear both;
+  }
+  .gain.plus {
+    color: var(--ink);
+    font-weight: 500;
+  }
+  .score-wrap {
+    position: relative;
+    display: inline-flex;
+  }
+  /* 上下の席は点数の内側（卓の中央寄り） */
+  .pos0 .gain,
+  .pos2 .gain {
+    left: 50%;
+    margin-left: -50%;
+    width: 100%;
+    text-align: center;
+  }
+  .pos0 .gain {
+    bottom: calc(100% + 2px);
+  }
+  .pos2 .gain {
+    top: calc(100% + 2px);
+  }
+  /*
+   * 左右の席の点数は縦書きで長いので、増減は横書きの小さな字で方角の字の上に置く
+   * （点数の下は手前の席の点数と、内側は局の文字と重なるため）
+   */
+  .pos1 .gain,
+  .pos3 .gain {
+    bottom: calc(100% + 30px);
+    font-size: 13px;
+  }
+  .pos1 .gain {
+    right: 0;
+  }
+  .pos3 .gain {
+    left: 0;
+  }
+  @keyframes gain-life {
+    0% {
+      opacity: 0;
+      translate: 0 3px;
+    }
+    12% {
+      opacity: 1;
+      translate: 0 0;
+    }
+    82% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+    }
   }
   /* 手番: 点数を白く太くし、辺に太い線を引く */
   .turn .score {
