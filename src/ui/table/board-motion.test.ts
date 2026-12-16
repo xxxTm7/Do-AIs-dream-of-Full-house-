@@ -22,6 +22,7 @@ function tile(over: Partial<TileSpec>): TileSpec {
     seat: 0,
     zone: 'hand',
     drawn: false,
+    dead: false,
     ...over,
   };
 }
@@ -152,5 +153,39 @@ describe('相手の伏せた手牌', () => {
     const prev = aiHand();
     const next = aiHand(13, false).map((t) => ({ ...t, x: t.x + 2 }));
     expect(computeMotions(prev, next, 0, new Map(), T)).toEqual([]);
+  });
+});
+
+describe('王牌', () => {
+  const deadTile = (over: Partial<TileSpec>) =>
+    tile({ zone: 'wall', dead: true, down: true, seat: 2, ...over });
+
+  it('新ドラ: 伏せていた上段が表になったらめくる', () => {
+    const prev = [deadTile({ key: 'w40t', x: 300, y: 40 })];
+    const next = [deadTile({ key: 'w40t', x: 300, y: 40, down: false, face: 'sou7' })];
+    expect(computeMotions(prev, next, 0, new Map(), T)).toEqual([
+      expect.objectContaining({ key: 'w40t', kind: 'flip', duration: 300 }),
+    ]);
+  });
+
+  it('相手の嶺上牌のツモは、王牌から無くなった牌の位置から手元へ', () => {
+    const rinshan = deadTile({ key: 'w38t', x: 250, y: 40 });
+    const prev = [...aiHand(13, false), rinshan, deadTile({ key: 'w38b', x: 250, y: 40 })];
+    const next = [...aiHand(13, true), deadTile({ key: 'w38b', x: 250, y: 40 })];
+    const m = computeMotions(prev, next, 0, new Map(), T);
+    expect(m).toEqual([expect.objectContaining({ key: 'd1', kind: 'rinshan', blur: true })]);
+    expect(m[0]!.from).toBe(rinshan);
+  });
+
+  it('自分が取った嶺上牌は、卓の上で持ち上げて消す', () => {
+    const rinshan = deadTile({ key: 'w38t', x: 250, y: 40 });
+    const m = computeMotions([rinshan], [], 0, new Map(), T);
+    expect(m).toEqual([expect.objectContaining({ key: 'w38t', kind: 'exit' })]);
+  });
+
+  it('局が変わったときは動かさない（山の位置が変わる）', () => {
+    const prev = [deadTile({ key: 'w40t' })];
+    const next = [deadTile({ key: 'w40t', down: false, face: 'man1' })];
+    expect(computeMotions(prev, next, 0, new Map(), T, Math.random, false)).toEqual([]);
   });
 });

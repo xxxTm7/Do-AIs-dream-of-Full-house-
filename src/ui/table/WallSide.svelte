@@ -10,18 +10,15 @@
   let { stacks, red }: Props = $props();
 </script>
 
-<!-- 席から見て右から左の順なので、表示は反転する -->
+<!-- 席から見て右から左の順なので、表示は反転する。王牌（.dead）も置き、ドラ表示牌は表向き -->
 <div class="wall" aria-hidden="true">
-  {#each stacks as s, i (i)}
-    <!-- 王牌は画面の左上に出すので、ここは場所だけ空ける -->
-    <span class="stack">
-      {#if !s.dead}
-        {#if s.bottom}<span class="lower"><Tile tile={null} /></span>{/if}
-        {#if s.indicator !== null}
-          <span class="upper"><Tile tile={s.indicator} {red} plain /></span>
-        {:else if s.top}
-          <span class="upper"><Tile tile={null} /></span>
-        {/if}
+  {#each stacks as s (s.ring)}
+    <span class="stack" class:dead={s.dead}>
+      {#if s.bottom}<span class="lower" data-w="{s.ring}b"><Tile tile={null} /></span>{/if}
+      {#if s.indicator !== null}
+        <span class="upper" data-w="{s.ring}t"><Tile tile={s.indicator} {red} plain /></span>
+      {:else if s.top}
+        <span class="upper" data-w="{s.ring}t"><Tile tile={null} /></span>
       {/if}
     </span>
   {/each}

@@ -446,9 +446,16 @@ export function createTableScene(canvas: HTMLCanvasElement, onReady: () => void)
   const sT = new Vector3();
   const pA = new Vector3();
 
+  /** 卓から消える牌（自分が取った嶺上牌）: 持ち上げながら薄くする */
+  let exits: { spec: TileSpec; start: number; dur: number }[] = [];
+
   function startMotions(motions: readonly Motion[], now: number): void {
     for (const mo of motions) {
       if (mo.duration <= 0) continue;
+      if (mo.kind === 'exit') {
+        exits.push({ spec: mo.from, start: now + mo.delay, dur: mo.duration });
+        continue;
+      }
       const mat = new Matrix4();
       const live = anims.has(mo.key) ? shown.get(mo.key) : undefined;
       if (live) mat.copy(live);
@@ -470,7 +477,9 @@ export function createTableScene(canvas: HTMLCanvasElement, onReady: () => void)
       const fromMyHand = mo.from.zone === 'hand' && !mo.from.standing && mo.kind !== 'reveal' && !live;
       if (mo.kind === 'draw') a.lift = 1.6 * w;
       else if (fromMyHand) a.lift = 1.2 * w;
-      a.arc = mo.kind === 'reveal' ? 0.4 * w : mo.kind === 'draw' ? 0 : 0.5 * w;
+      a.arc =
+        mo.kind === 'reveal' ? 0.4 * w : mo.kind === 'draw' ? 0 : mo.kind === 'flip' ? 0.7 * w : 0.5 * w;
+      a.spin = mo.kind === 'reveal' || mo.kind === 'flip';
       anims.set(mo.key, a);
     }
   }
@@ -594,6 +603,14 @@ export function createTableScene(canvas: HTMLCanvasElement, onReady: () => void)
     const gm4 = new Matrix4();
     const cur = new Vector3();
     const gp = new Vector3();
+    exits = exits.filter((x) => now < x.start + x.dur);
+    for (const x of exits) {
+      const e = easeOut((now - x.start) / x.dur);
+      tileMatrix(x.spec, gm4);
+      gm4.premultiply(part.makeTranslation(0, 0, 1.6 * x.spec.w * e));
+      addGhost(x.spec, gm4, 0.95 * (1 - e));
+      moving = true;
+    }
     for (const t of tiles) {
       if (n >= MAX_TILES) break;
       tileMatrix(t, m4);

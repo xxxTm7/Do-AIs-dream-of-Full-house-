@@ -13,7 +13,7 @@
   import { tick } from 'svelte';
   import type { TileId } from '../../engine/tile';
   import { collectTiles, type TileSpec } from './gl/collect';
-  import { computeMotions } from './board-motion';
+  import { computeMotions, roundKey } from './board-motion';
   import { animateDom } from './dom-motion';
   import { handOrigins, stageGeometry } from './hand-origins';
   import { boardTiming } from '../motion';
@@ -96,24 +96,36 @@
   // WebGL の卓は TableGL が同じ計算で動かす
   let prevSpecs: TileSpec[] = [];
   let prevMode = '';
+  let prevRound = '';
   $effect(() => {
     void view;
     const mode = gl ? 'gl' : tilt ? 'tilt' : 'flat';
+    const round = roundKey(view);
     void tick().then(() => {
       if (mode === 'gl' || !boardEl) {
         prevSpecs = [];
         prevMode = mode;
+        prevRound = round;
         return;
       }
       const els: HTMLElement[] = [];
       const next = collectTiles(boardEl, els);
       const g = stageEl ? stageGeometry(stageEl, size, tilt) : null;
       if (mode === prevMode && g) {
-        const motions = computeMotions(prevSpecs, next, view.seat, handOrigins(g, view.seat), boardTiming());
+        const motions = computeMotions(
+          prevSpecs,
+          next,
+          view.seat,
+          handOrigins(g, view.seat),
+          boardTiming(),
+          Math.random,
+          round === prevRound,
+        );
         animateDom(motions, next, els, { filters: mode === 'flat' });
       }
       prevSpecs = next;
       prevMode = mode;
+      prevRound = round;
     });
   });
   /** モーションブラーの強さ（要素の座標での標準偏差） */

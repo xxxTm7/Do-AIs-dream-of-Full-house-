@@ -89,6 +89,7 @@ export function handOrigins(g: StageGeometry, seat: number): Map<number, TileSpe
       seat,
       zone: 'hand',
       drawn: false,
+      dead: false,
     });
   }
   return out;

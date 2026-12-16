@@ -30,6 +30,8 @@ export interface TileSpec {
   zone: 'river' | 'wall' | 'hand' | 'meld';
   /** 手牌の右に離して置く牌（ツモ牌・倒牌の和了牌） */
   drawn: boolean;
+  /** 王牌の牌 */
+  dead: boolean;
 }
 
 const LAYER_DEG = [0, -90, 180, 90] as const;
@@ -83,8 +85,11 @@ export function collectTiles(board: HTMLElement, els?: HTMLElement[]): TileSpec[
             ? 'wall'
             : 'meld';
       const id = tile.dataset.tile;
-      const key =
-        id !== undefined && id !== ''
+      // 牌山の牌は場所（輪の通し番号と上下）で追う。ドラ表示牌がめくれても同じ牌として扱う
+      const wallAt = zone === 'wall' ? tile.closest<HTMLElement>('[data-w]')?.dataset.w : undefined;
+      const key = wallAt
+        ? `w${wallAt}`
+        : id !== undefined && id !== ''
           ? `t${id}`
           : zone === 'hand'
             ? drawn
@@ -108,6 +113,7 @@ export function collectTiles(board: HTMLElement, els?: HTMLElement[]): TileSpec[
         seat,
         zone,
         drawn,
+        dead: tile.closest('.dead') !== null,
       });
     }
   }

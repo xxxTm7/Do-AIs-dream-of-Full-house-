@@ -10,6 +10,8 @@ export interface WallStack {
   /** 上段が表向きのドラ表示牌ならその牌 */
   indicator: TileId | null;
   dead: boolean;
+  /** 牌山の輪の中の位置（切れ目に関係しない通し番号）。牌の動きで同じ幢を追うのに使う */
+  ring: number;
 }
 
 /**
@@ -33,8 +35,19 @@ function buildWall(view: PlayerView): { sides: WallStack[][]; dead: WallStack[] 
   const perSide = total / 2 / n;
   const ringStacks = perSide * n;
   const sides: WallStack[][] = Array.from({ length: n }, () =>
-    Array.from({ length: perSide }, () => ({ top: false, bottom: false, indicator: null, dead: false })),
+    Array.from({ length: perSide }, () => ({
+      top: false,
+      bottom: false,
+      indicator: null,
+      dead: false,
+      ring: 0,
+    })),
   );
+  // 輪の通し番号（席0の辺から時計回り）
+  for (let i = 0; i < ringStacks; i++) {
+    const sidePos = Math.floor(i / perSide);
+    sides[(n - sidePos) % n]![i % perSide]!.ring = i;
+  }
   const dead: WallStack[] = [];
   if (!r) return { sides, dead };
 
@@ -58,8 +71,9 @@ function buildWall(view: PlayerView): { sides: WallStack[][]; dead: WallStack[] 
   const tail = Math.min(rinshanDraws, live);
   const front = live - r.wallRemaining - tail;
 
-  // 山（ツモ順に i 番目の牌は、切れ目から floor(i/2) 幢目の上段（偶数）か下段（奇数））
-  for (let i = front; i < live - tail; i++) {
+  // 山（ツモ順に i 番目の牌は、切れ目から floor(i/2) 幢目の上段（偶数）か下段（奇数））。
+  // 嶺上牌を取った分だけ山の最後（海底の側）の牌は王牌に回るが、卓の上では動かさずに残す
+  for (let i = front; i < live; i++) {
     const s = at(start + Math.floor(i / 2));
     if (i % 2 === 0) s.top = true;
     else s.bottom = true;
@@ -72,7 +86,13 @@ function buildWall(view: PlayerView): { sides: WallStack[][]; dead: WallStack[] 
     s.dead = true;
     dead.push(s);
   }
+  // 嶺上牌は王牌の端（山の最後に接する幢）の上段から順に取る
   const rinshanStacks = view.rules.rinshanCount / 2;
+  for (let d = 0; d < Math.min(rinshanDraws, rinshanStacks * 2); d++) {
+    const s = dead[Math.floor(d / 2)]!;
+    if (d % 2 === 0) s.top = false;
+    else s.bottom = false;
+  }
   r.doraIndicators.forEach((tile, i) => {
     at(start - deadStacks + rinshanStacks + i).indicator = tile;
   });
