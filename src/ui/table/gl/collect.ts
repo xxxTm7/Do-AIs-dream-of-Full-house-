@@ -95,6 +95,28 @@ export interface StickSpec {
   level: number;
   rot: number;
   kind: 'k1000' | 'k100';
+  /** 中央の台のリー棒置き場（くぼみ）に置く */
+  inSlot?: boolean;
+}
+
+/** リー棒置き場の中心の、卓の中心からの距離（各席の側の、中央の台の縁の近く） */
+export const SLOT_OFFSET = 106;
+
+/** リー棒置き場の位置と向き（席の位置ごと）。三麻は空席の位置を除く */
+export function slotAt(pos: number): { x: number; y: number; rot: number } {
+  const deg = LAYER_DEG[pos as 0 | 1 | 2 | 3] ?? 0;
+  const at = rotateAboutCenter(CENTER, CENTER + SLOT_OFFSET, deg);
+  return { x: at.x, y: at.y, rot: deg };
+}
+
+/**
+ * 今の局でリーチした人の千点棒は、その人のリー棒置き場に置く。
+ * 供託の本数より多くは置かない（宣言牌が通る前や、和了で供託が精算された後）
+ */
+export function riichiSticks(riichiPos: number[], deposits: number): StickSpec[] {
+  return riichiPos
+    .slice(0, Math.max(0, deposits))
+    .map((pos) => ({ ...slotAt(pos), level: 0, kind: 'k1000', inSlot: true }));
 }
 
 /** 点棒を横に並べる本数。これを超えたら上に積む */

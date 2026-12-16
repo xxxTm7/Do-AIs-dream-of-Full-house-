@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { rotateAboutCenter, seatPos, stickLayout } from './collect';
+import { riichiSticks, rotateAboutCenter, seatPos, SLOT_OFFSET, slotAt, stickLayout } from './collect';
 
 describe('席のレイヤーの座標を卓の座標に回す', () => {
   it('回さなければそのまま', () => {
@@ -44,5 +44,19 @@ describe('点棒の置き場所', () => {
     expect(seatPos(2, 0, 3)).toBe(3);
     expect(seatPos(1, 0, 3)).toBe(1);
     expect(seatPos(3, 1, 4)).toBe(2);
+  });
+});
+
+describe('リー棒置き場', () => {
+  it('自分の置き場は中央の下側、対面は上側', () => {
+    expect(slotAt(0).y).toBeCloseTo(360 + SLOT_OFFSET);
+    expect(slotAt(2).y).toBeCloseTo(360 - SLOT_OFFSET);
+    expect(slotAt(1).x).toBeCloseTo(360 + SLOT_OFFSET);
+    expect(slotAt(3).x).toBeCloseTo(360 - SLOT_OFFSET);
+  });
+  it('供託の本数までしか置かない', () => {
+    expect(riichiSticks([0, 2], 1).length).toBe(1);
+    expect(riichiSticks([0, 2], 3).length).toBe(2);
+    expect(riichiSticks([1], 0)).toEqual([]);
   });
 });

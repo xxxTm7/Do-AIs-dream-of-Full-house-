@@ -110,10 +110,10 @@
     font-weight: 500;
     color: var(--muted);
   }
-  /* 親は塗りを反転 */
+  /* 親の方角は赤い字で示す */
   .wind.dealer {
-    color: var(--accent-ink);
-    background: var(--ink);
+    color: oklch(64% 0.22 27);
+    font-weight: 700;
     box-shadow: none;
   }
   .score {

@@ -7,6 +7,7 @@
  */
 import {
   AmbientLight,
+  BackSide,
   BoxGeometry,
   BufferGeometry,
   Color,
@@ -33,7 +34,7 @@ import {
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { TILE_IMAGE_NAMES, tileImageUrl } from '../tile-images';
 import { RIM_RATIO } from '../tilt';
-import type { StickSpec, TileSpec } from './collect';
+import { slotAt, type StickSpec, type TileSpec } from './collect';
 
 const LOGICAL = 720;
 /** 牌の寸法（幅 1 に対して）。高さ 4/3、厚み 0.78（裏の層 0.32＋表の層 0.46） */
@@ -46,6 +47,11 @@ const MAX_TILES = 200;
 const RIM = Math.round(RIM_RATIO * LOGICAL);
 const RIM_H = 16;
 const CONSOLE = 236;
+/** 中央の台の上面の高さと、リー棒置き場のくぼみの寸法 */
+const CONSOLE_TOP = 1.5;
+const SLOT_L = 104;
+const SLOT_W = 13;
+const SLOT_D = 3.5;
 /** 点棒の寸法（論理座標） */
 const STICK_L = 96;
 const STICK_W = 10;
@@ -110,7 +116,8 @@ export interface Camera3D {
 
 export interface TableScene {
   resize(width: number, height: number, dpr: number): void;
-  update(tiles: TileSpec[], sticks: StickSpec[], cam: Camera3D): void;
+  /** slots: リー棒置き場を作る席の位置（0〜3） */
+  update(tiles: TileSpec[], sticks: StickSpec[], slots: number[], cam: Camera3D): void;
   dispose(): void;
 }
 
@@ -187,14 +194,51 @@ export function createTableScene(canvas: HTMLCanvasElement, onReady: () => void)
     new RoundedBoxGeometry(CONSOLE, CONSOLE, 6, 2, 2),
     new MeshStandardMaterial({ color: new Color('#0a0e17'), roughness: 0.28, metalness: 0.2 }),
   );
-  consoleTop.position.z = -1.5;
+  consoleTop.position.z = CONSOLE_TOP - 3;
   consoleTop.receiveShadow = true;
+  consoleTop.renderOrder = -2;
   table.add(consoleTop);
+  // リー棒置き場: 台の上面に掘ったくぼみ。箱の内側の面（BackSide）だけを、台の上面より奥でも見えるように描く
+  // （凸な箱の内側の面は画面上で重ならないので、奥行きの判定なしで正しく描ける）
+  const slotGeo = new BoxGeometry(SLOT_L, SLOT_W, SLOT_D);
+  const slotMat = new MeshStandardMaterial({
+    color: new Color('#04060b'),
+    roughness: 0.7,
+    side: BackSide,
+    depthTest: false,
+    depthWrite: false,
+  });
+  const slotMeshes = [0, 1, 2, 3].map((pos) => {
+    const m = new Mesh(slotGeo, slotMat);
+    const at = slotAt(pos);
+    m.position.set(at.x - LOGICAL / 2, -(at.y - LOGICAL / 2), CONSOLE_TOP - SLOT_D / 2);
+    m.rotation.z = (-at.rot * Math.PI) / 180;
+    m.renderOrder = -1;
+    m.visible = false;
+    table.add(m);
+    return m;
+  });
   const c = CONSOLE / 2 - 5;
   const consoleLine = new LineLoop(
     new BufferGeometry().setAttribute(
       'position',
-      new Float32BufferAttribute([-c, -c, 1.6, c, -c, 1.6, c, c, 1.6, -c, c, 1.6], 3),
+      new Float32BufferAttribute(
+        [
+          -c,
+          -c,
+          CONSOLE_TOP + 0.1,
+          c,
+          -c,
+          CONSOLE_TOP + 0.1,
+          c,
+          c,
+          CONSOLE_TOP + 0.1,
+          -c,
+          c,
+          CONSOLE_TOP + 0.1,
+        ],
+        3,
+      ),
     ),
     new LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.14 }),
   );
@@ -327,7 +371,7 @@ export function createTableScene(canvas: HTMLCanvasElement, onReady: () => void)
     for (const st of sticks) {
       const face = stickFaces.get(st.kind);
       if (!face || counts[st.kind] >= MAX_STICKS) continue;
-      const z = STICK_T / 2 + st.level * STICK_T;
+      const z = st.inSlot ? CONSOLE_TOP - SLOT_D + STICK_T / 2 : STICK_T / 2 + st.level * STICK_T;
       q.setFromAxisAngle(v.set(0, 0, 1), (-st.rot * Math.PI) / 180);
       m4.compose(v.set(st.x - LOGICAL / 2, -(st.y - LOGICAL / 2), z), q, one);
       stickMesh.setMatrixAt(n++, m4);
@@ -370,13 +414,22 @@ export function createTableScene(canvas: HTMLCanvasElement, onReady: () => void)
 
   let lastTiles: TileSpec[] = [];
   let lastSticks: StickSpec[] = [];
-  function update(tiles: TileSpec[], sticks: StickSpec[], cam: Camera3D, force = false): void {
+  let lastSlots: number[] = [];
+  function update(
+    tiles: TileSpec[],
+    sticks: StickSpec[],
+    slots: number[],
+    cam: Camera3D,
+    force = false,
+  ): void {
     // 盤面も視点も変わっていなければ描き直さない（AI の手番ごとに呼ばれるため）
-    const key = JSON.stringify([cam, viewW, viewH, tiles, sticks]);
+    const key = JSON.stringify([cam, viewW, viewH, tiles, sticks, slots]);
     if (!force && key === lastKey) return;
     lastKey = key;
     lastTiles = tiles;
     lastSticks = sticks;
+    lastSlots = slots;
+    slotMeshes.forEach((m, pos) => (m.visible = slots.includes(pos)));
     placeSticks(sticks);
     lastCam = cam;
     applyCamera(cam);
@@ -437,9 +490,9 @@ export function createTableScene(canvas: HTMLCanvasElement, onReady: () => void)
         sun.shadow.map?.dispose();
         sun.shadow.map = null;
       }
-      if (lastCam) update(lastTiles, lastSticks, lastCam, true);
+      if (lastCam) update(lastTiles, lastSticks, lastSlots, lastCam, true);
     },
-    update: (tiles, sticks, cam) => update(tiles, sticks, cam),
+    update: (tiles, sticks, slots, cam) => update(tiles, sticks, slots, cam),
     dispose() {
       renderer.dispose();
       for (const t of textures) t.dispose();
@@ -448,6 +501,7 @@ export function createTableScene(canvas: HTMLCanvasElement, onReady: () => void)
       stickFaceGeo.dispose();
       rimGeo.dispose();
       rimSideGeo.dispose();
+      slotGeo.dispose();
       frontGeo.dispose();
       faceGeo.dispose();
     },

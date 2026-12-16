@@ -2,7 +2,7 @@
   import { onDestroy, onMount, tick } from 'svelte';
   import type { PlayerView } from '../../../engine/view';
   import { PERSPECTIVE_RATIO, TILT_DEG } from '../tilt';
-  import { collectTiles, seatPos, stickLayout } from './collect';
+  import { collectTiles, riichiSticks, seatPos, stickLayout } from './collect';
   import type { TableScene } from './scene';
 
   interface Props {
@@ -27,8 +27,20 @@
     const c = canvas.getBoundingClientRect();
     const s = stage.getBoundingClientRect();
     const t = view.table;
-    const sticks = stickLayout(t.riichiSticks, t.honba, seatPos(t.dealer, view.seat, view.rules.players));
-    scene.update(collectTiles(board), sticks, {
+    const n = view.rules.players;
+    const seats = Array.from({ length: n }, (_, i) => i);
+    // 今の局でリーチした人の千点棒はリー棒置き場に、前の局から持ち越した供託は親の手前右に置く
+    const declared = seats.filter((seat) => view.round?.players[seat]?.riichi === true);
+    const inSlots = riichiSticks(
+      declared.map((seat) => seatPos(seat, view.seat, n)),
+      t.riichiSticks,
+    );
+    const sticks = [
+      ...inSlots,
+      ...stickLayout(t.riichiSticks - inSlots.length, t.honba, seatPos(t.dealer, view.seat, n)),
+    ];
+    const slots = seats.map((seat) => seatPos(seat, view.seat, n));
+    scene.update(collectTiles(board), sticks, slots, {
       size,
       tiltDeg: TILT_DEG,
       perspective: size * PERSPECTIVE_RATIO,

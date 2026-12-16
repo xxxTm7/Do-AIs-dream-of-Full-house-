@@ -318,6 +318,22 @@
   .tilt.gl .board-frame::after {
     display: none;
   }
+  /* 中央の台の縁にリー棒置き場（3D）を置くので、点数を内側へ寄せ、DOM の立直棒は出さない */
+  .gl :global(.center .seat.pos0) {
+    bottom: 24px;
+  }
+  .gl :global(.center .seat.pos2) {
+    top: 24px;
+  }
+  .gl :global(.center .seat.pos1) {
+    right: 24px;
+  }
+  .gl :global(.center .seat.pos3) {
+    left: 24px;
+  }
+  .gl :global(.center .stick) {
+    display: none;
+  }
   /* 発声は卓から浮かせて、こちらに正対させる */
   .tilt :global(.callout) {
     transform: translate(-50%, -50%) translateZ(70px) rotateX(calc(-1 * var(--tilt)));
