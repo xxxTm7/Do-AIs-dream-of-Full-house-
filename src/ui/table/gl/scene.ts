@@ -32,7 +32,8 @@ import {
 } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { TILE_IMAGE_NAMES, tileImageUrl } from '../tile-images';
-import type { TileSpec } from './collect';
+import { RIM_RATIO } from '../tilt';
+import type { StickSpec, TileSpec } from './collect';
 
 const LOGICAL = 720;
 /** 牌の寸法（幅 1 に対して）。高さ 4/3、厚み 0.78（裏の層 0.32＋表の層 0.46） */
@@ -41,6 +42,60 @@ const BACK_T = 0.32;
 const FRONT_T = 0.46;
 const TILE_T = BACK_T + FRONT_T;
 const MAX_TILES = 200;
+/** 卓の縁の幅と高さ、中央の台の一辺（論理座標） */
+const RIM = Math.round(RIM_RATIO * LOGICAL);
+const RIM_H = 16;
+const CONSOLE = 236;
+/** 点棒の寸法（論理座標） */
+const STICK_L = 96;
+const STICK_W = 10;
+const STICK_T = 4;
+const MAX_STICKS = 40;
+
+/** 羅紗: 紺の地に細かな毛羽のむらと、中央を少し明るく */
+function feltCanvas(): HTMLCanvasElement {
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = 512;
+  const g = cv.getContext('2d');
+  if (!g) return cv;
+  g.fillStyle = '#1b355e';
+  g.fillRect(0, 0, 512, 512);
+  // 決まった乱数で毛羽を描く（再描画のたびに模様が変わらないように）
+  let seed = 12345;
+  const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+  for (let i = 0; i < 26000; i++) {
+    const v = rnd();
+    g.fillStyle = v < 0.5 ? `rgba(0,0,0,${0.05 + rnd() * 0.07})` : `rgba(255,255,255,${0.02 + rnd() * 0.04})`;
+    g.fillRect(rnd() * 512, rnd() * 512, 1 + rnd() * 1.5, 1);
+  }
+  const glow = g.createRadialGradient(256, 236, 40, 256, 256, 380);
+  glow.addColorStop(0, 'rgba(255,255,255,0.07)');
+  glow.addColorStop(1, 'rgba(0,0,0,0.22)');
+  g.fillStyle = glow;
+  g.fillRect(0, 0, 512, 512);
+  return cv;
+}
+
+/** 点棒の上面の点: 千点棒は中央に赤い点、百点棒は両端に黒い点 4 つずつ */
+function stickCanvas(kind: StickSpec['kind']): HTMLCanvasElement {
+  const cv = document.createElement('canvas');
+  cv.width = 512;
+  cv.height = 48;
+  const g = cv.getContext('2d');
+  if (!g) return cv;
+  const dot = (x: number, y: number, r: number, color: string) => {
+    g.beginPath();
+    g.arc(x, y, r, 0, Math.PI * 2);
+    g.fillStyle = color;
+    g.fill();
+  };
+  if (kind === 'k1000') {
+    dot(256, 24, 15, '#c8202a');
+  } else {
+    for (const x of [70, 104, 408, 442]) for (const y of [14, 34]) dot(x, y, 7, '#16181c');
+  }
+  return cv;
+}
 
 export interface Camera3D {
   /** 卓の一辺（傾ける前、CSS px） */
@@ -55,7 +110,7 @@ export interface Camera3D {
 
 export interface TableScene {
   resize(width: number, height: number, dpr: number): void;
-  update(tiles: TileSpec[], cam: Camera3D): void;
+  update(tiles: TileSpec[], sticks: StickSpec[], cam: Camera3D): void;
   dispose(): void;
 }
 
@@ -78,6 +133,7 @@ export function createTableScene(canvas: HTMLCanvasElement, onReady: () => void)
   /** 卓（論理座標 720 を 1 単位 = 1px に縮める）。原点は卓の中心、z が卓の上向き */
   const table = new Group();
   scene.add(table);
+  const textures: CanvasTexture[] = [];
 
   // 光: 全体を照らす光＋左奥の上からの光（影を落とす）
   scene.add(new AmbientLight(0xffffff, 0.8));
@@ -96,34 +152,78 @@ export function createTableScene(canvas: HTMLCanvasElement, onReady: () => void)
   table.add(sun);
   table.add(sun.target);
 
-  // 卓の面と厚み。面は少し透かして背景の大きな文字を残す。角は丸めない
-  const tableTop = new Mesh(
+  // 卓: 羅紗の面、外側の黒い縁（枠）、下の胴、中央の台（点数・局は DOM でこの上に重ねる）
+  const feltTex = new CanvasTexture(feltCanvas());
+  feltTex.colorSpace = SRGBColorSpace;
+  feltTex.anisotropy = 4;
+  const felt = new Mesh(
     new PlaneGeometry(LOGICAL, LOGICAL),
-    new MeshStandardMaterial({
-      color: new Color('#0d1d3c'),
-      roughness: 0.92,
-      transparent: true,
-      opacity: 0.86,
-    }),
+    new MeshStandardMaterial({ map: feltTex, roughness: 1, metalness: 0 }),
   );
-  tableTop.receiveShadow = true;
-  table.add(tableTop);
-  const edgeT = 18;
-  const tableBody = new Mesh(
-    new BoxGeometry(LOGICAL, LOGICAL, edgeT),
-    new MeshStandardMaterial({ color: new Color('#17284a'), roughness: 0.8 }),
+  felt.receiveShadow = true;
+  table.add(felt);
+  const half = LOGICAL / 2;
+  const rimMat = new MeshStandardMaterial({ color: new Color('#101216'), roughness: 0.32, metalness: 0.15 });
+  // 手前と奥の縁は角まで、左右の縁はその間（角で重ならないように）
+  const rimGeo = new RoundedBoxGeometry(LOGICAL + 2 * RIM, RIM, RIM_H, 3, 3);
+  const rimSideGeo = new RoundedBoxGeometry(LOGICAL + 2, RIM, RIM_H, 3, 3);
+  for (let i = 0; i < 4; i++) {
+    const rim = new Mesh(i % 2 === 0 ? rimGeo : rimSideGeo, rimMat);
+    const a = (i * Math.PI) / 2;
+    const d = half + RIM / 2;
+    rim.position.set(Math.sin(a) * d, -Math.cos(a) * d, RIM_H / 2 - 5);
+    rim.rotation.z = a;
+    rim.castShadow = true;
+    rim.receiveShadow = true;
+    table.add(rim);
+  }
+  const body = new Mesh(
+    new BoxGeometry(LOGICAL + 2 * RIM, LOGICAL + 2 * RIM, 40),
+    new MeshStandardMaterial({ color: new Color('#0b0d11'), roughness: 0.6 }),
   );
-  tableBody.position.z = -edgeT / 2 - 0.5;
-  table.add(tableBody);
-  const h = LOGICAL / 2;
-  const outline = new LineLoop(
+  body.position.z = -20.5;
+  table.add(body);
+  const consoleTop = new Mesh(
+    new RoundedBoxGeometry(CONSOLE, CONSOLE, 6, 2, 2),
+    new MeshStandardMaterial({ color: new Color('#0a0e17'), roughness: 0.28, metalness: 0.2 }),
+  );
+  consoleTop.position.z = -1.5;
+  consoleTop.receiveShadow = true;
+  table.add(consoleTop);
+  const c = CONSOLE / 2 - 5;
+  const consoleLine = new LineLoop(
     new BufferGeometry().setAttribute(
       'position',
-      new Float32BufferAttribute([-h, -h, 0.4, h, -h, 0.4, h, h, 0.4, -h, h, 0.4], 3),
+      new Float32BufferAttribute([-c, -c, 1.6, c, -c, 1.6, c, c, 1.6, -c, c, 1.6], 3),
     ),
-    new LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.45 }),
+    new LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.14 }),
   );
-  table.add(outline);
+  table.add(consoleLine);
+
+  // 点棒（千点棒・百点棒）: 白い棒に、点を描いた板を上に貼る
+  const stickGeo = new RoundedBoxGeometry(STICK_L, STICK_W, STICK_T, 2, 1.3);
+  const stickMat = new MeshStandardMaterial({ color: new Color('#f2f0eb'), roughness: 0.3 });
+  const stickMesh = new InstancedMesh(stickGeo, stickMat, MAX_STICKS * 2);
+  stickMesh.castShadow = true;
+  stickMesh.receiveShadow = true;
+  stickMesh.count = 0;
+  table.add(stickMesh);
+  const stickFaceGeo = new PlaneGeometry(STICK_L * 0.96, STICK_W * 0.86);
+  const stickFaces = new Map<StickSpec['kind'], InstancedMesh>();
+  for (const kind of ['k1000', 'k100'] as const) {
+    const tex = new CanvasTexture(stickCanvas(kind));
+    tex.colorSpace = SRGBColorSpace;
+    tex.anisotropy = 4;
+    textures.push(tex);
+    const mesh = new InstancedMesh(
+      stickFaceGeo,
+      new MeshStandardMaterial({ map: tex, transparent: true, alphaTest: 0.3, roughness: 0.3 }),
+      MAX_STICKS,
+    );
+    mesh.count = 0;
+    stickFaces.set(kind, mesh);
+    table.add(mesh);
+  }
 
   // 牌の 2 層（全部の牌で 1 つずつの InstancedMesh）
   const backGeo = new RoundedBoxGeometry(1, TILE_H, BACK_T, 3, 0.12);
@@ -141,7 +241,6 @@ export function createTableScene(canvas: HTMLCanvasElement, onReady: () => void)
 
   // 表の絵柄: 画像ごとに 1 つの InstancedMesh（板に SVG を貼る）
   const faceGeo = new PlaneGeometry(0.98, TILE_H * 0.98);
-  const textures: CanvasTexture[] = [];
   let pending = 0;
   const faces = new Map<string, InstancedMesh>();
   for (const name of TILE_IMAGE_NAMES) {
@@ -222,6 +321,29 @@ export function createTableScene(canvas: HTMLCanvasElement, onReady: () => void)
     out.scale(v.set(w, w, w));
   }
 
+  function placeSticks(sticks: StickSpec[]): void {
+    const counts = { k1000: 0, k100: 0 };
+    let n = 0;
+    for (const st of sticks) {
+      const face = stickFaces.get(st.kind);
+      if (!face || counts[st.kind] >= MAX_STICKS) continue;
+      const z = STICK_T / 2 + st.level * STICK_T;
+      q.setFromAxisAngle(v.set(0, 0, 1), (-st.rot * Math.PI) / 180);
+      m4.compose(v.set(st.x - LOGICAL / 2, -(st.y - LOGICAL / 2), z), q, one);
+      stickMesh.setMatrixAt(n++, m4);
+      part.compose(v.set(0, 0, STICK_T / 2 + 0.05), q.identity(), one);
+      face.setMatrixAt(counts[st.kind]++, part.premultiply(m4));
+    }
+    stickMesh.count = n;
+    stickMesh.instanceMatrix.needsUpdate = true;
+    stickMesh.computeBoundingSphere();
+    for (const [kind, face] of stickFaces) {
+      face.count = counts[kind];
+      face.instanceMatrix.needsUpdate = true;
+      face.computeBoundingSphere();
+    }
+  }
+
   let lastCam: Camera3D | null = null;
   let viewW = 1;
   let viewH = 1;
@@ -247,12 +369,15 @@ export function createTableScene(canvas: HTMLCanvasElement, onReady: () => void)
   }
 
   let lastTiles: TileSpec[] = [];
-  function update(tiles: TileSpec[], cam: Camera3D, force = false): void {
+  let lastSticks: StickSpec[] = [];
+  function update(tiles: TileSpec[], sticks: StickSpec[], cam: Camera3D, force = false): void {
     // 盤面も視点も変わっていなければ描き直さない（AI の手番ごとに呼ばれるため）
-    const key = JSON.stringify([cam, viewW, viewH, tiles]);
+    const key = JSON.stringify([cam, viewW, viewH, tiles, sticks]);
     if (!force && key === lastKey) return;
     lastKey = key;
     lastTiles = tiles;
+    lastSticks = sticks;
+    placeSticks(sticks);
     lastCam = cam;
     applyCamera(cam);
     const counts = new Map<string, number>();
@@ -312,13 +437,17 @@ export function createTableScene(canvas: HTMLCanvasElement, onReady: () => void)
         sun.shadow.map?.dispose();
         sun.shadow.map = null;
       }
-      if (lastCam) update(lastTiles, lastCam, true);
+      if (lastCam) update(lastTiles, lastSticks, lastCam, true);
     },
-    update: (tiles, cam) => update(tiles, cam),
+    update: (tiles, sticks, cam) => update(tiles, sticks, cam),
     dispose() {
       renderer.dispose();
       for (const t of textures) t.dispose();
       backGeo.dispose();
+      stickGeo.dispose();
+      stickFaceGeo.dispose();
+      rimGeo.dispose();
+      rimSideGeo.dispose();
       frontGeo.dispose();
       faceGeo.dispose();
     },

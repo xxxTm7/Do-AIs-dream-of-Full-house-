@@ -2,7 +2,7 @@
   import { onDestroy, onMount, tick } from 'svelte';
   import type { PlayerView } from '../../../engine/view';
   import { PERSPECTIVE_RATIO, TILT_DEG } from '../tilt';
-  import { collectTiles } from './collect';
+  import { collectTiles, seatPos, stickLayout } from './collect';
   import type { TableScene } from './scene';
 
   interface Props {
@@ -26,7 +26,9 @@
     if (!scene || !board || !stage || disposed) return;
     const c = canvas.getBoundingClientRect();
     const s = stage.getBoundingClientRect();
-    scene.update(collectTiles(board), {
+    const t = view.table;
+    const sticks = stickLayout(t.riichiSticks, t.honba, seatPos(t.dealer, view.seat, view.rules.players));
+    scene.update(collectTiles(board), sticks, {
       size,
       tiltDeg: TILT_DEG,
       perspective: size * PERSPECTIVE_RATIO,

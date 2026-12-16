@@ -80,3 +80,53 @@ export function collectTiles(board: HTMLElement): TileSpec[] {
   }
   return out;
 }
+
+/** 画面上の席の位置（0=下 1=右 2=上 3=左）。三麻は上を空ける（Board.svelte と同じ） */
+export function seatPos(seat: number, mySeat: number, players: 3 | 4): number {
+  const rel = (seat - mySeat + players) % players;
+  return players === 3 && rel === 2 ? 3 : rel;
+}
+
+/** 卓に置く点棒 1 本（卓の論理座標）。長い辺は rot の向き */
+export interface StickSpec {
+  x: number;
+  y: number;
+  /** 下から何段目か（0 が卓の上） */
+  level: number;
+  rot: number;
+  kind: 'k1000' | 'k100';
+}
+
+/** 点棒を横に並べる本数。これを超えたら上に積む */
+const STICKS_PER_LEVEL = 4;
+/** 点棒を置く場所（親の席から見た座標）: 手前右、河の右で壁牌の手前 */
+const STICK_X = 578;
+const STICK_Y0 = 508;
+const STICK_PITCH = 13;
+
+/**
+ * 供託（千点棒）と積み棒（百点棒）を、親の手前の右端に置く。
+ * 親の席から見て、千点棒を奥に、百点棒をその手前に、辺と平行に並べる。
+ */
+export function stickLayout(k1000: number, k100: number, dealerPos: number): StickSpec[] {
+  const deg = LAYER_DEG[dealerPos as 0 | 1 | 2 | 3] ?? 0;
+  const out: StickSpec[] = [];
+  let row = 0;
+  for (const [kind, count] of [
+    ['k1000', k1000],
+    ['k100', k100],
+  ] as const) {
+    const rows = Math.min(count, STICKS_PER_LEVEL);
+    for (let i = 0; i < count; i++) {
+      const r = row + (i % STICKS_PER_LEVEL);
+      const at = rotateAboutCenter(
+        STICK_X,
+        STICK_Y0 + r * STICK_PITCH + (kind === 'k100' && row > 0 ? 4 : 0),
+        deg,
+      );
+      out.push({ x: at.x, y: at.y, level: Math.floor(i / STICKS_PER_LEVEL), rot: deg, kind });
+    }
+    row += rows;
+  }
+  return out;
+}

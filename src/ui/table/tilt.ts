@@ -8,6 +8,8 @@ export const TILT_DEG = 34;
 export const PERSPECTIVE_RATIO = 2.4;
 /** 奥の辺の上に空ける高さ（一辺に対する割合）。対面の立てた手牌が切れないように */
 export const HEADROOM = 0.035;
+/** 卓の縁（枠）の幅。卓の一辺（720）の外に付ける。一辺に対する割合 */
+export const RIM_RATIO = 26 / 720;
 
 export interface TiltShape {
   /** 一辺 1 の卓を傾けたときの、画面上の高さ */
@@ -20,10 +22,10 @@ export interface TiltShape {
   centerShift: number;
 }
 
-/** 一辺 1 の卓を傾けたときの見え方 */
-export function tiltShape(deg = TILT_DEG, ratio = PERSPECTIVE_RATIO): TiltShape {
+/** 一辺 1 の卓（rim は外側の縁の幅）を傾けたときの見え方 */
+export function tiltShape(deg = TILT_DEG, ratio = PERSPECTIVE_RATIO, rim = RIM_RATIO): TiltShape {
   const t = (deg * Math.PI) / 180;
-  const half = 0.5;
+  const half = 0.5 + rim;
   // 手前の辺は視点に近づき（z が正）、奥の辺は遠ざかる
   const near = ratio / (ratio - half * Math.sin(t));
   const far = ratio / (ratio + half * Math.sin(t));
@@ -33,8 +35,8 @@ export function tiltShape(deg = TILT_DEG, ratio = PERSPECTIVE_RATIO): TiltShape 
   const head = HEADROOM * far;
   return {
     height: top + bottom + head,
-    nearWidth: near,
-    farWidth: far,
+    nearWidth: 2 * half * near,
+    farWidth: 2 * half * far,
     centerShift: (bottom - top - head) / 2,
   };
 }
