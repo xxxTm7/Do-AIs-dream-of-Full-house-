@@ -18,8 +18,21 @@
     callouts?: Callout[];
     /** 卓を奥へ傾けて立体に見せる（size は傾ける前の一辺） */
     tilt?: boolean;
+    /** 牌と卓は WebGL（TableGL）が描く。ここは牌の配置と、点数・発声だけを受け持つ */
+    gl?: boolean;
+    /** 牌の配置を読むための盤面と、傾ける土台（TableGL に渡す） */
+    boardEl?: HTMLElement | undefined;
+    stageEl?: HTMLElement | undefined;
   }
-  let { view, size, callouts = [], tilt = false }: Props = $props();
+  let {
+    view,
+    size,
+    callouts = [],
+    tilt = false,
+    gl = false,
+    boardEl = $bindable(),
+    stageEl = $bindable(),
+  }: Props = $props();
   const shape = tiltShape();
 
   const LOGICAL = 720;
@@ -48,11 +61,13 @@
 <div
   class="box"
   class:tilt
+  class:gl
   style:width="{tilt ? size * shape.nearWidth : size}px"
   style:height="{tilt ? size * shape.height : size}px"
 >
   <div
     class="stage"
+    bind:this={stageEl}
     style:width="{size}px"
     style:height="{size}px"
     style:perspective={tilt ? `${size * PERSPECTIVE_RATIO}px` : null}
@@ -62,6 +77,7 @@
     <div class="board-frame">
       <div
         class="board"
+        bind:this={boardEl}
         style:transform={tilt
           ? `scale3d(${size / LOGICAL}, ${size / LOGICAL}, ${size / LOGICAL})`
           : `scale(${size / LOGICAL})`}
@@ -183,8 +199,8 @@
   }
   .tilt .board,
   .tilt .layer,
-  .tilt :is(.river, .wall, .melds),
-  .tilt :is(.river, .wall, .melds) :global(*) {
+  .tilt:not(.gl) :is(.river, .wall, .melds),
+  .tilt:not(.gl) :is(.river, .wall, .melds) :global(*) {
     transform-style: preserve-3d;
   }
   /*
@@ -196,30 +212,30 @@
     --side-x: 0;
     --side-y: 0;
   }
-  .tilt :is(.river, .wall, .melds) :global(.tile) {
+  .tilt:not(.gl) :is(.river, .wall, .melds) :global(.tile) {
     --th: calc(var(--tile-w, 30px) * 0.7);
     --c-near: var(--tile-side);
     --c-far: var(--tile-back-side);
     translate: 0 0 var(--th);
   }
-  .tilt :is(.river, .wall, .melds) :global(.tile.back) {
+  .tilt:not(.gl) :is(.river, .wall, .melds) :global(.tile.back) {
     --c-near: var(--tile-back-side);
     --c-far: var(--tile-side);
   }
-  .tilt :is(.river, .wall, .melds) :global(.tile)::before,
-  .tilt .pos1 :is(.river, .wall, .melds) :global(.tile)::after,
-  .tilt .pos3 :is(.river, .wall, .melds) :global(.tile)::after {
+  .tilt:not(.gl) :is(.river, .wall, .melds) :global(.tile)::before,
+  .tilt:not(.gl) .pos1 :is(.river, .wall, .melds) :global(.tile)::after,
+  .tilt:not(.gl) .pos3 :is(.river, .wall, .melds) :global(.tile)::after {
     content: '';
     position: absolute;
     pointer-events: none;
     --face: var(--c-near) 0 58%, var(--c-far) 58%;
   }
-  .tilt .pos1 :is(.river, .wall, .melds) :global(.tile)::after,
-  .tilt .pos3 :is(.river, .wall, .melds) :global(.tile)::after {
+  .tilt:not(.gl) .pos1 :is(.river, .wall, .melds) :global(.tile)::after,
+  .tilt:not(.gl) .pos3 :is(.river, .wall, .melds) :global(.tile)::after {
     filter: brightness(0.78);
   }
   /* 席から見た下の縁（自分の席では手前） */
-  .tilt .pos0 :is(.river, .wall, .melds) :global(.tile)::before {
+  .tilt:not(.gl) .pos0 :is(.river, .wall, .melds) :global(.tile)::before {
     left: 0;
     top: 100%;
     width: 100%;
@@ -229,9 +245,9 @@
     background: linear-gradient(to bottom, var(--face));
   }
   /* 席から見た上の縁（卓の中央の側。対面では手前、左右の席では横） */
-  .tilt .pos2 :is(.river, .wall, .melds) :global(.tile)::before,
-  .tilt .pos1 :is(.river, .wall, .melds) :global(.tile)::after,
-  .tilt .pos3 :is(.river, .wall, .melds) :global(.tile)::after {
+  .tilt:not(.gl) .pos2 :is(.river, .wall, .melds) :global(.tile)::before,
+  .tilt:not(.gl) .pos1 :is(.river, .wall, .melds) :global(.tile)::after,
+  .tilt:not(.gl) .pos3 :is(.river, .wall, .melds) :global(.tile)::after {
     left: 0;
     bottom: 100%;
     width: 100%;
@@ -241,7 +257,7 @@
     background: linear-gradient(to top, var(--face));
   }
   /* 席から見た左の縁（下家では手前） */
-  .tilt .pos1 :is(.river, .wall, .melds) :global(.tile)::before {
+  .tilt:not(.gl) .pos1 :is(.river, .wall, .melds) :global(.tile)::before {
     top: 0;
     right: 100%;
     width: var(--th);
@@ -251,7 +267,7 @@
     background: linear-gradient(to left, var(--face));
   }
   /* 席から見た右の縁（上家では手前） */
-  .tilt .pos3 :is(.river, .wall, .melds) :global(.tile)::before {
+  .tilt:not(.gl) .pos3 :is(.river, .wall, .melds) :global(.tile)::before {
     top: 0;
     left: 100%;
     width: var(--th);
@@ -266,20 +282,20 @@
     translate: 0 0 calc(var(--tile-w) * 0.7);
   }
   /* 相手の手牌は、外側の辺を軸に立てる（裏が卓の中央を向く） */
-  .tilt .hand {
+  .tilt:not(.gl) .hand {
     transform-origin: 50% 100%;
     transform: rotateX(-90deg);
   }
-  .tilt .hand,
-  .tilt .hand .drawn {
+  .tilt:not(.gl) .hand,
+  .tilt:not(.gl) .hand .drawn {
     transform-style: preserve-3d;
   }
-  .tilt .hand :global(.tile) {
+  .tilt:not(.gl) .hand :global(.tile) {
     box-shadow: none;
     transform-style: preserve-3d;
   }
   /* 立てた牌の上の面（厚み）。裏の色から表の象牙色へ。横の席の手牌はほぼ真横から見えるので、この面で見せる */
-  .tilt .hand :global(.tile)::before {
+  .tilt:not(.gl) .hand :global(.tile)::before {
     content: '';
     position: absolute;
     left: 0;
@@ -290,6 +306,17 @@
     transform: rotateX(90deg);
     background: linear-gradient(var(--tile-back-side) 0 38%, var(--tile-side) 38%);
     box-shadow: inset 0 0 0 0.5px oklch(0% 0 0 / 0.35);
+  }
+  /* WebGL で描くときは、DOM の牌と卓の面を隠す（配置を読むために牌の場所は残す） */
+  .gl :global(.tile) {
+    visibility: hidden;
+  }
+  .tilt.gl .board-frame {
+    border-color: transparent;
+    background: none;
+  }
+  .tilt.gl .board-frame::after {
+    display: none;
   }
   /* 発声は卓から浮かせて、こちらに正対させる */
   .tilt :global(.callout) {

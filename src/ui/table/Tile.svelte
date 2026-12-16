@@ -26,7 +26,8 @@
   );
   const label = $derived(kind === null ? '伏せた牌' : tileLabel(kind, aka) + (dora ? ' ドラ' : ''));
   // 牌の画像は FluffyStuff の素材（CC BY 4.0、src/assets/tiles/README.md）。赤五は絵柄の赤に加えて点の印がある
-  const src = $derived(tileImageUrl(kind === null ? 'back' : tileImageName(kind, aka)));
+  const face = $derived(kind === null ? 'back' : tileImageName(kind, aka));
+  const src = $derived(tileImageUrl(face));
 </script>
 
 <span
@@ -38,6 +39,7 @@
   class:back={tile === null}
   role="img"
   aria-label={label}
+  data-face={face}
 >
   <img {src} alt="" draggable="false" />
 </span>

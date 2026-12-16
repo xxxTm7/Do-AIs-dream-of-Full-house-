@@ -17,6 +17,7 @@
   import { display } from '../display.svelte';
   import { WIND_CHARS } from '../labels';
   import { tiltFit, tiltShape } from '../table/tilt';
+  import TableGL from '../table/gl/TableGL.svelte';
 
   interface Props {
     ctrl: GameController;
@@ -65,6 +66,11 @@
   const infoTop = $derived(portrait ? 4 + autosH + 6 : 0);
   const reserve = $derived(portrait ? infoTop + infoH + 6 : 0);
   const tilt = $derived(display.table === 'tilt');
+  /** 立体の卓は WebGL で描く。使えない端末では CSS の立体に戻す */
+  let glFailed = $state(false);
+  const gl = $derived(tilt && !glFailed);
+  let boardEl = $state<HTMLElement>();
+  let stageEl = $state<HTMLElement>();
   // 立体の卓は奥へ倒す分だけ低く見えるので、同じ場所により大きな卓が入る
   const boardSize = $derived(
     Math.max(240, tilt ? tiltFit(areaW - 8, areaH - reserve - 8) : Math.min(areaW, areaH - reserve) - 8),
@@ -104,7 +110,18 @@
     bind:clientHeight={areaH}
   >
     <div class="giant" aria-hidden="true">{giant}</div>
-    {#if areaW > 0}<Board {view} size={boardSize} callouts={ctrl.callouts} {tilt} />{/if}
+    {#if gl && areaW > 0}
+      <TableGL {view} board={boardEl} stage={stageEl} size={boardSize} onFail={() => (glFailed = true)} />
+    {/if}
+    {#if areaW > 0}<Board
+        {view}
+        size={boardSize}
+        callouts={ctrl.callouts}
+        {tilt}
+        {gl}
+        bind:boardEl
+        bind:stageEl
+      />{/if}
     <div class="autos" bind:clientHeight={autosH}><AutoToggles {ctrl} /></div>
     <div
       class="info-wrap"
