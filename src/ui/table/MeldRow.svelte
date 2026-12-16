@@ -2,7 +2,6 @@
   import type { Meld } from '../../engine/meld';
   import type { Seat } from '../../engine/state';
   import type { RedFiveCounts, TileId } from '../../engine/tile';
-  import { dropIn } from '../motion';
   import Tile from './Tile.svelte';
 
   interface Props {
@@ -43,7 +42,7 @@
     </div>
   {/if}
   {#each melds as m, i (i)}
-    <div class="group" in:dropIn={{ distance: 14 }}>
+    <div class="group">
       {#each layout(m) as item, j (j)}
         {#if item.sideways && m.type === 'kakan'}
           <span class="stack">

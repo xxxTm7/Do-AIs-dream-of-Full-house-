@@ -24,6 +24,12 @@ export interface TileSpec {
   dora: boolean;
   /** 直前の打牌 */
   last: boolean;
+  /** 動きで同じ牌を追うための名前（表向きは t＋牌の番号、相手の伏せた手牌は h席:並び、ツモ牌は d席）。追わない牌は null */
+  key: string | null;
+  seat: number;
+  zone: 'river' | 'wall' | 'hand' | 'meld';
+  /** 手牌の右に離して置く牌（ツモ牌・倒牌の和了牌） */
+  drawn: boolean;
 }
 
 const LAYER_DEG = [0, -90, 180, 90] as const;
@@ -50,11 +56,14 @@ function offsetWithin(el: HTMLElement, root: HTMLElement): { x: number; y: numbe
   return cur === root ? { x, y } : null;
 }
 
-export function collectTiles(board: HTMLElement): TileSpec[] {
+/** els を渡すと、返す牌と同じ順に要素を入れる（平面の卓で動かすため） */
+export function collectTiles(board: HTMLElement, els?: HTMLElement[]): TileSpec[] {
   const out: TileSpec[] = [];
   for (const layer of board.querySelectorAll<HTMLElement>('.layer')) {
     const pos = Number(/\bpos(\d)\b/.exec(layer.className)?.[1] ?? 0);
     const deg = LAYER_DEG[pos as 0 | 1 | 2 | 3] ?? 0;
+    const seat = Number(layer.dataset.seat ?? pos);
+    let handIndex = 0;
     for (const tile of layer.querySelectorAll<HTMLElement>('.tile')) {
       const at = offsetWithin(tile, layer);
       if (!at) continue;
@@ -62,7 +71,27 @@ export function collectTiles(board: HTMLElement): TileSpec[] {
       const bw = tile.offsetWidth;
       const bh = tile.offsetHeight;
       const c = rotateAboutCenter(at.x + bw / 2, at.y + bh / 2, deg);
-      const standing = pos !== 0 && tile.closest('.hand') !== null;
+      const inHand = tile.closest('.hand') !== null;
+      const open = tile.closest('.open') !== null;
+      const standing = pos !== 0 && inHand && !open;
+      const drawn = tile.closest('.drawn') !== null;
+      const zone = inHand
+        ? 'hand'
+        : tile.closest('.river')
+          ? 'river'
+          : tile.closest('.wall')
+            ? 'wall'
+            : 'meld';
+      const id = tile.dataset.tile;
+      const key =
+        id !== undefined && id !== ''
+          ? `t${id}`
+          : zone === 'hand'
+            ? drawn
+              ? `d${seat}`
+              : `h${seat}:${handIndex++}`
+            : null;
+      els?.push(tile);
       out.push({
         x: c.x,
         y: c.y,
@@ -75,6 +104,10 @@ export function collectTiles(board: HTMLElement): TileSpec[] {
         dim: tile.classList.contains('dim'),
         dora: tile.classList.contains('dora'),
         last: tile.closest('.last') !== null,
+        key,
+        seat,
+        zone,
+        drawn,
       });
     }
   }
