@@ -14,8 +14,10 @@
     deltas: number[];
     transfers: Transfer[];
     seatName: (seat: Seat) => string;
+    /** 描き始めるまでの待ち（ms。和了の役を出し終えてから始めるため）。動きの設定による短縮は呼び出し側で済ませる */
+    delay?: number;
   }
-  let { view, deltas, transfers, seatName }: Props = $props();
+  let { view, deltas, transfers, seatName, delay = 0 }: Props = $props();
 
   // 図の座標（viewBox 320×220）。ノードは中心から幅 ±NW・高さ ±NH の箱
   const W = 320;
@@ -102,7 +104,7 @@
   const k = motionMs(1000) / 1000;
   const STEP = 300;
   const DRAW = 560;
-  const countStart = $derived((180 + Math.max(0, transfers.length - 1) * STEP + DRAW * 0.7) * k);
+  const countStart = $derived(delay + (180 + Math.max(0, transfers.length - 1) * STEP + DRAW * 0.7) * k);
   const COUNT = 700;
 
   /** 数え上げの進み具合（0→1） */
@@ -129,14 +131,21 @@
   const pct = (v: number, of: number) => `${(v / of) * 100}%`;
 </script>
 
-<figure class="flow" class:still={k === 0} style:--k={k} aria-label="点数の移動">
+<figure
+  class="flow"
+  class:still={k === 0}
+  class:waiting={delay > 0}
+  style:--k={k}
+  style:--start="{delay}ms"
+  aria-label="点数の移動"
+>
   <svg viewBox="0 0 {W} {H}" aria-hidden="true">
     {#each arrows as a (a.key)}
-      <g class="arrow" class:pot={a.fromPot} style:--delay="{(180 + a.i * STEP) * k}ms">
+      <g class="arrow" class:pot={a.fromPot} style:--delay="{delay + (180 + a.i * STEP) * k}ms">
         <path class="line" d={a.d} pathLength="1" />
         <polygon class="head" points={a.head} />
         {#if k > 0}
-          {@const begin = `${((180 + a.i * STEP) * k) / 1000}s`}
+          {@const begin = `${(delay + (180 + a.i * STEP) * k) / 1000}s`}
           {@const dur = `${(620 * k) / 1000}s`}
           <circle class="coin" r="3.2" opacity="0">
             <animateMotion
@@ -191,7 +200,7 @@
       class="amount"
       style:left={pct(a.lx, W)}
       style:top={pct(a.ly, H)}
-      style:--delay="{(180 + a.i * STEP + DRAW * 0.55) * k}ms"
+      style:--delay="{delay + (180 + a.i * STEP + DRAW * 0.55) * k}ms"
     >
       {formatPoints(a.amount)}
     </span>
@@ -216,6 +225,10 @@
     margin: 0 auto;
     container-type: inline-size;
     font-family: var(--font-figure);
+  }
+  /* 和了の役を出している間は図を伏せ、点数の増減を先に見せない */
+  .waiting {
+    animation: surface calc(360ms * var(--k)) var(--ease-out) calc(var(--start) - 200ms * var(--k)) both;
   }
   svg {
     position: absolute;
@@ -357,6 +370,11 @@
   @keyframes draw {
     to {
       stroke-dashoffset: 0;
+    }
+  }
+  @keyframes surface {
+    from {
+      opacity: 0;
     }
   }
   @keyframes appear {

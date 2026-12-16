@@ -1,8 +1,11 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import type { Seat } from '../../engine/state';
   import type { TileId } from '../../engine/tile';
   import type { PlayerView } from '../../engine/view';
+  import { motionMs } from '../display.svelte';
   import { DRAW_REASON_NAMES, formatPoints, LIMIT_NAMES } from '../labels';
+  import { revealPlan } from './reveal-plan';
   import MeldRow from '../table/MeldRow.svelte';
   import Tile from '../table/Tile.svelte';
   import PointFlow from './PointFlow.svelte';
@@ -25,21 +28,76 @@
   }
   const seats = $derived(Array.from({ length: n }, (_, i) => i as Seat));
   const sortTiles = (ts: readonly TileId[]): TileId[] => [...ts].sort((a, b) => a - b);
+
+  /*
+   * 和了の役の読み上げ（音声なし）: 役を 1 行ずつ、罫線を引いてから名前と翻を出す。
+   * 役を出し終えたら符・翻と満貫などを出し、その後で点数の移動の図を始める。
+   * 尺は動きの設定に従い、「なし」なら最初から全部出す。途中で画面を押すと残りを一度に出す。
+   */
+  const k = motionMs(1000) / 1000;
+  const plan = $derived(
+    view.pending.kind === 'roundEnd' && view.pending.result.type === 'win'
+      ? revealPlan(view.pending.result.wins, k)
+      : revealPlan([], k),
+  );
+  const t0 = performance.now();
+  let revealed = $state(k === 0);
+  /** 点数の図の開始待ち。飛ばしたときは 0 にして図を描き直す */
+  let flowDelay = $state<number | null>(null);
+  let flowKey = $state(0);
+  const flowWait = $derived(flowDelay ?? plan.flowAt);
+
+  onMount(() => {
+    if (revealed) return;
+    const id = setTimeout(() => (revealed = true), plan.flowAt);
+    return () => clearTimeout(id);
+  });
+
+  /** 残りの演出を飛ばす。点数の図がまだ始まっていなければ、すぐ始める */
+  function skip(): void {
+    if (revealed) return;
+    revealed = true;
+    if (performance.now() - t0 < plan.flowAt) {
+      flowDelay = 0;
+      flowKey++;
+    }
+  }
+  /** 演出の途中なら Enter・Space・Esc で残りを出す（「次へ」に焦点があっても、まず演出を終える） */
+  function onKey(e: KeyboardEvent): void {
+    if (revealed || !['Enter', ' ', 'Escape'].includes(e.key)) return;
+    e.preventDefault();
+    skip();
+  }
+  function next(): void {
+    if (revealed) onNext();
+    else skip();
+  }
 </script>
 
 {#if view.pending.kind === 'roundEnd'}
   {@const res = view.pending.result}
-  <div class="overlay" role="dialog" aria-modal="true" aria-labelledby="result-title">
+  <div
+    class="overlay"
+    class:done={revealed}
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="result-title"
+    tabindex="-1"
+    style:--k={k}
+    onclick={skip}
+    onkeydown={onKey}
+  >
     <div class="panel keyline split">
       <div class="detail">
         {#if res.type === 'win'}
           {#each res.wins as w, i (i)}
-            <section class="win">
-              <h2 id={i === 0 ? 'result-title' : undefined}>
+            {@const p = plan.wins[i]!}
+            <section class="win" style:--at="{p.start}ms">
+              <h2 id={i === 0 ? 'result-title' : undefined} class="reveal">
                 {seatName(w.winner)}の{w.loser === null ? 'ツモ' : 'ロン'}
                 {#if w.loser !== null}<span class="from">{seatName(w.loser)}から</span>{/if}
               </h2>
-              <div class="hand">
+              <div class="hand reveal">
                 {#each sortTiles(w.hand.filter((t) => t !== w.winningTile)) as t (t)}<Tile
                     tile={t}
                     {red}
@@ -47,25 +105,16 @@
                 <span class="winning"><Tile tile={w.winningTile} {red} highlight /></span>
                 <MeldRow melds={w.melds} kita={[]} owner={w.winner} players={n} {red} />
               </div>
-              <ul class="yaku">
-                {#each w.score.yakuman as y (y.id)}
-                  <li><span>{y.name}</span><span>{y.multiplier === 2 ? 'ダブル役満' : '役満'}</span></li>
+              <ul class="yaku" class:yakuman={p.yakuman}>
+                {#each p.rows as r (r.key)}
+                  <li style:--at="{r.at}ms">
+                    <span class="name">{r.name}</span><span class="val">{r.value}</span>
+                  </li>
                 {/each}
-                {#each w.score.yaku as y (y.id)}
-                  <li><span>{y.name}</span><span>{y.han}翻</span></li>
-                {/each}
-                {#if w.score.yakuman.length === 0}
-                  {#if w.score.dora.dora > 0}<li><span>ドラ</span><span>{w.score.dora.dora}翻</span></li>{/if}
-                  {#if w.score.dora.aka > 0}<li><span>赤ドラ</span><span>{w.score.dora.aka}翻</span></li>{/if}
-                  {#if w.score.dora.ura > 0}<li><span>裏ドラ</span><span>{w.score.dora.ura}翻</span></li>{/if}
-                  {#if w.score.dora.kita > 0}<li>
-                      <span>抜きドラ</span><span>{w.score.dora.kita}翻</span>
-                    </li>{/if}
-                {/if}
               </ul>
-              <p class="total">
-                {#if w.score.yakuman.length === 0}{w.score.fu}符 {w.score.han}翻{/if}
-                {LIMIT_NAMES[w.score.limit]}
+              <p class="total" style:--at="{p.totalAt}ms">
+                {#if w.score.yakuman.length === 0}<span class="fu">{w.score.fu}符 {w.score.han}翻</span>{/if}
+                <span class="limit">{LIMIT_NAMES[w.score.limit]}</span>
               </p>
             </section>
           {/each}
@@ -88,8 +137,16 @@
         {/if}
       </div>
       <div class="summary">
-        <PointFlow {view} deltas={res.deltas} transfers={res.transfers} {seatName} />
-        <button class="btn btn-primary next" onclick={onNext}>
+        {#key flowKey}
+          <PointFlow {view} deltas={res.deltas} transfers={res.transfers} {seatName} delay={flowWait} />
+        {/key}
+        <button
+          class="btn btn-primary next"
+          onclick={(e) => {
+            e.stopPropagation();
+            next();
+          }}
+        >
           {view.pending.gameOver ? '最終結果へ' : '次の局へ'}
         </button>
       </div>
@@ -191,10 +248,10 @@
     column-gap: 24px;
   }
   .yaku li {
+    position: relative;
     display: flex;
     justify-content: space-between;
     padding: 6px 0;
-    border-bottom: var(--rule-hair) solid var(--rule-2);
     font-size: 18px;
     break-inside: avoid;
   }
@@ -203,13 +260,92 @@
     font-weight: 500;
     color: var(--ink-2);
   }
+  /* 行の下の罫線（引く動きのため疑似要素にする） */
+  .yaku li::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: var(--rule-hair);
+    background: var(--rule-2);
+    transform-origin: left;
+  }
   .total {
+    position: relative;
     margin: 12px 0 0;
+    padding-top: 8px;
     font-family: var(--font-display);
     font-size: 30px;
     font-weight: var(--display-weight);
     letter-spacing: var(--tracking-display);
     text-align: right;
+  }
+  /* 合計の上の太めの罫線。右から左へ引く */
+  .total::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: min(100%, 320px);
+    height: var(--rule-hair);
+    background: var(--rule);
+    transform-origin: right;
+  }
+  .fu,
+  .limit {
+    display: inline-block;
+  }
+
+  /*
+   * 役の読み上げ。罫線を引き → 役の名前を左から書き出し → 翻を置く、を 1 行ずつ。
+   * 時刻は --at（reveal-plan.ts）、尺は --k（動きの設定の倍率）。
+   */
+  .win .reveal {
+    animation: settle calc(420ms * var(--k)) var(--ease-out) var(--at) both;
+  }
+  .yaku li::after {
+    animation: rule calc(360ms * var(--k)) var(--ease-out) var(--at) both;
+  }
+  .yaku li .name {
+    animation: write calc(300ms * var(--k)) var(--ease-out) calc(var(--at) + 60ms * var(--k)) both;
+  }
+  .yaku li .val {
+    animation: place calc(260ms * var(--k)) var(--ease-out) calc(var(--at) + 170ms * var(--k)) both;
+  }
+  .yakuman li .name {
+    animation-duration: calc(520ms * var(--k));
+  }
+  .total::before {
+    animation: rule calc(380ms * var(--k)) var(--ease-out) var(--at) both;
+  }
+  .total .fu {
+    animation: place calc(300ms * var(--k)) var(--ease-out) calc(var(--at) + 120ms * var(--k)) both;
+  }
+  /* 満貫などは字間を締めながら書き出す */
+  .total .limit {
+    animation: stamp calc(460ms * var(--k)) var(--ease-out) calc(var(--at) + 160ms * var(--k)) both;
+  }
+  .done .win .reveal,
+  .done .yaku li::after,
+  .done .yaku li .name,
+  .done .yaku li .val,
+  .done .total::before,
+  .done .total .fu,
+  .done .total .limit {
+    animation: none;
+  }
+  /* 動きを減らす設定: 動かさず、順に浮かび上がるだけにする */
+  @media (prefers-reduced-motion: reduce) {
+    .win .reveal,
+    .yaku li::after,
+    .yaku li .name,
+    .yaku li .val,
+    .total::before,
+    .total .fu,
+    .total .limit {
+      animation-name: fade;
+    }
   }
   .tenpai {
     display: flex;
@@ -320,6 +456,47 @@
   @keyframes fade {
     from {
       opacity: 0;
+    }
+  }
+  @keyframes settle {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+  @keyframes rule {
+    from {
+      transform: scaleX(0);
+    }
+  }
+  @keyframes write {
+    from {
+      opacity: 0;
+      clip-path: inset(0 100% 0 0);
+      transform: translateX(-8px);
+    }
+    to {
+      opacity: 1;
+      clip-path: inset(0 0 0 0);
+      transform: none;
+    }
+  }
+  @keyframes place {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+  }
+  @keyframes stamp {
+    from {
+      opacity: 0;
+      letter-spacing: 0.32em;
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      opacity: 1;
+      letter-spacing: var(--tracking-display);
+      clip-path: inset(0 -0.5em 0 0);
     }
   }
   @keyframes rise {
