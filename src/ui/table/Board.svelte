@@ -10,6 +10,13 @@
   import WallSide from './WallSide.svelte';
   import { wallLayout } from './wall-layout';
   import { PERSPECTIVE_RATIO, TILT_DEG, tiltShape } from './tilt';
+  import { tick } from 'svelte';
+  import type { TileId } from '../../engine/tile';
+  import { collectTiles, type TileSpec } from './gl/collect';
+  import { computeMotions } from './board-motion';
+  import { animateDom } from './dom-motion';
+  import { handOrigins, stageGeometry } from './hand-origins';
+  import { boardTiming } from '../motion';
 
   interface Props {
     view: PlayerView;
@@ -56,6 +63,61 @@
     view.pending.kind === 'claim' && view.pending.source === 'discard' ? view.pending.tile : null,
   );
   const ROT = [0, -90, 180, 90];
+
+  // 局の終わり: 和了した人・聴牌の人の手牌を倒して見せる（自分の手牌は HandBar が倒す）
+  const sortTiles = (ts: readonly TileId[]): TileId[] => [...ts].sort((a, b) => a - b);
+  const revealed = $derived.by(() => {
+    // 盤面ごとに作り直す値なので、Svelte の反応する Map にはしない
+    // eslint-disable-next-line svelte/prefer-svelte-reactivity
+    const m = new Map<Seat, { hand: TileId[]; win: TileId | null }>();
+    if (view.pending.kind !== 'roundEnd') return m;
+    const r = view.pending.result;
+    if (r.type === 'win') {
+      for (const w of r.wins) {
+        if (!m.has(w.winner))
+          m.set(w.winner, { hand: sortTiles(w.hand.filter((t) => t !== w.winningTile)), win: w.winningTile });
+      }
+    } else {
+      for (const x of r.revealed) m.set(x.seat, { hand: sortTiles(x.hand), win: null });
+    }
+    return m;
+  });
+  /** ロンの和了牌は河から和了した人の手元へ動かす */
+  const taken = $derived.by(() => {
+    // eslint-disable-next-line svelte/prefer-svelte-reactivity
+    const out = new Set<TileId>();
+    if (view.pending.kind === 'roundEnd' && view.pending.result.type === 'win') {
+      for (const w of view.pending.result.wins) if (w.loser !== null) out.add(w.winningTile);
+    }
+    return out;
+  });
+
+  // 平面の卓（と WebGL が使えないときの CSS の立体）: 盤面が変わったら、前の盤面との差で牌を動かす。
+  // WebGL の卓は TableGL が同じ計算で動かす
+  let prevSpecs: TileSpec[] = [];
+  let prevMode = '';
+  $effect(() => {
+    void view;
+    const mode = gl ? 'gl' : tilt ? 'tilt' : 'flat';
+    void tick().then(() => {
+      if (mode === 'gl' || !boardEl) {
+        prevSpecs = [];
+        prevMode = mode;
+        return;
+      }
+      const els: HTMLElement[] = [];
+      const next = collectTiles(boardEl, els);
+      const g = stageEl ? stageGeometry(stageEl, size, tilt) : null;
+      if (mode === prevMode && g) {
+        const motions = computeMotions(prevSpecs, next, view.seat, handOrigins(g, view.seat), boardTiming());
+        animateDom(motions, next, els, { filters: mode === 'flat' });
+      }
+      prevSpecs = next;
+      prevMode = mode;
+    });
+  });
+  /** モーションブラーの強さ（要素の座標での標準偏差） */
+  const BLUR = [0, 1.4, 3.2, 5.6];
 </script>
 
 <div
@@ -85,11 +147,19 @@
         {#each seats as seat (seat)}
           {@const pos = posOf(seat)}
           {@const p = view.round?.players[seat]}
-          <div class="layer pos{pos}" style:transform="rotate({ROT[pos]}deg)">
+          {@const open = revealed.get(seat)}
+          <div class="layer pos{pos}" data-seat={seat} style:transform="rotate({ROT[pos]}deg)">
             {#if p}
-              <div class="river"><River discards={p.discards} {red} {lastTile} /></div>
+              <div class="river"><River discards={p.discards} {red} {lastTile} hidden={taken} /></div>
               <div class="wall"><WallSide stacks={walls[seat] ?? []} {red} /></div>
-              {#if pos !== 0}
+              {#if pos !== 0 && open}
+                <div class="hand open" aria-label="倒牌">
+                  {#each open.hand as t (t)}
+                    <Tile tile={t} {red} />
+                  {/each}
+                  {#if open.win !== null}<span class="drawn"><Tile tile={open.win} {red} /></span>{/if}
+                </div>
+              {:else if pos !== 0}
                 <div class="hand" aria-label="手牌 {p.handCount + (p.hasDrawn ? 1 : 0)}枚">
                   {#each { length: p.handCount }, i (i)}
                     <Tile tile={null} />
@@ -108,6 +178,21 @@
       </div>
     </div>
   </div>
+  <!-- 打牌などのモーションブラー（向き x・y・斜め × 強さ 3 段）。dom-motion.ts が動きの向きで選ぶ -->
+  <svg class="fx" aria-hidden="true" width="0" height="0">
+    {#each [1, 2, 3] as level (level)}
+      {@const b = BLUR[level]!}
+      <filter id="mb-x{level}" x="-60%" y="-30%" width="220%" height="160%">
+        <feGaussianBlur stdDeviation="{b} 0" />
+      </filter>
+      <filter id="mb-y{level}" x="-30%" y="-60%" width="160%" height="220%">
+        <feGaussianBlur stdDeviation="0 {b}" />
+      </filter>
+      <filter id="mb-d{level}" x="-50%" y="-50%" width="200%" height="200%">
+        <feGaussianBlur stdDeviation="{b * 0.7} {b * 0.7}" />
+      </filter>
+    {/each}
+  </svg>
 </div>
 
 <style>
@@ -166,6 +251,12 @@
   .drawn {
     margin-left: 6px;
   }
+  .fx {
+    position: absolute;
+    width: 0;
+    height: 0;
+    overflow: hidden;
+  }
   .melds {
     position: absolute;
     right: 24px;
@@ -199,8 +290,8 @@
   }
   .tilt .board,
   .tilt .layer,
-  .tilt:not(.gl) :is(.river, .wall, .melds),
-  .tilt:not(.gl) :is(.river, .wall, .melds) :global(*) {
+  .tilt:not(.gl) :is(.river, .wall, .melds, .open),
+  .tilt:not(.gl) :is(.river, .wall, .melds, .open) :global(*) {
     transform-style: preserve-3d;
   }
   /*
@@ -212,30 +303,30 @@
     --side-x: 0;
     --side-y: 0;
   }
-  .tilt:not(.gl) :is(.river, .wall, .melds) :global(.tile) {
+  .tilt:not(.gl) :is(.river, .wall, .melds, .open) :global(.tile) {
     --th: calc(var(--tile-w, 30px) * 0.7);
     --c-near: var(--tile-side);
     --c-far: var(--tile-back-side);
     translate: 0 0 var(--th);
   }
-  .tilt:not(.gl) :is(.river, .wall, .melds) :global(.tile.back) {
+  .tilt:not(.gl) :is(.river, .wall, .melds, .open) :global(.tile.back) {
     --c-near: var(--tile-back-side);
     --c-far: var(--tile-side);
   }
-  .tilt:not(.gl) :is(.river, .wall, .melds) :global(.tile)::before,
-  .tilt:not(.gl) .pos1 :is(.river, .wall, .melds) :global(.tile)::after,
-  .tilt:not(.gl) .pos3 :is(.river, .wall, .melds) :global(.tile)::after {
+  .tilt:not(.gl) :is(.river, .wall, .melds, .open) :global(.tile)::before,
+  .tilt:not(.gl) .pos1 :is(.river, .wall, .melds, .open) :global(.tile)::after,
+  .tilt:not(.gl) .pos3 :is(.river, .wall, .melds, .open) :global(.tile)::after {
     content: '';
     position: absolute;
     pointer-events: none;
     --face: var(--c-near) 0 58%, var(--c-far) 58%;
   }
-  .tilt:not(.gl) .pos1 :is(.river, .wall, .melds) :global(.tile)::after,
-  .tilt:not(.gl) .pos3 :is(.river, .wall, .melds) :global(.tile)::after {
+  .tilt:not(.gl) .pos1 :is(.river, .wall, .melds, .open) :global(.tile)::after,
+  .tilt:not(.gl) .pos3 :is(.river, .wall, .melds, .open) :global(.tile)::after {
     filter: brightness(0.78);
   }
   /* 席から見た下の縁（自分の席では手前） */
-  .tilt:not(.gl) .pos0 :is(.river, .wall, .melds) :global(.tile)::before {
+  .tilt:not(.gl) .pos0 :is(.river, .wall, .melds, .open) :global(.tile)::before {
     left: 0;
     top: 100%;
     width: 100%;
@@ -245,9 +336,9 @@
     background: linear-gradient(to bottom, var(--face));
   }
   /* 席から見た上の縁（卓の中央の側。対面では手前、左右の席では横） */
-  .tilt:not(.gl) .pos2 :is(.river, .wall, .melds) :global(.tile)::before,
-  .tilt:not(.gl) .pos1 :is(.river, .wall, .melds) :global(.tile)::after,
-  .tilt:not(.gl) .pos3 :is(.river, .wall, .melds) :global(.tile)::after {
+  .tilt:not(.gl) .pos2 :is(.river, .wall, .melds, .open) :global(.tile)::before,
+  .tilt:not(.gl) .pos1 :is(.river, .wall, .melds, .open) :global(.tile)::after,
+  .tilt:not(.gl) .pos3 :is(.river, .wall, .melds, .open) :global(.tile)::after {
     left: 0;
     bottom: 100%;
     width: 100%;
@@ -257,7 +348,7 @@
     background: linear-gradient(to top, var(--face));
   }
   /* 席から見た左の縁（下家では手前） */
-  .tilt:not(.gl) .pos1 :is(.river, .wall, .melds) :global(.tile)::before {
+  .tilt:not(.gl) .pos1 :is(.river, .wall, .melds, .open) :global(.tile)::before {
     top: 0;
     right: 100%;
     width: var(--th);
@@ -267,7 +358,7 @@
     background: linear-gradient(to left, var(--face));
   }
   /* 席から見た右の縁（上家では手前） */
-  .tilt:not(.gl) .pos3 :is(.river, .wall, .melds) :global(.tile)::before {
+  .tilt:not(.gl) .pos3 :is(.river, .wall, .melds, .open) :global(.tile)::before {
     top: 0;
     left: 100%;
     width: var(--th);
@@ -282,20 +373,20 @@
     translate: 0 0 calc(var(--tile-w) * 0.7);
   }
   /* 相手の手牌は、外側の辺を軸に立てる（裏が卓の中央を向く） */
-  .tilt:not(.gl) .hand {
+  .tilt:not(.gl) .hand:not(.open) {
     transform-origin: 50% 100%;
     transform: rotateX(-90deg);
   }
-  .tilt:not(.gl) .hand,
-  .tilt:not(.gl) .hand .drawn {
+  .tilt:not(.gl) .hand:not(.open),
+  .tilt:not(.gl) .hand:not(.open) .drawn {
     transform-style: preserve-3d;
   }
-  .tilt:not(.gl) .hand :global(.tile) {
+  .tilt:not(.gl) .hand:not(.open) :global(.tile) {
     box-shadow: none;
     transform-style: preserve-3d;
   }
   /* 立てた牌の上の面（厚み）。裏の色から表の象牙色へ。横の席の手牌はほぼ真横から見えるので、この面で見せる */
-  .tilt:not(.gl) .hand :global(.tile)::before {
+  .tilt:not(.gl) .hand:not(.open) :global(.tile)::before {
     content: '';
     position: absolute;
     left: 0;

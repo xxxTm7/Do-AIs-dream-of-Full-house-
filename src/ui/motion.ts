@@ -1,5 +1,6 @@
-import { quintOut } from 'svelte/easing';
-import { motionMs } from './display.svelte';
+import { cubicOut, quintOut } from 'svelte/easing';
+import { effectLevel, motionMs } from './display.svelte';
+import type { MotionTiming } from './table/board-motion';
 
 /** 祖先要素の拡大率（卓は transform: scale で縮めているため、移動量を補正する） */
 function scaleOf(node: Element): number {
@@ -30,21 +31,27 @@ export function flipMove(node: Element, { from, to }: { from: DOMRect; to: DOMRe
   };
 }
 
-/** 河に置かれる牌: 手元の方向（席のレイヤーの下方向）から滑り込む */
-export function discardIn(_node: Element, { distance = 70 }: { distance?: number } = {}) {
+/**
+ * 卓の牌の動き（board-motion.ts）の尺。打牌・鳴き・倒牌は 0.3 秒、ツモは 0.2 秒（作成者の指定）。
+ * 牌の動きの設定（標準・短く・なし）と OS の動きを減らす設定に従い、モーションブラーは演出のエフェクトがオフなら掛けない
+ */
+export const TILE_MOVE_MS = 300;
+export const TILE_DRAW_MS = 200;
+export function boardTiming(): MotionTiming {
+  const move = motionMs(TILE_MOVE_MS);
   return {
-    duration: motionMs(FREQUENT_MS),
-    easing: quintOut,
-    css: (t: number, u: number) =>
-      `transform: translateY(${u * distance}px); opacity: ${Math.min(1, t * 1.6)};`,
+    move,
+    draw: motionMs(TILE_DRAW_MS),
+    stagger: motionMs(22),
+    blur: move > 0 && effectLevel() !== 'off',
   };
 }
 
-/** ツモ牌・副露: 少し上から降りてくる */
-export function dropIn(_node: Element, { distance = -18 }: { distance?: number } = {}) {
+/** ツモ牌: 上からフェードインする（0.2 秒） */
+export function drawIn(_node: Element, { distance = -26 }: { distance?: number } = {}) {
   return {
-    duration: motionMs(FREQUENT_MS),
-    easing: quintOut,
+    duration: motionMs(TILE_DRAW_MS),
+    easing: cubicOut,
     css: (t: number, u: number) => `transform: translateY(${u * distance}px); opacity: ${t};`,
   };
 }

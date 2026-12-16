@@ -1,7 +1,6 @@
 <script lang="ts">
   import type { Discard } from '../../engine/state';
   import type { RedFiveCounts } from '../../engine/tile';
-  import { discardIn } from '../motion';
   import Tile from './Tile.svelte';
 
   interface Props {
@@ -9,8 +8,10 @@
     red: RedFiveCounts;
     /** 直前の打牌（強調表示） */
     lastTile?: number | null;
+    /** 河から除く牌（ロンの和了牌は和了した人の手元へ動かす） */
+    hidden?: ReadonlySet<number>;
   }
-  let { discards, red, lastTile = null }: Props = $props();
+  let { discards, red, lastTile = null, hidden }: Props = $props();
 
   // 鳴かれた牌は河から消える。立直宣言牌が鳴かれたら、次の牌を横にする
   const shown = $derived.by(() => {
@@ -21,6 +22,7 @@
         if (d.riichi) carry = true;
         continue;
       }
+      if (hidden?.has(d.tile)) continue;
       out.push({ d, sideways: d.riichi || carry });
       carry = false;
     }
@@ -30,7 +32,7 @@
 
 <div class="river">
   {#each shown as { d, sideways } (d.tile)}
-    <span class="slot" class:last={d.tile === lastTile} in:discardIn>
+    <span class="slot" class:last={d.tile === lastTile}>
       <Tile tile={d.tile} {red} {sideways} dim={d.tsumogiri} />
     </span>
   {/each}

@@ -2,7 +2,10 @@
   import { onDestroy, onMount, tick } from 'svelte';
   import type { PlayerView } from '../../../engine/view';
   import { PERSPECTIVE_RATIO, TILT_DEG } from '../tilt';
-  import { collectTiles, riichiSticks, seatPos, stickLayout } from './collect';
+  import { collectTiles, riichiSticks, seatPos, stickLayout, type TileSpec } from './collect';
+  import { computeMotions } from '../board-motion';
+  import { handOrigins, stageGeometry } from '../hand-origins';
+  import { boardTiming } from '../../motion';
   import type { TableScene } from './scene';
 
   interface Props {
@@ -21,6 +24,8 @@
   let scene: TableScene | null = null;
   let disposed = false;
   let ro: ResizeObserver | null = null;
+  /** 前に描いた盤面（牌の動きは前の盤面との差で決める） */
+  let prevTiles: TileSpec[] = [];
 
   function draw(): void {
     if (!scene || !board || !stage || disposed) return;
@@ -40,13 +45,28 @@
       ...stickLayout(t.riichiSticks - inSlots.length, t.honba, seatPos(t.dealer, view.seat, n)),
     ];
     const slots = seats.map((seat) => seatPos(seat, view.seat, n));
-    scene.update(collectTiles(board), sticks, slots, {
-      size,
-      tiltDeg: TILT_DEG,
-      perspective: size * PERSPECTIVE_RATIO,
-      cx: s.left + s.width / 2 - c.left,
-      cy: s.top + s.height / 2 - c.top,
-    });
+    const tiles = collectTiles(board);
+    const motions = computeMotions(
+      prevTiles,
+      tiles,
+      view.seat,
+      handOrigins(stageGeometry(stage, size, true), view.seat),
+      boardTiming(),
+    );
+    prevTiles = tiles;
+    scene.update(
+      tiles,
+      sticks,
+      slots,
+      {
+        size,
+        tiltDeg: TILT_DEG,
+        perspective: size * PERSPECTIVE_RATIO,
+        cx: s.left + s.width / 2 - c.left,
+        cy: s.top + s.height / 2 - c.top,
+      },
+      motions,
+    );
   }
 
   function resize(): void {

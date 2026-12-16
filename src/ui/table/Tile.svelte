@@ -40,6 +40,7 @@
   role="img"
   aria-label={label}
   data-face={face}
+  data-tile={tile ?? undefined}
 >
   <img {src} alt="" draggable="false" />
 </span>

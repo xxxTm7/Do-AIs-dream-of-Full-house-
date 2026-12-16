@@ -2,8 +2,9 @@
   import type { PlayerAction } from '../../engine/actions';
   import type { TileId } from '../../engine/tile';
   import type { PlayerView } from '../../engine/view';
-  import { display } from '../display.svelte';
-  import { dropIn, flipMove } from '../motion';
+  import { display, motionMs } from '../display.svelte';
+  import { boardTiming, drawIn, flipMove, TILE_MOVE_MS } from '../motion';
+  import { snapshotHand } from '../table/hand-origins';
   import { arrangeHand } from './hand-order';
   import Tile from '../table/Tile.svelte';
 
@@ -32,7 +33,26 @@
     prevRound = round;
     return next;
   });
-  const drawn = $derived(r?.myDrawn ?? null);
+  /** 局の終わりに自分の手牌を倒す（和了・聴牌の公開）。ロンの和了牌はツモ牌の場所に置く */
+  const reveal = $derived.by(() => {
+    if (view.pending.kind !== 'roundEnd') return null;
+    const res = view.pending.result;
+    if (res.type === 'win') {
+      const w = res.wins.find((x) => x.winner === view.seat);
+      return w ? { ron: w.loser !== null ? w.winningTile : null } : null;
+    }
+    return res.revealed.some((x) => x.seat === view.seat) ? { ron: null } : null;
+  });
+  const drawn = $derived(r?.myDrawn ?? reveal?.ron ?? null);
+  const toppleMs = $derived(motionMs(TILE_MOVE_MS));
+  const toppleBlur = $derived(boardTiming().blur);
+
+  // 盤面が変わる直前の手牌の位置を写す。打牌・鳴きで、卓の側はこの位置から牌を動かす
+  let root: HTMLElement | undefined = $state();
+  $effect.pre(() => {
+    void view;
+    snapshotHand(root);
+  });
   const discardable = $derived(
     new Set(
       legal
@@ -62,15 +82,22 @@
   }
 </script>
 
-<div class="hand" class:riichi-mode={riichiMode} role="group" aria-label="自分の手牌">
+<div class="hand" class:riichi-mode={riichiMode} role="group" aria-label="自分の手牌" bind:this={root}>
   <!-- 幅は手牌14枚＋ツモの間隔で固定し、左詰めにする。打牌・ツモ・理牌で牌の位置がずれない -->
-  <div class="row">
-    {#each hand as t (t)}
+  <div
+    class="row"
+    class:toppled={reveal !== null}
+    class:blur={toppleBlur}
+    style:--topple-ms="{toppleMs}ms"
+    style:--topple-step="{Math.round(toppleMs * 0.07)}ms"
+  >
+    {#each hand as t, i (t)}
       {@const ok = discardable.has(t)}
       <button
         class="slot"
         class:selected={selected === t}
         disabled={!ok}
+        style:--i={i}
         animate:flipMove
         onpointerdown={(e) => (lastPointer = e.pointerType)}
         onpointerenter={(e) => e.pointerType === 'mouse' && ok && onPreview?.(t)}
@@ -83,8 +110,9 @@
     {#if drawn !== null}
       {#key drawn}
         <button
-          in:dropIn
+          in:drawIn
           class="slot drawn"
+          style:--i={hand.length + 1}
           class:selected={selected === drawn}
           disabled={!discardable.has(drawn)}
           onpointerdown={(e) => (lastPointer = e.pointerType)}
@@ -170,6 +198,39 @@
   }
   .drawn {
     margin-left: calc(var(--tile-w) * 0.35);
+  }
+  /*
+   * 倒牌: 手牌を奥へ倒す（下の辺を軸に、上の辺が遠ざかる）。左から少しずつずらし、倒れる間だけ縦にぼかす
+   */
+  .toppled .slot :global(.tile) {
+    transform-origin: 50% 100%;
+    animation: topple var(--topple-ms) cubic-bezier(0.33, 1, 0.68, 1) calc(var(--i, 0) * var(--topple-step))
+      both;
+  }
+  .toppled.blur .slot :global(.tile) {
+    animation-name: topple, topple-blur;
+  }
+  @keyframes topple {
+    from {
+      transform: perspective(var(--topple-p, 420px)) rotateX(0deg);
+    }
+    to {
+      transform: perspective(var(--topple-p, 420px)) rotateX(52deg);
+    }
+  }
+  @keyframes topple-blur {
+    0% {
+      filter: url(#mb-y1);
+    }
+    25% {
+      filter: url(#mb-y3);
+    }
+    60% {
+      filter: url(#mb-y2);
+    }
+    100% {
+      filter: none;
+    }
   }
   /* 立直で切れる牌: 白い線で囲む */
   .riichi-mode .slot:not(:disabled) :global(.tile) {

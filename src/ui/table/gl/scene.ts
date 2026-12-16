@@ -15,6 +15,7 @@ import {
   DoubleSide,
   Float32BufferAttribute,
   Group,
+  InstancedBufferAttribute,
   InstancedMesh,
   LineBasicMaterial,
   LineLoop,
@@ -35,6 +36,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { TILE_IMAGE_NAMES, tileImageUrl } from '../tile-images';
 import { RIM_RATIO } from '../tilt';
 import { slotAt, type StickSpec, type TileSpec } from './collect';
+import { easeOut, type Motion } from '../board-motion';
 
 const LOGICAL = 720;
 /** 牌の寸法（幅 1 に対して）。高さ 4/3、厚み 0.78（裏の層 0.32＋表の層 0.46） */
@@ -57,6 +59,60 @@ const STICK_L = 96;
 const STICK_W = 10;
 const STICK_T = 4;
 const MAX_STICKS = 40;
+/** モーションブラー: 動いている牌の少し前の位置に、薄い残像を重ねる（数と間隔 ms） */
+const GHOSTS = 10;
+const GHOST_STEP = 8;
+const GHOST_ALPHA = 0.26;
+const MAX_GHOSTS = 240;
+
+/** 残像の材質: 元の材質を半透明にし、インスタンスごとの濃さ（aOpacity）を掛ける */
+function ghostMaterial(base: MeshStandardMaterial): MeshStandardMaterial {
+  const m = base.clone();
+  m.transparent = true;
+  m.depthWrite = false;
+  m.alphaTest = base.map ? 0.01 : 0;
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute float aOpacity;\nvarying float vOpacity;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvOpacity = aOpacity;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying float vOpacity;')
+      .replace('#include <alphatest_fragment>', 'diffuseColor.a *= vOpacity;\n#include <alphatest_fragment>');
+  };
+  m.customProgramCacheKey = () => 'tile-ghost';
+  return m;
+}
+
+/** 残像の InstancedMesh（形は元の牌と同じで、濃さの属性を持つ） */
+function ghostMesh(
+  geo: BufferGeometry,
+  base: MeshStandardMaterial,
+  max: number,
+  order: number,
+): InstancedMesh {
+  const g = geo.clone();
+  g.setAttribute('aOpacity', new InstancedBufferAttribute(new Float32Array(max), 1));
+  const mesh = new InstancedMesh(g, ghostMaterial(base), max);
+  mesh.count = 0;
+  mesh.renderOrder = order;
+  mesh.frustumCulled = false;
+  return mesh;
+}
+
+/** 動いている牌 1 枚（始めの位置・向き・大きさと、時刻） */
+interface Anim {
+  p: Vector3;
+  q: Quaternion;
+  s: Vector3;
+  start: number;
+  dur: number;
+  blur: boolean;
+  /** 途中で持ち上げる高さ（論理座標）と、始めだけ浮かせて下ろす高さ */
+  arc: number;
+  lift: number;
+  /** 倒牌（回る動き）。位置があまり変わらなくても残像を出す */
+  spin: boolean;
+}
 
 /** 羅紗: 紺の地に細かな毛羽のむらと、中央を少し明るく */
 function feltCanvas(): HTMLCanvasElement {
@@ -116,8 +172,14 @@ export interface Camera3D {
 
 export interface TableScene {
   resize(width: number, height: number, dpr: number): void;
-  /** slots: リー棒置き場を作る席の位置（0〜3） */
-  update(tiles: TileSpec[], sticks: StickSpec[], slots: number[], cam: Camera3D): void;
+  /** slots: リー棒置き場を作る席の位置（0〜3）。motions: この盤面で始める牌の動き */
+  update(
+    tiles: TileSpec[],
+    sticks: StickSpec[],
+    slots: number[],
+    cam: Camera3D,
+    motions?: readonly Motion[],
+  ): void;
   dispose(): void;
 }
 
@@ -318,6 +380,17 @@ export function createTableScene(canvas: HTMLCanvasElement, onReady: () => void)
     table.add(mesh);
   }
 
+  // モーションブラーの残像（裏の層・表の層・絵柄）
+  const ghostBack = ghostMesh(backGeo, backMat, MAX_GHOSTS, 1);
+  const ghostFront = ghostMesh(frontGeo, frontMat, MAX_GHOSTS, 1);
+  table.add(ghostBack, ghostFront);
+  const ghostFaces = new Map<string, InstancedMesh>();
+  for (const [name, mesh] of faces) {
+    const g = ghostMesh(faceGeo, mesh.material as MeshStandardMaterial, 64, 2);
+    ghostFaces.set(name, g);
+    table.add(g);
+  }
+
   // 直前の打牌を囲む白い線
   const lastMark = new LineLoop(
     new BufferGeometry().setAttribute(
@@ -363,6 +436,53 @@ export function createTableScene(canvas: HTMLCanvasElement, onReady: () => void)
       out.setPosition(x, y, (TILE_T * w) / 2 + (t.upper ? TILE_T * w : 0));
     }
     out.scale(v.set(w, w, w));
+  }
+
+  const anims = new Map<string, Anim>();
+  /** 最後に描いた、動いている牌の行列（動きの途中で次の動きが来たら、そこから続ける） */
+  const shown = new Map<string, Matrix4>();
+  const pT = new Vector3();
+  const qT = new Quaternion();
+  const sT = new Vector3();
+  const pA = new Vector3();
+
+  function startMotions(motions: readonly Motion[], now: number): void {
+    for (const mo of motions) {
+      if (mo.duration <= 0) continue;
+      const mat = new Matrix4();
+      const live = anims.has(mo.key) ? shown.get(mo.key) : undefined;
+      if (live) mat.copy(live);
+      else tileMatrix(mo.from, mat);
+      const a: Anim = {
+        p: new Vector3(),
+        q: new Quaternion(),
+        s: new Vector3(),
+        start: now + mo.delay,
+        dur: mo.duration,
+        blur: mo.blur,
+        arc: 0,
+        lift: 0,
+        spin: mo.kind === 'reveal',
+      };
+      mat.decompose(a.p, a.q, a.s);
+      const w = mo.from.w;
+      // 自分の手牌（卓の手前の外）から来る牌は、卓の縁を越えるように浮かせて下ろす
+      const fromMyHand = mo.from.zone === 'hand' && !mo.from.standing && mo.kind !== 'reveal' && !live;
+      if (mo.kind === 'draw') a.lift = 1.6 * w;
+      else if (fromMyHand) a.lift = 1.2 * w;
+      a.arc = mo.kind === 'reveal' ? 0.4 * w : mo.kind === 'draw' ? 0 : 0.5 * w;
+      anims.set(mo.key, a);
+    }
+  }
+
+  /** 動きの途中の行列（e は 0〜1 の進み具合。out には動き終わりの行列を入れて渡す） */
+  function between(a: Anim, e: number, out: Matrix4): void {
+    out.decompose(pT, qT, sT);
+    pA.copy(a.p).lerp(pT, e);
+    pA.z += a.arc * Math.sin(Math.PI * e) + a.lift * (1 - e);
+    q.copy(a.q).slerp(qT, e);
+    v.copy(a.s).lerp(sT, e);
+    out.compose(pA, q, v);
   }
 
   function placeSticks(sticks: StickSpec[]): void {
@@ -415,17 +535,20 @@ export function createTableScene(canvas: HTMLCanvasElement, onReady: () => void)
   let lastTiles: TileSpec[] = [];
   let lastSticks: StickSpec[] = [];
   let lastSlots: number[] = [];
+  let raf = 0;
   function update(
     tiles: TileSpec[],
     sticks: StickSpec[],
     slots: number[],
     cam: Camera3D,
     force = false,
+    motions: readonly Motion[] = [],
   ): void {
     // 盤面も視点も変わっていなければ描き直さない（AI の手番ごとに呼ばれるため）
     const key = JSON.stringify([cam, viewW, viewH, tiles, sticks, slots]);
-    if (!force && key === lastKey) return;
+    if (!force && key === lastKey && motions.length === 0) return;
     lastKey = key;
+    startMotions(motions, performance.now());
     lastTiles = tiles;
     lastSticks = sticks;
     lastSlots = slots;
@@ -433,13 +556,74 @@ export function createTableScene(canvas: HTMLCanvasElement, onReady: () => void)
     placeSticks(sticks);
     lastCam = cam;
     applyCamera(cam);
+    frame();
+  }
+
+  /** 牌を置いて描く。動いている牌があれば、次の画面の更新でもう一度描く */
+  function frame(): void {
+    if (raf) cancelAnimationFrame(raf);
+    raf = 0;
+    const now = performance.now();
+    const tiles = lastTiles;
+    const keys = new Set<string>();
     const counts = new Map<string, number>();
     for (const f of faces.values()) f.count = 0;
     let n = 0;
+    let ghosts = 0;
+    const ghostCounts = new Map<string, number>();
+    let moving = false;
     lastMark.visible = false;
+    const addGhost = (t: TileSpec, mat: Matrix4, alpha: number) => {
+      if (ghosts >= MAX_GHOSTS) return;
+      part.compose(v.set(0, 0, -TILE_T / 2 + BACK_T / 2), q.identity(), one);
+      ghostBack.setMatrixAt(ghosts, part.premultiply(mat));
+      part.compose(v.set(0, 0, TILE_T / 2 - FRONT_T / 2), q.identity(), one);
+      ghostFront.setMatrixAt(ghosts, part.premultiply(mat));
+      (ghostBack.geometry.getAttribute('aOpacity') as InstancedBufferAttribute).setX(ghosts, alpha);
+      (ghostFront.geometry.getAttribute('aOpacity') as InstancedBufferAttribute).setX(ghosts, alpha);
+      ghosts++;
+      if (t.down || t.face === 'back') return;
+      const gm = ghostFaces.get(t.face);
+      const i = ghostCounts.get(t.face) ?? 0;
+      if (!gm || i >= gm.instanceMatrix.count) return;
+      part.compose(v.set(0, 0, TILE_T / 2 + 0.004), q.identity(), one);
+      gm.setMatrixAt(i, part.premultiply(mat));
+      (gm.geometry.getAttribute('aOpacity') as InstancedBufferAttribute).setX(i, alpha);
+      ghostCounts.set(t.face, i + 1);
+    };
+    const gm4 = new Matrix4();
+    const cur = new Vector3();
+    const gp = new Vector3();
     for (const t of tiles) {
       if (n >= MAX_TILES) break;
       tileMatrix(t, m4);
+      const a = t.key ? anims.get(t.key) : undefined;
+      if (a && t.key) {
+        keys.add(t.key);
+        const p = (now - a.start) / a.dur;
+        if (p >= 1) {
+          anims.delete(t.key);
+          shown.delete(t.key);
+        } else {
+          moving = true;
+          const target = m4.clone();
+          between(a, easeOut(p), m4);
+          shown.set(t.key, m4.clone());
+          // 残像: 少し前の時刻の位置。動きが小さいところ（止まりぎわ）では重ねない
+          if (a.blur && p > 0) {
+            cur.setFromMatrixPosition(m4);
+            for (let k = 1; k <= GHOSTS; k++) {
+              const pk = (now - k * GHOST_STEP - a.start) / a.dur;
+              if (pk < 0) break;
+              gm4.copy(target);
+              between(a, easeOut(pk), gm4);
+              gp.setFromMatrixPosition(gm4);
+              if (!a.spin && gp.distanceTo(cur) < 0.12 * t.w) continue;
+              addGhost(t, gm4, GHOST_ALPHA * (1 - k / (GHOSTS + 1)) * (1 - p));
+            }
+          }
+        }
+      }
       // 裏の層は局所 z の下側、表の層は上側
       part.compose(v.set(0, 0, -TILE_T / 2 + BACK_T / 2), q.identity(), one);
       backMesh.setMatrixAt(n, part.premultiply(m4));
@@ -462,6 +646,26 @@ export function createTableScene(canvas: HTMLCanvasElement, onReady: () => void)
         lastMark.visible = true;
       }
     }
+    // 盤面から消えた牌の動きは捨てる
+    for (const k of anims.keys()) {
+      if (!keys.has(k)) {
+        anims.delete(k);
+        shown.delete(k);
+      }
+    }
+    ghostBack.count = ghosts;
+    ghostFront.count = ghosts;
+    for (const g of [ghostBack, ghostFront]) {
+      g.visible = ghosts > 0;
+      g.instanceMatrix.needsUpdate = true;
+      g.geometry.getAttribute('aOpacity').needsUpdate = true;
+    }
+    for (const [name, g] of ghostFaces) {
+      g.count = ghostCounts.get(name) ?? 0;
+      g.visible = g.count > 0;
+      g.instanceMatrix.needsUpdate = true;
+      g.geometry.getAttribute('aOpacity').needsUpdate = true;
+    }
     backMesh.count = n;
     frontMesh.count = n;
     backMesh.instanceMatrix.needsUpdate = true;
@@ -475,6 +679,8 @@ export function createTableScene(canvas: HTMLCanvasElement, onReady: () => void)
     frontMesh.computeBoundingSphere();
     for (const mesh of faces.values()) mesh.computeBoundingSphere();
     renderer.render(scene, camera);
+    // 動きの待ち（delay）の間の牌も、動き終わるまで描き続ける
+    if (moving || anims.size > 0) raf = requestAnimationFrame(frame);
   }
 
   return {
@@ -492,8 +698,9 @@ export function createTableScene(canvas: HTMLCanvasElement, onReady: () => void)
       }
       if (lastCam) update(lastTiles, lastSticks, lastSlots, lastCam, true);
     },
-    update: (tiles, sticks, slots, cam) => update(tiles, sticks, slots, cam),
+    update: (tiles, sticks, slots, cam, motions) => update(tiles, sticks, slots, cam, false, motions),
     dispose() {
+      if (raf) cancelAnimationFrame(raf);
       renderer.dispose();
       for (const t of textures) t.dispose();
       backGeo.dispose();

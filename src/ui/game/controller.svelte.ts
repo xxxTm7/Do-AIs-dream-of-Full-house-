@@ -16,7 +16,8 @@ import { GameRunner, type RunnerNote } from '../../runner/runner';
 import { aiSeatSeed } from '../../runner/seed';
 import { WorkerAiPlayer } from '../../runner/worker-ai';
 import type { Action, GameEvent } from '../../engine/actions';
-import { aiPaceFactor } from '../display.svelte';
+import { aiPaceFactor, motionMs } from '../display.svelte';
+import { TILE_MOVE_MS } from '../motion';
 import { AUTO_OFF, autoAction, type AutoPlay } from './auto-play';
 import { playCall, playRiichi, playTile, playWin } from '../sound';
 import { clearSave, saveGame } from '../../storage/save';
@@ -56,7 +57,7 @@ const CALL_NAMES: Record<string, string> = {
 const AI_PACE = { discard: 720, call: 900, other: 720 };
 /** 毎回同じ間隔だと機械的に見えるので、±15% ばらつかせる（表示の待ち時間だけで、対局の結果には影響しない） */
 /** 局の終わりから結果の画面までの間（ms）。和了の発声は 1.7 秒出ている */
-const ROUND_END_HOLD = { win: 1500, draw: 700 };
+const ROUND_END_HOLD = { win: 1500, draw: 700, drawReveal: 1100 };
 const jitter = () => 0.85 + Math.random() * 0.3;
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -143,7 +144,17 @@ export class GameController {
         // 局が終わったら、結果の画面を出す前に「ロン」「ツモ」の発声を見せる。
         // 自分の和了（手動・自動とも）は AI の待ち時間が入らず、すぐ結果の画面で隠れていた
         const end = events.find((e) => e.type === 'roundEnd');
-        if (end) await sleep(end.result.type === 'win' ? ROUND_END_HOLD.win : ROUND_END_HOLD.draw);
+        // 流局で聴牌の手牌を倒すときは、倒れるのが見えるまで少し長く待つ
+        if (end) {
+          const r = end.result;
+          await sleep(
+            r.type === 'win'
+              ? ROUND_END_HOLD.win
+              : r.revealed.length > 0
+                ? ROUND_END_HOLD.drawReveal
+                : ROUND_END_HOLD.draw,
+          );
+        }
       },
       beforeSystem: async (s, act) => {
         if (act.type !== 'nextRound') return;
@@ -173,7 +184,12 @@ export class GameController {
         if (ev.riichi) {
           this.callout(ev.seat, '立直', 'riichi');
           playRiichi();
-        } else playTile();
+        } else {
+          // 打牌の音は、牌が河に着いたときに鳴らす
+          const ms = motionMs(TILE_MOVE_MS);
+          if (ms > 0) setTimeout(() => !this.disposed && playTile(), ms * 0.85);
+          else playTile();
+        }
       } else if (ev.type === 'call') {
         this.callout(ev.seat, CALL_NAMES[ev.meld.type] ?? '', 'call');
         playCall();
