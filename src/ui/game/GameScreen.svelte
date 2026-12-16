@@ -16,6 +16,7 @@
   import { waitInfo } from './assist';
   import { display } from '../display.svelte';
   import { WIND_CHARS } from '../labels';
+  import { tiltFit, tiltShape } from '../table/tilt';
 
   interface Props {
     ctrl: GameController;
@@ -63,11 +64,16 @@
   });
   const infoTop = $derived(portrait ? 4 + autosH + 6 : 0);
   const reserve = $derived(portrait ? infoTop + infoH + 6 : 0);
-  const boardSize = $derived(Math.max(240, Math.min(areaW, areaH - reserve) - 8));
+  const tilt = $derived(display.table === 'tilt');
+  // 立体の卓は奥へ倒す分だけ低く見えるので、同じ場所により大きな卓が入る
+  const boardSize = $derived(
+    Math.max(240, tilt ? tiltFit(areaW - 8, areaH - reserve - 8) : Math.min(areaW, areaH - reserve) - 8),
+  );
   /** 王牌の牌の幅。横長は卓の左の余白、縦長は画面の幅に収める */
   const deadW = $derived.by(() => {
     const stacks = deadWallSize(view.rules) / 2;
-    const room = portrait ? areaW - 16 - 24 - 190 : (areaW - boardSize) / 2 - 16 - 24;
+    const boardW = tilt ? boardSize * tiltShape().nearWidth : boardSize;
+    const room = portrait ? areaW - 16 - 24 - 190 : (areaW - boardW) / 2 - 16 - 24;
     return Math.max(14, Math.min(portrait ? 26 : 30, Math.floor(room / stacks) - 1));
   });
 
@@ -98,7 +104,7 @@
     bind:clientHeight={areaH}
   >
     <div class="giant" aria-hidden="true">{giant}</div>
-    {#if areaW > 0}<Board {view} size={boardSize} callouts={ctrl.callouts} />{/if}
+    {#if areaW > 0}<Board {view} size={boardSize} callouts={ctrl.callouts} {tilt} />{/if}
     <div class="autos" bind:clientHeight={autosH}><AutoToggles {ctrl} /></div>
     <div
       class="info-wrap"

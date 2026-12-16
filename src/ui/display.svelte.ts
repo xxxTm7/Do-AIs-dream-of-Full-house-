@@ -4,6 +4,7 @@
 export type EffectLevel = 'off' | 'subtle' | 'standard';
 export type MotionLevel = 'normal' | 'short' | 'off';
 export type AiSpeed = 'slow' | 'normal' | 'fast';
+export type TableView = 'flat' | 'tilt';
 
 export interface DisplaySettings {
   /** 光・粒子などのエフェクト（立直・和了・役満のみ） */
@@ -18,6 +19,8 @@ export interface DisplaySettings {
   showWaits: boolean;
   /** 手牌を自動で並べ替える（オフのときは、残した牌の並びを保ち、新しく入った牌を右端に置く） */
   autoSort: boolean;
+  /** 対局の卓: 真上から見る平面か、奥に傾けた立体か */
+  table: TableView;
 }
 
 const KEY = 'daidfh.display.v1';
@@ -30,6 +33,7 @@ export const DEFAULT_DISPLAY: DisplaySettings = {
   aiSpeed: 'slow',
   showWaits: true,
   autoSort: true,
+  table: 'tilt',
 };
 
 function load(): DisplaySettings {
@@ -49,6 +53,7 @@ function load(): DisplaySettings {
       aiSpeed: pick(x.aiSpeed, ['slow', 'normal', 'fast'] as const, DEFAULT_DISPLAY.aiSpeed),
       showWaits: typeof x.showWaits === 'boolean' ? x.showWaits : DEFAULT_DISPLAY.showWaits,
       autoSort: typeof x.autoSort === 'boolean' ? x.autoSort : DEFAULT_DISPLAY.autoSort,
+      table: pick(x.table, ['flat', 'tilt'] as const, DEFAULT_DISPLAY.table),
     };
   } catch {
     return { ...DEFAULT_DISPLAY };
