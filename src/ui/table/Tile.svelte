@@ -26,7 +26,8 @@
   );
   const label = $derived(kind === null ? '伏せた牌' : tileLabel(kind, aka) + (dora ? ' ドラ' : ''));
   // 牌の画像は FluffyStuff の素材（CC BY 4.0、src/assets/tiles/README.md）。赤五は絵柄の赤に加えて点の印がある
-  const src = $derived(tileImageUrl(kind === null ? 'back' : tileImageName(kind, aka)));
+  const face = $derived(kind === null ? 'back' : tileImageName(kind, aka));
+  const src = $derived(tileImageUrl(face));
 </script>
 
 <span
@@ -38,6 +39,7 @@
   class:back={tile === null}
   role="img"
   aria-label={label}
+  data-face={face}
 >
   <img {src} alt="" draggable="false" />
 </span>
@@ -51,14 +53,14 @@
     flex: none;
     /* 画像の角丸（幅 300 に対して半径 40）に合わせる */
     border-radius: calc(var(--tile-w, 30px) * 0.133);
-    /* 厚みだけを描く（ぼかした影は使わない） */
-    box-shadow: 0 calc(var(--tile-w, 30px) * 0.06) 0 var(--tile-side);
-    transition:
-      transform var(--dur-micro) var(--ease-out),
-      filter var(--dur-micro) var(--ease-out);
+    /* 厚みだけを描く（ぼかした影は使わない）。立体の卓では、どの席の牌も画面の手前側に厚みを出す（--side-x/-y） */
+    box-shadow: calc(var(--tile-w, 30px) * var(--side-x, 0)) calc(var(--tile-w, 30px) * var(--side-y, 0.06)) 0
+      var(--tile-side);
+    transition: transform var(--dur-micro) var(--ease-out);
   }
   .tile.back {
-    box-shadow: 0 calc(var(--tile-w, 30px) * 0.06) 0 var(--tile-back-side);
+    box-shadow: calc(var(--tile-w, 30px) * var(--side-x, 0)) calc(var(--tile-w, 30px) * var(--side-y, 0.06)) 0
+      var(--tile-back-side);
   }
   .sideways {
     width: calc(var(--tile-w, 30px) * 4 / 3);
@@ -81,7 +83,8 @@
     -webkit-user-drag: none;
     pointer-events: none;
   }
-  .dim {
+  /* 暗くするのは画像だけ（filter は立体の卓で牌の箱を平らにしてしまうため、牌の枠には掛けない） */
+  .dim img {
     filter: brightness(0.72) saturate(0.6);
   }
   /* ドラ: 金の縁と、ごく弱い金の光。厚みの影はそのまま残す */
@@ -89,7 +92,8 @@
     box-shadow:
       0 0 0 calc(var(--tile-w, 30px) * 0.06 + 1px) var(--dora-gold),
       0 0 calc(var(--tile-w, 30px) * 0.35) oklch(82% 0.15 85 / 0.45),
-      0 calc(var(--tile-w, 30px) * 0.06) 0 var(--tile-side);
+      calc(var(--tile-w, 30px) * var(--side-x, 0)) calc(var(--tile-w, 30px) * var(--side-y, 0.06)) 0
+        var(--tile-side);
   }
   .highlight {
     outline: var(--rule-heavy) solid var(--ink);

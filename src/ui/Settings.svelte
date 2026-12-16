@@ -1,5 +1,12 @@
 <script lang="ts">
-  import { display, saveDisplay, type AiSpeed, type EffectLevel, type MotionLevel } from './display.svelte';
+  import {
+    display,
+    saveDisplay,
+    type AiSpeed,
+    type EffectLevel,
+    type MotionLevel,
+    type TableView,
+  } from './display.svelte';
   import { playWin, unlockAudio } from './sound';
 
   interface Props {
@@ -21,6 +28,10 @@
     { value: 'slow', label: 'ゆっくり' },
     { value: 'normal', label: '普通' },
     { value: 'fast', label: '速い' },
+  ];
+  const TABLE: { value: TableView; label: string }[] = [
+    { value: 'tilt', label: '立体' },
+    { value: 'flat', label: '平面' },
   ];
   $effect(() => {
     // 変更のたびに保存する
@@ -50,6 +61,14 @@
       {/each}
     </div>
     <p class="hint">端末の「動きを減らす」設定に従います</p>
+  </section>
+  <section class="ch-section" aria-labelledby="set-table">
+    <h2 id="set-table">卓</h2>
+    <div class="seg" role="radiogroup" aria-labelledby="set-table">
+      {#each TABLE as o (o.value)}
+        <label><input type="radio" bind:group={display.table} value={o.value} />{o.label}</label>
+      {/each}
+    </div>
   </section>
   <section class="ch-section" aria-labelledby="set-speed">
     <h2 id="set-speed">AI の打つ速さ</h2>
