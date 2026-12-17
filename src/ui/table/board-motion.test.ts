@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { computeMotions, easeOut, type MotionTiming } from './board-motion';
+import { computeMotions, easeOut, roundKey, sameRound, type MotionTiming } from './board-motion';
 import type { TileSpec } from './gl/collect';
 import { screenToLogical } from './hand-origins';
 
@@ -187,5 +187,24 @@ describe('王牌', () => {
     const prev = [deadTile({ key: 'w40t' })];
     const next = [deadTile({ key: 'w40t', down: false, face: 'man1' })];
     expect(computeMotions(prev, next, 0, new Map(), T, Math.random, false)).toEqual([]);
+  });
+});
+
+describe('roundKey / sameRound', () => {
+  const view = (kind: string, honba: number) => ({
+    extension: false,
+    table: { roundWind: 0, roundNumber: 3, honba },
+    pending: { kind },
+  });
+  it('局の途中から終わり（場はもう次の局）へは同じ局として動かす', () => {
+    expect(sameRound(roundKey(view('turn', 0)), roundKey(view('roundEnd', 1)))).toBe(true);
+  });
+  it('局の終わりから次の局へは動かさない', () => {
+    expect(sameRound(roundKey(view('roundEnd', 1)), roundKey(view('turn', 1)))).toBe(false);
+    expect(sameRound(roundKey(view('yame', 1)), roundKey(view('roundEnd', 1)))).toBe(true);
+  });
+  it('局が変わったら動かさない', () => {
+    expect(sameRound(roundKey(view('turn', 0)), roundKey(view('turn', 1)))).toBe(false);
+    expect(sameRound('', roundKey(view('roundEnd', 0)))).toBe(false);
   });
 });

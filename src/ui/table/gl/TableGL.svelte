@@ -3,7 +3,7 @@
   import type { PlayerView } from '../../../engine/view';
   import { PERSPECTIVE_RATIO, TILT_DEG } from '../tilt';
   import { collectTiles, riichiSticks, seatPos, stickLayout, type TileSpec } from './collect';
-  import { computeMotions, roundKey } from '../board-motion';
+  import { computeMotions, roundKey, sameRound } from '../board-motion';
   import { handOrigins, stageGeometry } from '../hand-origins';
   import { boardTiming } from '../../motion';
   import type { TableScene } from './scene';
@@ -55,7 +55,7 @@
       handOrigins(stageGeometry(stage, size, true), view.seat),
       boardTiming(),
       Math.random,
-      round === prevRound,
+      sameRound(prevRound, round),
     );
     prevTiles = tiles;
     prevRound = round;

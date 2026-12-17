@@ -252,7 +252,7 @@
     display: flex;
     justify-content: space-between;
     padding: 6px 0;
-    font-size: 18px;
+    font-size: 21px;
     break-inside: avoid;
   }
   .yaku li span + span {
@@ -443,7 +443,7 @@
     }
     .yaku li {
       padding: 3px 0;
-      font-size: 16px;
+      font-size: 18px;
     }
     .summary :global(.flow) {
       margin-top: 0;

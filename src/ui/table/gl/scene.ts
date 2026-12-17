@@ -449,7 +449,12 @@ export function createTableScene(canvas: HTMLCanvasElement, onReady: () => void)
   /** 卓から消える牌（自分が取った嶺上牌）: 持ち上げながら薄くする */
   let exits: { spec: TileSpec; start: number; dur: number }[] = [];
 
-  function startMotions(motions: readonly Motion[], now: number): void {
+  const qFace = new Quaternion();
+  const xAxis = new Vector3(1, 0, 0);
+
+  function startMotions(motions: readonly Motion[], now: number, tiltDeg: number): void {
+    // 画面に正対する向き（卓の傾きの分だけ手前へ起こす）。自分の手牌（HTML）の牌と同じ見た目から動き始める
+    qFace.setFromAxisAngle(xAxis, (tiltDeg * Math.PI) / 180);
     for (const mo of motions) {
       if (mo.duration <= 0) continue;
       if (mo.kind === 'exit') {
@@ -474,11 +479,21 @@ export function createTableScene(canvas: HTMLCanvasElement, onReady: () => void)
       mat.decompose(a.p, a.q, a.s);
       const w = mo.from.w;
       // 自分の手牌（卓の手前の外）から来る牌は、卓の縁を越えるように浮かせて下ろす
-      const fromMyHand = mo.from.zone === 'hand' && !mo.from.standing && mo.kind !== 'reveal' && !live;
+      const fromMyHand = mo.from.zone === 'hand' && !mo.from.standing && !live;
+      // 自分の倒牌: 手牌の平らな牌がそのまま立体の牌になり、卓の手前へ倒れ込む
+      const myReveal = fromMyHand && mo.kind === 'reveal';
+      if (myReveal) a.q.premultiply(qFace);
       if (mo.kind === 'draw') a.lift = 1.6 * w;
-      else if (fromMyHand) a.lift = 1.2 * w;
-      a.arc =
-        mo.kind === 'reveal' ? 0.4 * w : mo.kind === 'draw' ? 0 : mo.kind === 'flip' ? 0.7 * w : 0.5 * w;
+      else if (fromMyHand && !myReveal) a.lift = 1.2 * w;
+      a.arc = myReveal
+        ? 0.5 * w
+        : mo.kind === 'reveal'
+          ? 0.4 * w
+          : mo.kind === 'draw'
+            ? 0
+            : mo.kind === 'flip'
+              ? 0.7 * w
+              : 0.5 * w;
       a.spin = mo.kind === 'reveal' || mo.kind === 'flip';
       anims.set(mo.key, a);
     }
@@ -557,7 +572,7 @@ export function createTableScene(canvas: HTMLCanvasElement, onReady: () => void)
     const key = JSON.stringify([cam, viewW, viewH, tiles, sticks, slots]);
     if (!force && key === lastKey && motions.length === 0) return;
     lastKey = key;
-    startMotions(motions, performance.now());
+    startMotions(motions, performance.now(), cam.tiltDeg);
     lastTiles = tiles;
     lastSticks = sticks;
     lastSlots = slots;

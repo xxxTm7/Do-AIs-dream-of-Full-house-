@@ -99,6 +99,12 @@
 </script>
 
 <div class="screen">
+  <!-- 立体の卓は画面全体の canvas に描く。倒牌で自分の手牌（下の HandBar）から卓へ牌を動かすため -->
+  {#if gl && areaW > 0}
+    <div class="gl-layer">
+      <TableGL {view} board={boardEl} stage={stageEl} size={boardSize} onFail={() => (glFailed = true)} />
+    </div>
+  {/if}
   <header class="top">
     <button class="btn btn-quiet menu" onclick={onExit}>中断してタイトルへ</button>
     {#if ctrl.saveFailed}<span class="warn" role="status">この端末に途中経過を保存できません</span>{/if}
@@ -110,9 +116,6 @@
     bind:clientHeight={areaH}
   >
     <div class="giant" aria-hidden="true">{giant}</div>
-    {#if gl && areaW > 0}
-      <TableGL {view} board={boardEl} stage={stageEl} size={boardSize} onFail={() => (glFailed = true)} />
-    {/if}
     {#if areaW > 0}<Board
         {view}
         size={boardSize}
@@ -147,7 +150,7 @@
     {#if display.showWaits}<div class="assist-wrap">
         <AssistLine info={assist} preview={preview !== null} />
       </div>{/if}
-    <HandBar {view} {legal} {riichiMode} onDiscard={discard} onPreview={(t) => (preview = t)} />
+    <HandBar {view} {legal} {riichiMode} toTable={gl} onDiscard={discard} onPreview={(t) => (preview = t)} />
   </div>
   {#if ctrl.waitingNext || view.pending.kind === 'gameEnd'}
     <ResultOverlay {view} onNext={() => ctrl.next()} {onExit} />
@@ -211,6 +214,13 @@
   }
   .top {
     grid-row: 1;
+  }
+  /* 立体の卓の canvas。卓の文字（点数・発声）は Board の DOM がこの上に重ねる */
+  .gl-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
   }
   /* 背景の局の文字。輪郭だけを細い線で描き、牌や数字の邪魔をしない */
   .giant {

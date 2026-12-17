@@ -184,13 +184,27 @@ export function computeMotions(
   return out;
 }
 
-/** 局を見分ける名前（局が変わったら牌を動かさない） */
+/**
+ * 局を見分ける名前（局が変わったら牌を動かさない）。
+ * 局が終わった盤面（和了・流局・連荘の確認）では、エンジンがもう次の局の場（table）にしているので、
+ * 「end:」を付けて区別する。局の途中から終わりへは同じ局として動かし（倒牌・ロンの和了牌）、
+ * 終わりから次の局へは動かさない（sameRound）
+ */
 export function roundKey(view: {
   extension: boolean;
   table: { roundWind: number; roundNumber: number; honba: number };
+  pending: { kind: string };
 }): string {
   const t = view.table;
-  return `${view.extension}-${t.roundWind}-${t.roundNumber}-${t.honba}`;
+  const key = `${view.extension}-${t.roundWind}-${t.roundNumber}-${t.honba}`;
+  const ended =
+    view.pending.kind === 'roundEnd' || view.pending.kind === 'yame' || view.pending.kind === 'gameEnd';
+  return ended ? `end:${key}` : key;
+}
+
+/** 前の盤面（prev）と今の盤面（next）が同じ局か。局の途中から終わりへ移ったときも同じ局とみなす */
+export function sameRound(prev: string, next: string): boolean {
+  return prev === next || (prev !== '' && !prev.startsWith('end:') && next.startsWith('end:'));
 }
 
 /** 0〜1 の進み具合の曲線（出だしが速く、なめらかに止まる） */
