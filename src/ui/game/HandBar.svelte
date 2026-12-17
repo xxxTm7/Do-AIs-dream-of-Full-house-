@@ -13,11 +13,13 @@
     legal: PlayerAction[];
     /** 立直の打牌を選んでいる */
     riichiMode: boolean;
+    /** 立体の卓: 倒牌では牌を卓の手前へ動かす（卓の側が描く）ので、ここでは手牌を隠す */
+    toTable?: boolean;
     onDiscard: (tile: TileId, riichi: boolean) => void;
     /** 切る牌の検討（ホバー・1回目のタップ） */
     onPreview?: (tile: TileId | null) => void;
   }
-  let { view, legal, riichiMode, onDiscard, onPreview }: Props = $props();
+  let { view, legal, riichiMode, toTable = false, onDiscard, onPreview }: Props = $props();
 
   const r = $derived(view.round);
   const red = $derived(view.rules.redFives);
@@ -86,7 +88,8 @@
   <!-- 幅は手牌14枚＋ツモの間隔で固定し、左詰めにする。打牌・ツモ・理牌で牌の位置がずれない -->
   <div
     class="row"
-    class:toppled={reveal !== null}
+    class:toppled={reveal !== null && !toTable}
+    class:moved={reveal !== null && toTable}
     class:blur={toppleBlur}
     style:--topple-ms="{toppleMs}ms"
     style:--topple-step="{Math.round(toppleMs * 0.07)}ms"
@@ -231,6 +234,10 @@
     100% {
       filter: none;
     }
+  }
+  /* 立体の卓の倒牌: 牌は卓の手前へ移るので、手牌の場所は空けておく（高さは変えない） */
+  .moved .slot {
+    visibility: hidden;
   }
   /* 立直で切れる牌: 白い線で囲む */
   .riichi-mode .slot:not(:disabled) :global(.tile) {

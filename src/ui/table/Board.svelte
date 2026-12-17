@@ -13,7 +13,7 @@
   import { tick } from 'svelte';
   import type { TileId } from '../../engine/tile';
   import { collectTiles, type TileSpec } from './gl/collect';
-  import { computeMotions, roundKey } from './board-motion';
+  import { computeMotions, roundKey, sameRound } from './board-motion';
   import { animateDom } from './dom-motion';
   import { handOrigins, stageGeometry } from './hand-origins';
   import { boardTiming } from '../motion';
@@ -64,7 +64,8 @@
   );
   const ROT = [0, -90, 180, 90];
 
-  // 局の終わり: 和了した人・聴牌の人の手牌を倒して見せる（自分の手牌は HandBar が倒す）
+  // 局の終わり: 和了した人・聴牌の人の手牌を倒して見せる。
+  // 自分の手牌は、平面では HandBar がその場で倒し、立体（WebGL）の卓では卓の手前に置いて倒す
   const sortTiles = (ts: readonly TileId[]): TileId[] => [...ts].sort((a, b) => a - b);
   const revealed = $derived.by(() => {
     // 盤面ごとに作り直す値なので、Svelte の反応する Map にはしない
@@ -119,7 +120,7 @@
           handOrigins(g, view.seat),
           boardTiming(),
           Math.random,
-          round === prevRound,
+          sameRound(prevRound, round),
         );
         animateDom(motions, next, els, { filters: mode === 'flat' });
       }
@@ -164,7 +165,8 @@
             {#if p}
               <div class="river"><River discards={p.discards} {red} {lastTile} hidden={taken} /></div>
               <div class="wall"><WallSide stacks={walls[seat] ?? []} {red} /></div>
-              {#if pos !== 0 && open}
+              <!-- 自分の倒牌は、立体の卓では手牌（HandBar）から卓の手前へ動かして倒す。平面では HandBar がその場で倒す -->
+              {#if open && (pos !== 0 || gl)}
                 <div class="hand open" aria-label="倒牌">
                   {#each open.hand as t (t)}
                     <Tile tile={t} {red} />
