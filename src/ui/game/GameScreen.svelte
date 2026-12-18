@@ -283,6 +283,15 @@
     position: relative;
     padding-bottom: 6px;
   }
+  /* 待ちの表示は立体の卓の canvas（.gl-layer）より手前に出す。卓の手前の縁が下へ張り出して隠していた */
+  .assist-wrap {
+    position: relative;
+    z-index: 3;
+    /* 卓の縁に文字がかかっても読めるよう、背景色のにじみで縁取る */
+    text-shadow:
+      0 0 3px oklch(13% 0.05 262),
+      0 0 8px oklch(13% 0.05 262);
+  }
   /* 行動ボタンは手牌の上に重ねて出す（出たり消えたりしても卓の大きさが変わらないように） */
   .actions {
     position: absolute;
