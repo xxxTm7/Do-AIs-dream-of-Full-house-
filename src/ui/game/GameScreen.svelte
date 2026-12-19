@@ -108,6 +108,13 @@
   <header class="top">
     <button class="btn btn-quiet menu" onclick={onExit}>中断してタイトルへ</button>
     {#if ctrl.saveFailed}<span class="warn" role="status">この端末に途中経過を保存できません</span>{/if}
+    {#if ctrl.miai?.phase === 'loading'}
+      <span class="warn" role="status">
+        Miai 読込中{ctrl.miai.total ? ` ${Math.floor((100 * ctrl.miai.loaded) / ctrl.miai.total)}%` : ''}
+      </span>
+    {:else if ctrl.miai?.phase === 'failed'}
+      <span class="warn" role="status" title={ctrl.miai.error}>Miai を読み込めません</span>
+    {/if}
   </header>
   <div
     class="area"

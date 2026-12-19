@@ -7,3 +7,6 @@ dist/
 *.log
 .DS_Store
 coverage/
+# Miai のモデル（scripts/fetch-miai-models.mjs が取得・分割する）
+.cache/
+public/miai/

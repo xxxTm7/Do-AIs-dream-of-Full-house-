@@ -15,6 +15,11 @@ import {
 import { GameRunner, type RunnerNote } from '../../runner/runner';
 import { aiSeatSeed } from '../../runner/seed';
 import { WorkerAiPlayer } from '../../runner/worker-ai';
+import { MiaiPlayer } from '../../runner/miai-ai';
+import { MiaiPool, WorkerBackend, workerCount, type MiaiStatus } from '../../ai/miai/engine';
+import { loadModel } from '../../ai/miai/model';
+import { currentRound, paifuToMjai } from '../../runner/miai-replay';
+import type { Paifu } from '../../engine/paifu';
 import type { Action, GameEvent } from '../../engine/actions';
 import { aiPaceFactor, motionMs } from '../display.svelte';
 import { TILE_MOVE_MS } from '../motion';
@@ -70,6 +75,7 @@ const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 class PacedAiPlayer implements Player {
   constructor(private readonly inner: Player) {}
   async decide(req: DecisionRequest, ctx: DecisionContext): Promise<Decision> {
+    const started = performance.now();
     const decision = await this.inner.decide(req, ctx);
     const t = decision.action.type;
     if (t !== 'pass') {
@@ -79,9 +85,13 @@ class PacedAiPlayer implements Player {
           : t === 'pon' || t === 'chi' || t === 'minkan'
             ? AI_PACE.call
             : AI_PACE.other;
-      await sleep(base * aiPaceFactor() * jitter());
+      // 考えるのにかかった時間（Miai は 1 手に 0.1 秒以上かかる）は間に含める
+      await sleep(base * aiPaceFactor() * jitter() - (performance.now() - started));
     }
     return decision;
+  }
+  observe(events: GameEvent[], view: PlayerView): void {
+    this.inner.observe?.(events, view);
   }
   dispose(): void {
     this.inner.dispose?.();
@@ -118,6 +128,9 @@ export class GameController {
   private proceed: (() => void) | null = null;
   private readonly runner: GameRunner;
   private readonly players: Player[];
+  private readonly miaiPool: MiaiPool | null;
+  /** Miai（上級）の読み込みの状況。上級の席がなければ null */
+  miai = $state.raw<MiaiStatus | null>(null);
   private disposed = false;
 
   constructor(setup: GameSetup, resume?: ResumeData) {
@@ -127,10 +140,24 @@ export class GameController {
     this.state = initial;
     this.bankMs = (setup.rules.timeLimit?.bankSec ?? 0) * 1000;
     const useWorker = typeof Worker !== 'undefined';
+    const miaiSeats = setup.levels.filter((l) => l === 'advanced').length;
+    this.miaiPool = useWorker && miaiSeats > 0 ? this.startMiai(miaiSeats) : null;
+    const resumeRound = resume
+      ? (seat: Seat) => currentRound(paifuToMjai(this.resumePaifu(resume), seat).events)
+      : null;
     this.players = setup.levels.map((level, seat) => {
       if (level === null) return new HumanPlayer(this);
       const seed = aiSeatSeed(setup.seed, seat);
-      return new PacedAiPlayer(useWorker ? new WorkerAiPlayer(level, seed) : new LocalAiPlayer(level, seed));
+      const ai = useWorker ? new WorkerAiPlayer(level, seed) : new LocalAiPlayer(level, seed);
+      if (level !== 'advanced' || !this.miaiPool) return new PacedAiPlayer(ai);
+      // 上級は Miai。従来の上級 AI は読み込みに失敗したときなどの代打ち
+      const s = seat as Seat;
+      return new PacedAiPlayer(
+        new MiaiPlayer(s, setup.rules, this.miaiPool, ai, {
+          round: resumeRound?.(s) ?? [],
+          view: resume ? toPlayerView(initial, s) : null,
+        }),
+      );
     });
     this.runner = new GameRunner(initial, {
       players: this.players,
@@ -164,6 +191,21 @@ export class GameController {
         this.waitingNext = false;
       },
     });
+  }
+
+  private startMiai(seats: number): MiaiPool {
+    const players = this.setup.rules.players;
+    this.miai = { phase: 'loading', loaded: 0, total: null };
+    const backends = Array.from({ length: workerCount(seats) }, () => new WorkerBackend());
+    return new MiaiPool(
+      backends,
+      () => loadModel(players, (loaded, total) => (this.miai = { phase: 'loading', loaded, total })),
+      (s) => (this.miai = s),
+    );
+  }
+
+  private resumePaifu(resume: ResumeData): Paifu {
+    return { version: 1, rules: this.setup.rules, seed: this.setup.seed, actions: resume.actions };
   }
 
   async start(): Promise<void> {
@@ -303,6 +345,7 @@ export class GameController {
     this.stopClock();
     this.runner.stop();
     this.players.forEach((p) => p.dispose?.());
+    this.miaiPool?.dispose();
     // 待っている Promise を解放する（stop 済みなので行動は適用されない）
     this.next();
     this.answer = null;

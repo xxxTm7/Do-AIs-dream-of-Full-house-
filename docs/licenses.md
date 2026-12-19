@@ -20,6 +20,17 @@ SIL Open Font License 1.1 はフォントの利用・同梱・再配布ができ
 | three | MIT | 立体の卓の WebGL 描画（設定で「卓 立体」のときだけ読み込む） |
 | @types/three | MIT | 型（開発用） |
 
+## 配布物に含まれる AI（上級: Miai）
+
+| もの | 作者 | ライセンス | 場所 |
+| --- | --- | --- | --- |
+| 推論エンジン [Mikiri](https://github.com/nanomena/mikiri)（v2612 を WebAssembly にビルド） | nanomena | MIT | `vendor/mikiri/`（`scripts/build-mikiri-wasm.sh` で作る） |
+| モデルの重み（三麻 `riichi-3p-2612`・四麻 `riichi-4p-2612`） | nanomena | Miai Model License 1.0 | ビルド時に `scripts/fetch-miai-models.mjs` が GitHub の release から取得し、`dist/miai/` に分割して置く（リポジトリには入れない） |
+
+- Miai Model License 1.0 は、商用を含めて重みの利用・再配布ができる。重みを配布する（このサイトはブラウザに重みを配る）ときの条件は、同じライセンスで渡すこと、ライセンス文と著作権表示を付けること、「Miai Mahjong by nanomena」と https://riichi.miai.moe/ を表記すること。重みを改変・蒸留したものを配るときは、その旨と内容も書く（このプロジェクトは改変していない。配信のために分割しているだけで、ブラウザで結合し SHA-256 を元のファイルと照合する）
+- ライセンス文は `dist/miai/MODEL-LICENSE.txt` として重みと一緒に配り、ゲーム内の rule 画面（役と遊び方）のクレジットと README にも表記した
+- Tm がダウンロードした Miai Riichi Viewer（CPAL-1.0）のコードは使っていない。使うのは MIT の Mikiri と重みだけ
+
 ## 開発用の依存（Svelte のランタイムだけが配布物に含まれる）
 
 | パッケージ | ライセンス | 用途 |

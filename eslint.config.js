@@ -5,7 +5,7 @@ import globals from 'globals';
 import svelteConfig from './svelte.config.js';
 
 export default tseslint.config(
-  { ignores: ['dist/', 'node_modules/', '.wrangler/'] },
+  { ignores: ['dist/', 'node_modules/', '.wrangler/', 'vendor/', '.cache/', 'public/miai/'] },
   js.configs.recommended,
   ...tseslint.configs.strict,
   ...svelte.configs.recommended,
