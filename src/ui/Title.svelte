@@ -231,7 +231,7 @@
                 <span class="pick vacant">{o.name}<b>空席</b></span>
               {:else}
                 <label class="pick">
-                  {o.name}<b>{AI_LEVEL_NAMES[levels[o.idx] ?? 'beginner']}</b>
+                  {o.name}<b>{AI_LEVEL_NAMES[levels[o.idx] ?? 'advanced']}</b>
                   <select
                     value={levels[o.idx]}
                     onchange={(e) => setLevel(o.idx, e.currentTarget.value as AiLevel)}

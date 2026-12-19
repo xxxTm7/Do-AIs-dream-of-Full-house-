@@ -47,7 +47,7 @@ export function loadPrefs(): Prefs {
   const levels =
     Array.isArray(x?.levels) && x.levels.length === 3 && x.levels.every((l) => AI_LEVELS.includes(l))
       ? [...x.levels]
-      : (['beginner', 'beginner', 'beginner'] as AiLevel[]);
+      : (['advanced', 'advanced', 'advanced'] as AiLevel[]);
   return { players, levels };
 }
 

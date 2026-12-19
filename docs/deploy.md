@@ -22,11 +22,15 @@
 - `send_metrics: false` で、デプロイ時に wrangler の利用統計（匿名の端末 ID・OS・コマンド名など）を送らないようにしています。ただし wrangler 4.173.1 で確認したところ、この設定があっても自動設定（autoconfig）関連の一部のイベントは送信されました。すべて止めるには、Workers Builds の「変数とシークレット」（ビルド用）に `WRANGLER_SEND_METRICS` = `false` を追加する（手元の確認では、この環境変数ですべて止まった）
 - デプロイログの「Total Upload: 0.3 KiB 前後」は Worker のスクリプト部分の大きさです。このプロジェクトはスクリプトを持たないため小さいのが正常で、ゲーム本体は「Uploaded N of N assets」の静的アセット（index.html と assets/ の JS・CSS・Worker）です。ファイル内容に変化がないアセットは再アップロードされません
 
+## Miai のモデル
+
+`npm run build` の前（prebuild）に `scripts/fetch-miai-models.mjs` が、Miai の重み（三麻・四麻、各約50MB）を GitHub の release（nanomena/mikiri v2612）から取得し、SHA-256 を確かめて `public/miai/` に 20MiB ずつ分けて置く。Workers の静的アセットは 1 ファイル 25MiB までのため。ビルド環境から github.com への通信が要る。ブラウザは対局を始めたときに分割ファイルを取得し（2 回目からは Cache Storage から読む）、結合して SHA-256 を確かめる。
+
 ## 配信するヘッダー
 
 `public/_headers` がビルドで `dist/_headers` にコピーされ、静的アセットの応答に付きます。
 
-- CSP: 自サイト以外からのスクリプト・スタイル・通信・埋め込みをすべて禁止（`default-src 'none'`）。AI の Web Worker は `worker-src 'self'`
+- CSP: 自サイト以外からのスクリプト・スタイル・通信・埋め込みをすべて禁止（`default-src 'none'`）。AI の Web Worker は `worker-src 'self'`。上級の AI（Miai）の WebAssembly を動かすため `script-src` に `'wasm-unsafe-eval'` を付けている（WebAssembly のコンパイルだけを許し、JavaScript の eval は許さない）
 - `X-Frame-Options: DENY`・`frame-ancestors 'none'`（他サイトへの埋め込み禁止）、`nosniff`、`Referrer-Policy: no-referrer`、`Permissions-Policy`（カメラ・マイク・位置情報などを使わない）
 - `/assets/*` はファイル名にハッシュが付くため長期キャッシュ
 

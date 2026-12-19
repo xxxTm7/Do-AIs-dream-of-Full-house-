@@ -1,4 +1,5 @@
-import type { PlayerAction } from '../engine/actions';
+import type { GameEvent, PlayerAction } from '../engine/actions';
+import type { PlayerView } from '../engine/view';
 import type { DecisionRequest } from '../ai/types';
 
 export type { DecisionRequest };
@@ -17,6 +18,11 @@ export interface Decision {
 /** 人間と AI に共通の席のインターフェース。受け取るのは PlayerView と合法手だけ */
 export interface Player {
   decide(req: DecisionRequest, ctx: DecisionContext): Promise<Decision>;
+  /**
+   * 行動が適用されるたびに呼ぶ（任意）。events はこの席向けに伏せたもの、view は適用後の視点。
+   * 対局の流れを自分で追う AI（Miai）が使う。待たずに返す
+   */
+  observe?(events: GameEvent[], view: PlayerView): void;
   dispose?(): void;
 }
 

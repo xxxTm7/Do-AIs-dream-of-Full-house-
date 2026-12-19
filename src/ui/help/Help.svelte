@@ -107,6 +107,22 @@
       </a>）。牌の表と絵柄を1枚に合成し、裏面の色を赤から青に変え、ファイルを軽量化して使っています。
     </p>
     <p class="credit">
+      上級の AI: <a href="https://riichi.miai.moe/" target="_blank" rel="noopener noreferrer">Miai Mahjong</a>
+      by nanomena。推論エンジン<a
+        href="https://github.com/nanomena/mikiri"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Mikiri
+      </a>（MIT License）とモデルの重み（<a
+        href="/miai/MODEL-LICENSE.txt"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Miai Model License 1.0
+      </a>）を改変せずに使っています。
+    </p>
+    <p class="credit">
       フォント: Geist・Geist Mono（The Geist Project Authors）、IBM Plex Sans JP（IBM Corp.）。いずれも<a
         href="https://openfontlicense.org/"
         target="_blank"

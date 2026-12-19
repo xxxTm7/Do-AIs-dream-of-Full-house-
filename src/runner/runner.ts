@@ -3,7 +3,7 @@ import { legalActions, legalSystemActions, sameAction } from '../engine/legal';
 import type { Paifu } from '../engine/paifu';
 import { apply } from '../engine/reducer';
 import type { GameState, Seat } from '../engine/state';
-import { toPlayerView } from '../engine/view';
+import { redactEvent, toPlayerView } from '../engine/view';
 import { defaultAction, type Decision, type Player } from './player';
 
 export interface RunnerNote {
@@ -142,6 +142,14 @@ export class GameRunner {
     const { state, events } = apply(this.current, action);
     this.current = state;
     this.actions.push(action);
+    this.opts.players.forEach((p, seat) => {
+      if (!p.observe) return;
+      const s = seat as Seat;
+      p.observe(
+        events.map((e) => redactEvent(e, s)),
+        toPlayerView(state, s),
+      );
+    });
     await this.opts.onApplied?.({ action, events, state });
   }
 }
