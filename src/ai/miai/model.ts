@@ -32,6 +32,7 @@ export async function loadModel(
   onProgress: (loaded: number, total: number) => void = () => undefined,
 ): Promise<Uint8Array> {
   const manifest = await fetchManifest();
+  void pruneModelCaches(manifest.release).catch(() => undefined);
   const info = manifest.models[players === 3 ? '3' : '4'];
   const cache =
     typeof caches === 'undefined' ? null : await caches.open(`miai-${manifest.release}`).catch(() => null);
