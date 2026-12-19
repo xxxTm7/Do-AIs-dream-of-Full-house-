@@ -12,10 +12,16 @@
   import Help from './ui/help/Help.svelte';
   import NavRail from './ui/NavRail.svelte';
   import { unlockAudio } from './ui/sound';
+  import ReviewPage from './ui/review/ReviewPage.svelte';
+  import { findGame, type FinishedGame } from './storage/games';
 
   const prefs = loadPrefs();
   let ctrl = $state<GameController | null>(null);
-  let screen = $state<'title' | 'rules' | 'settings' | 'stats' | 'help'>('title');
+  let screen = $state<'title' | 'rules' | 'settings' | 'stats' | 'help' | 'review'>('title');
+  /** 検討している対局（screen が review のとき） */
+  let reviewing = $state.raw<FinishedGame | null>(null);
+  /** 検討を閉じたときに戻る画面 */
+  let reviewFrom = $state<'title' | 'stats'>('title');
   let canResume = $state(hasSave());
   let message = $state('');
   // 丸ごと差し替えるだけなので raw（Proxy にしない。structuredClone できるように）
@@ -60,6 +66,25 @@
     ctrl = null;
     canResume = hasSave();
   }
+
+  function openReview(id: string, from: 'title' | 'stats') {
+    const g = findGame(id);
+    ctrl = null;
+    canResume = hasSave();
+    if (!g) {
+      message = '牌譜が見つかりません';
+      screen = 'title';
+      return;
+    }
+    reviewing = g;
+    reviewFrom = from;
+    screen = 'review';
+  }
+
+  function closeReview() {
+    reviewing = null;
+    screen = reviewFrom;
+  }
 </script>
 
 <!-- 効果音は最初の操作の後でないと鳴らせない -->
@@ -67,18 +92,28 @@
 
 {#if ctrl}
   {#key ctrl}
-    <GameScreen {ctrl} onExit={exit} />
+    <GameScreen {ctrl} onExit={exit} onReview={(id) => openReview(id, 'title')} />
   {/key}
 {:else}
   <!-- 対局画面以外: 左（縦長の狭い画面では下）のアイコンの列でページを行き来する -->
-  <NavRail current={screen === 'rules' ? null : screen} onNavigate={(p) => (screen = p)} />
+  <NavRail
+    current={screen === 'rules' ? null : screen === 'review' ? 'stats' : screen}
+    onNavigate={(p) => {
+      reviewing = null;
+      screen = p;
+    }}
+  />
   <div class="shell">
     {#if screen === 'rules'}
       <RuleEditor {rules} onChange={setRules} onClose={() => (screen = 'title')} />
     {:else if screen === 'settings'}
       <Settings onClose={() => (screen = 'title')} />
     {:else if screen === 'stats'}
-      <Stats onClose={() => (screen = 'title')} />
+      <Stats onClose={() => (screen = 'title')} onReview={(id) => openReview(id, 'stats')} />
+    {:else if screen === 'review' && reviewing}
+      {#key reviewing.id}
+        <ReviewPage game={reviewing} onClose={closeReview} />
+      {/key}
     {:else if screen === 'help'}
       <Help {rules} onClose={() => (screen = 'title')} />
     {:else}

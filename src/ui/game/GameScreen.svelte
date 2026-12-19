@@ -22,8 +22,10 @@
   interface Props {
     ctrl: GameController;
     onExit: () => void;
+    /** 終局後、残した牌譜の検討を開く */
+    onReview?: (id: string) => void;
   }
-  let { ctrl, onExit }: Props = $props();
+  let { ctrl, onExit, onReview }: Props = $props();
 
   const view = $derived(ctrl.view);
   const doraKinds = $derived(
@@ -160,7 +162,12 @@
     <HandBar {view} {legal} {riichiMode} toTable={gl} onDiscard={discard} onPreview={(t) => (preview = t)} />
   </div>
   {#if ctrl.waitingNext || view.pending.kind === 'gameEnd'}
-    <ResultOverlay {view} onNext={() => ctrl.next()} {onExit} />
+    <ResultOverlay
+      {view}
+      onNext={() => ctrl.next()}
+      {onExit}
+      onReview={ctrl.finishedId && onReview ? () => onReview(ctrl.finishedId!) : undefined}
+    />
   {/if}
 </div>
 

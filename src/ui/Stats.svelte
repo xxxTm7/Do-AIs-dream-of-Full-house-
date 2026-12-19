@@ -1,12 +1,24 @@
 <script lang="ts">
   import { clearStats, loadStats, type PlayerStats } from '../storage/stats';
+  import { listGames } from '../storage/games';
   import RankDonut from './stats/RankDonut.svelte';
   import RankLine from './stats/RankLine.svelte';
 
   interface Props {
     onClose: () => void;
+    /** 残してある牌譜の検討を開く */
+    onReview?: (id: string) => void;
   }
-  let { onClose }: Props = $props();
+  let { onClose, onReview }: Props = $props();
+  const games = listGames();
+  const shownGames = $derived(games.filter((g) => g.paifu.rules.players === mode));
+  const when = (t: number) =>
+    new Date(t).toLocaleString('ja-JP', {
+      month: 'numeric',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
   const initial = loadStats();
   let stats = $state(initial);
   let confirming = $state(false);
@@ -112,6 +124,23 @@
     {/key}
   {/if}
 
+  {#if onReview && shownGames.length > 0}
+    <section class="card games" aria-labelledby="games-title">
+      <h2 id="games-title" class="ch-num">牌譜</h2>
+      <ol class="game-list">
+        {#each shownGames as g (g.id)}
+          <li>
+            <span class="g-when">{when(g.finishedAt)}</span>
+            <span class="g-len">{g.paifu.rules.length === 'tonpuu' ? '東風' : '半荘'}</span>
+            <span class="g-rank">{(g.ranks[g.humanSeat] ?? 0) + 1}<small>位</small></span>
+            <span class="g-score">{(g.scores[g.humanSeat] ?? 0).toLocaleString('ja-JP')}</span>
+            <button class="ch-close g-open" onclick={() => onReview(g.id)}>Review</button>
+          </li>
+        {/each}
+      </ol>
+    </section>
+  {/if}
+
   <footer class="reset">
     {#if confirming}
       <span>すべての戦績を消します</span>
@@ -140,7 +169,7 @@
     --rank-3: oklch(65% 0.1 252);
     --rank-4: oklch(52% 0.11 262);
     display: grid;
-    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-rows: auto auto minmax(0, 1fr) auto auto;
     gap: 28px;
     min-height: 100%;
     padding-bottom: max(16px, env(safe-area-inset-bottom));
@@ -275,6 +304,45 @@
     color: var(--ink-2);
   }
 
+  .games {
+    grid-template-rows: auto auto;
+  }
+  .game-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .game-list li {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) 56px 64px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    min-height: 52px;
+    border-bottom: var(--rule-hair) solid var(--rule-2);
+    font-family: var(--font-figure);
+    font-weight: 300;
+  }
+  .g-when {
+    font-size: 15px;
+  }
+  .g-len {
+    font-family: var(--font-body);
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .g-rank {
+    font-size: 24px;
+  }
+  .g-rank small {
+    margin-left: 2px;
+    font-family: var(--font-body);
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .g-score {
+    font-size: 17px;
+    text-align: right;
+  }
   .reset {
     display: flex;
     flex-wrap: wrap;
