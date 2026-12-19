@@ -27,6 +27,7 @@ import { AUTO_OFF, autoAction, type AutoPlay } from './auto-play';
 import { playCall, playRiichi, playTile, playWin } from '../sound';
 import { clearSave, saveGame } from '../../storage/save';
 import { recordGame } from '../../storage/stats';
+import { storeFinishedGame } from '../../storage/games';
 
 export interface GameSetup {
   rules: RuleConfig;
@@ -115,6 +116,8 @@ export class GameController {
   /** 局の結果の表示中（「次へ」待ち） */
   waitingNext = $state(false);
   saveFailed = $state(false);
+  /** 終局後に残した牌譜の id（検討画面を開くのに使う）。残せなかったら null */
+  finishedId = $state<string | null>(null);
   /** 持ち時間（ms）。持ち時間なしのルールや、手番でないときは null */
   clock = $state.raw<{ turn: number; bank: number } | null>(null);
   /** 自動和了・鳴きなし・ツモ切り・自動北抜き（その局の間だけ有効。局が始まるたびにオフに戻す） */
@@ -215,6 +218,12 @@ export class GameController {
       if (this.state.pending.kind === 'gameEnd') {
         clearSave();
         recordGame(this.state, this.runner.actions, this.humanSeat);
+        const saved = storeFinishedGame(
+          { paifu: this.runner.paifu(), humanSeat: this.humanSeat, levels: this.setup.levels },
+          this.state.pending.result.standings,
+          Date.now(),
+        );
+        this.finishedId = saved?.id ?? null;
       }
     }
   }

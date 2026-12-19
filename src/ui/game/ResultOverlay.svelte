@@ -14,8 +14,10 @@
     view: PlayerView;
     onNext: () => void;
     onExit: () => void;
+    /** 終局後に牌譜の検討を開く（牌譜を残せなかったときは渡さない） */
+    onReview?: (() => void) | undefined;
   }
-  let { view, onNext, onExit }: Props = $props();
+  let { view, onNext, onExit, onReview }: Props = $props();
   const red = $derived(view.rules.redFives);
   const n = $derived(view.rules.players);
 
@@ -171,7 +173,14 @@
           {/each}
         </tbody>
       </table>
-      <button class="btn btn-primary next" onclick={onExit}>タイトルへ戻る</button>
+      <div class="final-actions">
+        {#if onReview}
+          <button class="btn btn-primary" onclick={onReview}>Review</button>
+        {/if}
+        <button class={['btn', onReview ? 'btn-quiet' : 'btn-primary']} onclick={onExit}>
+          タイトルへ戻る
+        </button>
+      </div>
     </div>
   </div>
 {/if}
@@ -406,6 +415,17 @@
     display: flex;
     margin: 20px auto 0;
     min-width: 200px;
+    font-size: 18px;
+  }
+  /* 終局: 検討とタイトルへ戻るを並べる */
+  .final-actions {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 20px;
+  }
+  .final-actions .btn {
+    min-width: 180px;
     font-size: 18px;
   }
   /* 「次へ」は枠の下端に留め、内容が長くてもスクロールせずに押せるようにする */
