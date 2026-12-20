@@ -89,7 +89,7 @@ AI(Web Worker) ──┼─ PlayerView・合法手 ─▶ runner ─ Action ─�
   - 背景: 明るさの分布（今は漂う光の塊。写真・モデルの画像を渡すとその明るさ）を、ぼけた色の面と、明るい所だけに並ぶ文字の粒で描く（`src/ui/title/glyph-field.ts`）。文字は少しずつ入れ替わる。細い線と粒子のノイズを重ねる。卓の画面は配色だけ合わせた
   - 対局画面（2026-12-14、作成者が 4 案から選んだ「大きな数字の誌面」）: 卓に枠と方眼を置かず、上下に細い線だけ。背景に局（東1 など）の大きな輪郭文字、縁に縦書きの等幅の注記（局と本場、題名。狭い画面では出さない）。局と点数は細い等幅の数字で大きく、手牌の下に 01〜14 の番号（背の低い画面では出さない）。供託・王牌は左の縦線だけ、自動操作は下線だけで地を置かない
 - 牌: FluffyStuff の [riichi-mahjong-tiles](https://github.com/FluffyStuff/riichi-mahjong-tiles)（CC BY 4.0）。2026-12-14 に自作 SVG から差し替えた。表と絵柄を合成・軽量化した SVG を `src/assets/tiles/` に置き、`<img>` で表示する。赤五は絵柄が赤く、点の印もある。裏面は配色に合わせて青に変えた（元は赤）。クレジットはゲーム内の rule 画面（役と遊び方）と README に表記
-- 文字: Geist Mono 300（見出し）・500（点数・枚数）、Geist 400・500・600（本文・操作の欧文）、IBM Plex Sans JP 400・500（和文）。すべて SIL OFL 1.1 で、@fontsource のパッケージからセルフホストする（CSP の font-src は 'self'）。和文は unicode-range で分かれていて、画面に出た字を含むファイルだけ読み込む
+- 文字: Geist Mono 300（見出し）・500（点数・枚数）、Geist 400・500・600（本文・操作の欧文）、IBM Plex Sans JP 400・500（和文）、タイトル画面の見出しは Big Shoulders Display 900（大文字）・副題は Dela Gothic One 400。すべて SIL OFL 1.1 で、@fontsource のパッケージからセルフホストする（CSP の font-src は 'self'）。和文は unicode-range で分かれていて、画面に出た字を含むファイルだけ読み込む
 - 音: 音源ファイルは使わず Web Audio で合成（打牌の乾いた音、鳴きの2音、立直の単音、和了の分散和音）
 
 ## セキュリティ

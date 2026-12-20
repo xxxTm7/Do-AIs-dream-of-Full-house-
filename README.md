@@ -12,7 +12,7 @@
 
 上級の AI は [Miai Mahjong](https://riichi.miai.moe/) by nanomena。推論エンジン [Mikiri](https://github.com/nanomena/mikiri)（MIT License）を WebAssembly にして `vendor/mikiri/` に置き、モデルの重み（Miai Model License 1.0）はビルド時に取得して配信している（ライセンス文は `dist/miai/MODEL-LICENSE.txt`）。
 
-フォントは Geist・Geist Mono（The Geist Project Authors）と IBM Plex Sans JP（IBM Corp.）を [SIL Open Font License 1.1](https://openfontlicense.org/) で利用している（[@fontsource](https://fontsource.org/) のパッケージからセルフホスト）。
+フォントは Geist・Geist Mono（The Geist Project Authors）、IBM Plex Sans JP（IBM Corp.）、Big Shoulders Display（The Big Shoulders Project Authors）、Dela Gothic One（The Dela Gothic Project Authors）を [SIL Open Font License 1.1](https://openfontlicense.org/) で利用している（[@fontsource](https://fontsource.org/) のパッケージからセルフホスト）。
 
 ## 開発
 
