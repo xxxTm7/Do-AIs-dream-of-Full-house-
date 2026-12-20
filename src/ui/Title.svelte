@@ -160,7 +160,7 @@
     <main class="panels">
       <section class="hero" class:still>
         <h1>Do AIs <span class="dim">dream</span> of<br />Full house?</h1>
-        <p class="lead">A.I.は役満の夢を見るのか</p>
+        <p class="lead">A.I.は役満の夢を見るのか？</p>
         <dl class="figures">
           {#each figures as f (f.label)}
             <div>
