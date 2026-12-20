@@ -55,6 +55,7 @@ AI(Web Worker) ──┼─ PlayerView・合法手 ─▶ runner ─ Action ─�
 - AI モジュールは GameState を扱う engine のモジュール（reducer・legal など）を import できない（ESLint で禁止）
 - AI の思考は計算量（シャンテン数の評価回数）で打ち切る。500ms の壁時計制限は安全装置のみ（Worker の起動待ちは含めない）。打ち切りや時間切れは牌譜の `notes` に記録する
 - 上級は Miai（Mikiri の WebAssembly 版と Miai の重み。2026-12-19 作成者の決定で従来の上級から置き換え、AI の初期値も上級×3 にした）。Miai は対局の流れを自分で追うので、runner は行動のたびに各席へ伏せたイベントと視点を渡す（`Player.observe`）。`src/ai/miai/mjai.ts` がイベントを MJAI 形式にし、Worker（`src/ai/miai/worker.ts`）の Mikiri に席ごとのセッションで送る。判断は Miai の候補を確率の高い順に見て、最初に合法手と一致したもの。読み込みの失敗・エンジンのエラー・合法手のない場面（ルールの違い）・アガリやめは従来の上級 AI が代打ちし、牌譜の `notes` に記録する。Miai の思考は打ち切らない（1 フレーム約 0.1 秒で、全イベントが 1 フレーム）
+- 牌譜の検討（review、2026-12-19）。終局した対局の牌譜を新しい順に 20 局まで localStorage（`src/storage/games.ts`）に残し、記録の画面と終局の画面から開く。`src/runner/review.ts` が牌譜を再生し、指定した席の判断ごとに Miai の候補（確率）・局面の評価（value の期待値、pt）・候補ごとの評価（probe で仮に送った後の局面）を集める。局ごとにセッションを開き直し、見ている局から順に裏で検討して IndexedDB（`src/storage/review-cache.ts`）に残す。区分は一致（Miai の 1 位）／次点（確率 5% 以上）／悪手（5% 未満）で、合法手が実質 1 つの場面は数えない。engine の進行を変えて古い牌譜が同じ局面にならなくなったら `ENGINE_VERSION` を上げる（違う版の牌譜は開けない）
 
 ## 決定済みのルール事項（指示書の【】【要確認】への回答）
 
