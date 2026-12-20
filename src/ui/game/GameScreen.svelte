@@ -37,7 +37,7 @@
   const WIND_EN = ['EAST', 'SOUTH', 'WEST', 'NORTH'] as const;
   const giant = $derived(`${WIND_CHARS[view.table.roundWind]}${view.table.roundNumber + 1}`);
   const edgeNote = $derived(
-    `${WIND_EN[view.table.roundWind]} ${view.table.roundNumber + 1} / HONBA ${view.table.honba}`,
+    `${view.rules.length === 'tonpuu' ? 'TONPUU' : 'HANCHAN'} / ${WIND_EN[view.table.roundWind]} ${view.table.roundNumber + 1} / HONBA ${view.table.honba}`,
   );
   let riichiMode = $state(false);
   let preview = $state<TileId | null>(null);
@@ -326,7 +326,7 @@
     top: 8px;
     z-index: 3;
   }
-  .info-wrap.row :global(.info) {
+  .info-wrap.row :global(.info .body) {
     grid-auto-flow: column;
     align-items: center;
     gap: 14px;
