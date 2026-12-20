@@ -319,13 +319,15 @@
     gap: 18px;
     padding: clamp(8px, 3vw, 40px) clamp(4px, 1.5vw, 24px) 0;
   }
+  /* 見出しは縦長の太字を大文字で大きく置き、dream だけ輪郭にする */
   h1 {
     margin: 0;
-    font-family: var(--font-display);
-    font-weight: var(--display-weight);
-    font-size: clamp(34px, 4.3vw, 62px);
-    line-height: 1.02;
-    letter-spacing: var(--tracking-display);
+    font-family: var(--font-poster);
+    font-weight: 900;
+    text-transform: uppercase;
+    font-size: clamp(50px, 6.4vw, 100px);
+    line-height: 0.84;
+    letter-spacing: -0.005em;
     color: var(--ink);
     /*
      * 開いたときに下から 1.8 秒かけて浮かび上がり、その後は見出し全体が 9 秒周期でゆっくり上下に漂う。
@@ -337,7 +339,8 @@
       drift 9s ease-in-out 2.2s infinite;
   }
   .dim {
-    color: var(--muted);
+    color: transparent;
+    -webkit-text-stroke: 1.5px var(--ink);
   }
   .still h1 {
     animation: none;
@@ -345,7 +348,10 @@
   .lead {
     max-width: 30em;
     margin: 0;
-    color: var(--ink-2);
+    font-family: var(--font-poster-ja);
+    font-size: clamp(16px, 1.55vw, 22px);
+    letter-spacing: 0.06em;
+    color: var(--ink);
     word-break: auto-phrase;
   }
   .figures {
@@ -816,14 +822,11 @@
       border-left: 0;
     }
   }
-  /* 縦長のスマホ: 説明文を省き、見出しまわりを詰める */
+  /* 縦長のスマホ: 見出しまわりを詰める（副題は見出しの一部として残す） */
   @media (orientation: portrait) and (max-width: 600px) {
     .hero {
       gap: 12px;
       padding: 4px 2px 0;
-    }
-    .lead {
-      display: none;
     }
     .figures {
       gap: 8px 28px;
@@ -845,7 +848,7 @@
       padding: 4px 0 0;
     }
     h1 {
-      font-size: clamp(24px, 3.4vw, 40px);
+      font-size: clamp(34px, 4.8vw, 58px);
     }
   }
   /* 背の低い横長で幅に余裕があるとき: 文が折り返しすぎないよう、対局の準備の側を少し広くする */
