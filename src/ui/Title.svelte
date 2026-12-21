@@ -525,52 +525,37 @@
     outline: var(--rule-heavy) solid var(--focus);
     outline-offset: 4px;
   }
-  /* AI の強さ: 相手ごとの札。札全体が選択欄 */
+  /* AI の強さ: 相手ごとに「席 強さ」の文字だけ（箱なし、2026-12-21 Tm）。文字全体が選択欄 */
   .ai {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 8px;
+    gap: 8px 28px;
     margin-top: 4px;
     font-size: 15px;
+    /* 箱がないので、明るい牌の上でも読めるよう文字の周りだけ暗くする */
+    text-shadow: 0 0 10px oklch(14% 0.05 262 / 0.9);
   }
   .vs {
-    padding: 4px 7px;
-    background: var(--veil);
     font-family: var(--font-figure);
     color: var(--muted);
   }
   .pick {
     position: relative;
     display: inline-flex;
-    align-items: center;
+    align-items: baseline;
     gap: 8px;
     min-height: var(--hit);
-    padding: 0 32px 0 16px;
-    border-radius: var(--radius-pill);
-    background: var(--veil);
-    box-shadow: inset 0 0 0 1px var(--rule-2);
-    color: var(--ink-2);
-    -webkit-backdrop-filter: blur(8px);
-    backdrop-filter: blur(8px);
+    line-height: var(--hit);
+    color: var(--muted);
     cursor: pointer;
-    transition: background-color var(--dur-short) var(--ease-out);
   }
   .pick b {
     font-weight: 600;
     color: var(--ink);
-  }
-  .pick::after {
-    position: absolute;
-    right: 15px;
-    top: 50%;
-    width: 6px;
-    height: 6px;
-    border-right: 1.5px solid var(--muted);
-    border-bottom: 1.5px solid var(--muted);
-    translate: 0 -70%;
-    rotate: 45deg;
-    content: '';
+    text-decoration: underline 2px transparent;
+    text-underline-offset: 0.3em;
+    transition: text-decoration-color var(--dur-short) var(--ease-out);
   }
   .pick select {
     position: absolute;
@@ -632,8 +617,8 @@
     }
   }
   @media (hover: hover) {
-    .pick:not(.vacant):hover {
-      background: oklch(28% 0.07 262 / 0.85);
+    .pick:not(.vacant):hover b {
+      text-decoration-color: oklch(100% 0 0 / 0.55);
     }
   }
   .pick:has(select:focus-visible) {
@@ -644,10 +629,6 @@
   .pick.vacant {
     opacity: 0.4;
     cursor: default;
-  }
-  /* 矢印は消すが、幅は四麻の札と同じにする（人数で全体の縮み方が変わらないように） */
-  .pick.vacant::after {
-    visibility: hidden;
   }
   /* 始める: 丸い矢印のボタンと文字 */
   .go-row {
@@ -788,7 +769,7 @@
     .line {
       font-size: clamp(30px, 10cqi, 44px);
     }
-    /* 相手の札は 1 行に 3 つ並べ、幅を等分する（強さを替えても折り返さない） */
+    /* 相手は 1 行に 3 つ並べ、幅を等分する（強さを替えても折り返さない） */
     .ai {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -799,13 +780,8 @@
       display: none;
     }
     .pick {
-      justify-content: center;
       gap: 6px;
-      padding: 0 24px 0 10px;
       white-space: nowrap;
-    }
-    .pick::after {
-      right: 11px;
     }
     .go-row {
       margin-top: 6px;

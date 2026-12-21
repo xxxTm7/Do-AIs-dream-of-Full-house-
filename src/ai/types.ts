@@ -6,11 +6,12 @@ export type AiLevel = 'intro' | 'beginner' | 'intermediate' | 'advanced';
 
 export const AI_LEVELS: readonly AiLevel[] = ['intro', 'beginner', 'intermediate', 'advanced'];
 
+/** 画面に出す名前（2026-12-21 Tm）。上級は Miai が打つので名前もそのまま */
 export const AI_LEVEL_NAMES: Record<AiLevel, string> = {
-  intro: '入門',
-  beginner: '初級',
-  intermediate: '中級',
-  advanced: '上級',
+  intro: 'Low',
+  beginner: 'Middle',
+  intermediate: 'High',
+  advanced: 'Miai',
 };
 
 /** 行動を決めるのに渡す情報。AI と人間の両方に同じものを渡す */
