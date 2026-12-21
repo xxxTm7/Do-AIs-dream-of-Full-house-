@@ -4,6 +4,7 @@
 
   動画は fetch して Blob の URL で再生する。Cloudflare の静的アセットは Range 要求に 206 を返さず、
   Safari は Range に答えないサーバーの動画を再生できないことがあるため。CSP は media-src に blob: を足している。
+  Blob で再生できないとき（CSP が古いままの配信など）は、動画の URL をそのまま使う。
   読み込み中と動きを減らす設定のときは、最初のコマの静止画（tile-wave.jpg）を出す。
 -->
 <script lang="ts">
@@ -57,6 +58,9 @@
       disablepictureinpicture
       preload="auto"
       onplaying={() => (playing = true)}
+      onerror={() => {
+        if (src?.startsWith('blob:')) src = waveVideo;
+      }}
     ></video>
   {/if}
   <div class="shade"></div>
