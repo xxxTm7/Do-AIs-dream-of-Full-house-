@@ -1,8 +1,9 @@
-<!-- 画面の左上に出す、供託・積み棒と王牌。卓の中央と牌山から外に出して、卓の中を広く使う -->
+<!-- 画面の左上に出す、対局の長さ（東風戦・半荘戦）と供託・積み棒と王牌。卓の中央と牌山から外に出して、卓の中を広く使う -->
 <script lang="ts">
   import type { PlayerView } from '../../engine/view';
   import Tile from '../table/Tile.svelte';
   import { deadWallStacks } from '../table/wall-layout';
+  import { lengthLabel } from '../labels';
 
   interface Props {
     view: PlayerView;
@@ -18,35 +19,38 @@
 </script>
 
 <div class="info">
-  <!-- 供託（千点棒）と積み棒（百点棒）: 棒の形と本数で見せる。0 本は薄く -->
-  <div class="sticks">
-    {#each sticks as st (st.kind)}
-      <span
-        class="pile"
-        class:zero={st.count === 0}
-        aria-label="{st.label} {st.count}本"
-        title="{st.label} {st.count}本"
-      >
-        <span class="bar {st.kind}" aria-hidden="true"></span>
-        {#key st.count}<span class="count">{st.count}</span>{/key}
-      </span>
-    {/each}
-  </div>
-  {#if dead.length > 0}
-    <!-- 王牌: 2 段の幢を上段だけ見せ、下段は縁で表す。ドラ表示牌は表向き -->
-    <div
-      class="dead"
-      role="img"
-      aria-label="ドラ表示牌 {view.round?.doraIndicators.length ?? 0}枚"
-      title="王牌"
-    >
-      {#each dead as s, i (i)}
-        <span class="stack" class:open={s.indicator !== null}>
-          <Tile tile={s.indicator} {red} plain />
+  <p class="length">{lengthLabel(view.rules.length)}</p>
+  <div class="body">
+    <!-- 供託（千点棒）と積み棒（百点棒）: 棒の形と本数で見せる。0 本は薄く -->
+    <div class="sticks">
+      {#each sticks as st (st.kind)}
+        <span
+          class="pile"
+          class:zero={st.count === 0}
+          aria-label="{st.label} {st.count}本"
+          title="{st.label} {st.count}本"
+        >
+          <span class="bar {st.kind}" aria-hidden="true"></span>
+          {#key st.count}<span class="count">{st.count}</span>{/key}
         </span>
       {/each}
     </div>
-  {/if}
+    {#if dead.length > 0}
+      <!-- 王牌: 2 段の幢を上段だけ見せ、下段は縁で表す。ドラ表示牌は表向き -->
+      <div
+        class="dead"
+        role="img"
+        aria-label="ドラ表示牌 {view.round?.doraIndicators.length ?? 0}枚"
+        title="王牌"
+      >
+        {#each dead as s, i (i)}
+          <span class="stack" class:open={s.indicator !== null}>
+            <Tile tile={s.indicator} {red} plain />
+          </span>
+        {/each}
+      </div>
+    {/if}
+  </div>
 </div>
 
 <style>
@@ -57,6 +61,20 @@
     /* 地も枠も置かず、左に細い縦線だけ */
     padding: 4px 0 6px 12px;
     border-left: 1px solid oklch(100% 0 0 / 0.4);
+  }
+  /* 東風戦・半荘戦。画面の大きさによらず読める大きさで、字間を広げる */
+  .length {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: 0.32em;
+    color: var(--ink);
+  }
+  .body {
+    display: grid;
+    gap: 10px;
+    justify-items: start;
   }
   .sticks {
     display: flex;
