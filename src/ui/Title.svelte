@@ -7,9 +7,8 @@
   import type { GameSetup } from './game/controller.svelte';
   import { loadStats } from '../storage/stats';
   import HoldButton from './controls/HoldButton.svelte';
-  import GlyphBackdrop from './title/GlyphBackdrop.svelte';
+  import TitleBackdrop from './title/TitleBackdrop.svelte';
   // 背景の元画像（作成者が提供した雀卓の写真。縮小し、メタデータは消してある）
-  import tablePhoto from '../assets/title/table.jpg';
   import YakumanReel from './title/YakumanReel.svelte';
   import { titleStill } from './title/title-motion.svelte';
 
@@ -154,7 +153,7 @@
 {/snippet}
 
 <div class="screen" class:scroll={!fits} bind:this={screenEl}>
-  <GlyphBackdrop image={tablePhoto} />
+  <TitleBackdrop />
 
   <div class="fit" bind:this={fitEl}>
     <main class="panels">

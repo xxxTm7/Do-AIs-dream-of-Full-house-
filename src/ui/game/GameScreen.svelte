@@ -18,6 +18,8 @@
   import { WIND_CHARS } from '../labels';
   import { tiltFit, tiltShape } from '../table/tilt';
   import TableGL from '../table/gl/TableGL.svelte';
+  import GlyphBackdrop from '../title/GlyphBackdrop.svelte';
+  import tablePhoto from '../../assets/title/table.jpg';
 
   interface Props {
     ctrl: GameController;
@@ -101,6 +103,8 @@
 </script>
 
 <div class="screen">
+  <!-- 背景: 卓の写真を文字の粒で描く（2026-12-20 まではタイトル画面の背景だった） -->
+  <div class="backdrop"><GlyphBackdrop image={tablePhoto} layout="game" /></div>
   <!-- 立体の卓は画面全体の canvas に描く。倒牌で自分の手牌（下の HandBar）から卓へ牌を動かすため -->
   {#if gl && areaW > 0}
     <div class="gl-layer">
@@ -180,6 +184,8 @@
     /* 対局画面の地の色（卓の外側）。待ちの表示の縁取りにも使う */
     --screen-bg: oklch(19% 0.055 262);
     position: relative;
+    /* 背景（.backdrop、z-index -1）をこの中だけで後ろに回す */
+    isolation: isolate;
     background: var(--screen-bg);
     height: 100dvh;
     display: grid;
@@ -230,6 +236,12 @@
   }
   .top {
     grid-row: 1;
+  }
+  .backdrop {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
   }
   /* 立体の卓の canvas。卓の文字（点数・発声）は Board の DOM がこの上に重ねる */
   .gl-layer {

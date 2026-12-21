@@ -67,7 +67,8 @@ MIT 174、Apache-2.0 18、BSD-2-Clause 8、ISC 8、BSD-3-Clause 2、BlueOak-1.0.
 | 素材 | 作者 | ライセンス | 場所 |
 | --- | --- | --- | --- |
 | 牌の画像（[riichi-mahjong-tiles](https://github.com/FluffyStuff/riichi-mahjong-tiles)） | FluffyStuff | CC BY 4.0 | `src/assets/tiles/` |
-| タイトル画面の背景の元写真（雀卓） | 作成者が提供 | 作成者の素材（2026-12-14 に試しに組み込み） | `src/assets/title/table.jpg`（1280px に縮小し、メタデータは消した） |
+| 対局画面の背景の元写真（雀卓） | 作成者が提供 | 作成者の素材（2026-12-14 にタイトル画面の背景として組み込み、2026-12-21 に対局画面へ移した） | `src/assets/title/table.jpg`（1280px に縮小し、メタデータは消した） |
+| タイトル画面の背景動画（牌の波） | このリポジトリで作成（牌の絵は上の FluffyStuff の素材） | 牌の絵の部分は CC BY 4.0 | `src/assets/title/tile-wave.mp4`・`tile-wave.jpg`（`scripts/title-video/` で作る） |
 
 CC BY 4.0 は商用利用・改変ができる。条件は、作者名・素材名・ライセンス（とそのリンク）・改変したことの表記。表記は README、`src/assets/tiles/README.md`、ゲーム内の rule 画面（役と遊び方）のクレジット欄にある。改変の内容（合成・軽量化・裏面の色の変更）は `src/assets/tiles/README.md` に書いた。
 

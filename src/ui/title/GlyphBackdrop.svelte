@@ -1,6 +1,7 @@
 <!--
-  タイトル画面の背景: 文字の粒で描いた光（glyph-field.ts）に、細い線と粒子のノイズを重ねる。
+  対局画面の背景（2026-12-20 まではタイトル画面の背景）: 文字の粒で描いた光（glyph-field.ts）に、影と粒子のノイズを重ねる。
   背景の写真・モデルを差し替えるときは image に画像の URL を渡す。
+  layout="title" は見出しのある左側を暗くして細い線を引く。"game" は卓が読めるよう全体を一様に沈め、線は引かない。
 -->
 <script lang="ts">
   import { onMount } from 'svelte';
@@ -10,8 +11,10 @@
   interface Props {
     /** 元にする画像の URL（省略時は漂う光の塊） */
     image?: string;
+    /** 重ねる影と線の組み方 */
+    layout?: 'title' | 'game';
   }
-  let { image }: Props = $props();
+  let { image, layout = 'title' }: Props = $props();
 
   let canvas = $state<HTMLCanvasElement>();
   const still = $derived(titleStill());
@@ -33,10 +36,10 @@
   });
 </script>
 
-<div class="backdrop" aria-hidden="true">
+<div class="backdrop" class:game={layout === 'game'} aria-hidden="true">
   <canvas bind:this={canvas}></canvas>
   <div class="shade"></div>
-  <div class="lines"></div>
+  {#if layout === 'title'}<div class="lines"></div>{/if}
   <div class="grain"></div>
 </div>
 
@@ -67,6 +70,10 @@
     .shade {
       background: color-mix(in oklch, var(--paper-3) 45%, transparent);
     }
+  }
+  /* 対局画面: 卓と河を読みやすくするため全体を一様に沈める（画面幅によらない） */
+  .backdrop.game .shade {
+    background: color-mix(in oklch, var(--paper-3) 55%, transparent);
   }
   /* 画面を三つに割る細い縦線と、上下の横線 */
   .lines {
