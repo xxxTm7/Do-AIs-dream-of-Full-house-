@@ -132,6 +132,51 @@ export class ReviewSession {
     return { ...summarize(steps), doneRounds, totalRounds: this.rounds.length };
   }
 
+  /**
+   * 見ている席の全局の検討の進み具合（ロード画面に出す）。
+   * done・total は判断の数で、済んだ局はその局の判断の数を、検討中の局は済んだ数を足す
+   */
+  get progress(): {
+    finished: boolean;
+    failed: string | null;
+    model: { loaded: number; total: number | null } | null;
+    done: number;
+    total: number;
+    roundsDone: number;
+    rounds: number;
+  } {
+    let done = 0;
+    let total = 0;
+    let roundsDone = 0;
+    let failed: string | null = null;
+    let settled = 0;
+    for (let i = 0; i < this.rounds.length; i++) {
+      const n = this.decisionsOf(this.seat, i).length;
+      total += n;
+      const st = this.roundStatus(this.seat, i);
+      if (st.kind === 'done') {
+        done += n;
+        roundsDone++;
+        settled++;
+      } else if (st.kind === 'running') {
+        done += Math.min(st.done, n);
+      } else if (st.kind === 'failed') {
+        failed ??= st.error;
+        settled++;
+      }
+    }
+    const m = this.miai;
+    return {
+      finished: settled === this.rounds.length,
+      failed,
+      model: m?.phase === 'loading' ? { loaded: m.loaded, total: m.total } : null,
+      done,
+      total,
+      roundsDone,
+      rounds: this.rounds.length,
+    };
+  }
+
   setSeat(seat: Seat): void {
     if (seat === this.seat) return;
     this.seat = seat;

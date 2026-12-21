@@ -10,6 +10,7 @@
   import { setDoraContext } from '../table/dora-context';
   import { WIND_CHARS } from '../labels';
   import { ReviewSession } from './session.svelte';
+  import ReviewLoading from './ReviewLoading.svelte';
   import { actionLabel, actionTiles, formatProb, formatPt } from './labels';
 
   interface Props {
@@ -102,11 +103,19 @@
 
   const histMax = $derived(Math.max(0.0001, ...(analysis?.valueHist ?? [0])));
 
+  /** 見ている席の全局の検討が終わるまではロード画面を出す（読み込めず 1 局も検討できなかったときもそこで知らせる） */
+  const loading = $derived.by(() => {
+    if (session.error) return false;
+    const pr = session.progress;
+    return !pr.finished || (pr.failed !== null && pr.roundsDone === 0);
+  });
+
   let boardW = $state(0);
   let boardH = $state(0);
   const boardSize = $derived(Math.max(200, Math.min(boardW, boardH) - 4));
 
   function onKey(e: KeyboardEvent): void {
+    if (loading) return;
     const t = e.target as HTMLElement | null;
     if (t?.closest('input, select, textarea')) return;
     if (e.key === 'ArrowRight') session.move(1);
@@ -120,200 +129,204 @@
 
 <svelte:window onkeydown={onKey} />
 
-<main class="ch-page review">
-  <header class="ch-head head">
-    <h1>review</h1>
-    {#if !session.error}
-      <div class="seg seats" role="radiogroup" aria-label="視点">
-        {#each seatNames as s (s.seat)}
-          <label>
-            <input
-              type="radio"
-              name="review-seat"
-              checked={session.seat === s.seat}
-              onchange={() => session.setSeat(s.seat)}
-            />{s.label}
-          </label>
-        {/each}
-      </div>
-      <div class="round-nav">
-        <button
-          class="arrow"
-          aria-label="前の局"
-          disabled={session.round === 0}
-          onclick={() => session.setRound(session.round - 1)}
-        >
-          ◂
-        </button>
-        <span class="round-name"><b>{roundName}</b> {round?.table.honba ?? 0}本場</span>
-        <button
-          class="arrow"
-          aria-label="次の局"
-          disabled={session.round >= session.rounds.length - 1}
-          onclick={() => session.setRound(session.round + 1)}
-        >
-          ▸
-        </button>
-      </div>
-    {/if}
-    <button class="ch-close" onclick={onClose}>閉じる</button>
-  </header>
-
-  {#if session.error}
-    <section class="empty"><p>{session.error}</p></section>
-  {:else}
-    <dl class="sum">
-      <div>
-        <dt>一致率</dt>
-        <dd>
-          {summary.counted
-            ? ((100 * summary.match) / summary.counted).toFixed(1)
-            : '—'}{#if summary.counted}<small>%</small>{/if}
-        </dd>
-      </div>
-      <div>
-        <dt>悪手</dt>
-        <dd>{summary.miss}</dd>
-      </div>
-      <div>
-        <dt>次点</dt>
-        <dd>{summary.close}</dd>
-      </div>
-      <div>
-        <dt>
-          検討した手{summary.doneRounds < summary.totalRounds
-            ? ` ${summary.doneRounds}/${summary.totalRounds}局`
-            : ''}
-        </dt>
-        <dd>{summary.counted}</dd>
-      </div>
-      <div class="lost">
-        <dt>悪手で失った期待値</dt>
-        <dd>{summary.lost > 0 ? `−${summary.lost.toFixed(1)}` : '0'}<small>pt</small></dd>
-      </div>
-    </dl>
-
-    <div class="main">
-      <div class="table-col">
-        <div class="board" bind:clientWidth={boardW} bind:clientHeight={boardH}>
-          {#if view && boardW > 0}
-            <Board {view} size={boardSize} />
-          {/if}
-        </div>
-        <div class="hand-wrap">
-          <div class="hand-label">
-            <span>
-              {#if current}{String(current.junme).padStart(2, '0')} 巡目 / {current.kind === 'claim'
-                  ? '鳴きの判断'
-                  : '打牌'}{/if}
-            </span>
-            {#if current?.kind === 'turn'}<span class="hint">棒の高さ = Miai の選択確率</span>{/if}
-          </div>
-          <div class="hand" class:turn={current?.kind === 'turn'}>
-            {#each [...hand, ...(drawn !== null ? [drawn] : [])] as t, i (t)}
-              {@const p = current?.kind === 'turn' ? discardProb(t) : 0}
-              <div class="t" class:gap={drawn !== null && i === hand.length} class:you={t === actualTile}>
-                <div class="bar">
-                  {#if p >= 0.01}<em>{formatProb(p)}</em>{/if}
-                  <i style:height="{(p / maxProb) * 100}%"></i>
-                </div>
-                <Tile tile={t} {red} />
-                <span class="mk">{t === actualTile ? 'YOU' : t === topMark ? 'MIAI' : ''}</span>
-              </div>
-            {/each}
-            {#if view?.round}
-              {@const me = view.round.players[session.seat]}
-              {#if me && (me.melds.length > 0 || me.kita.length > 0)}
-                <div class="melds">
-                  <MeldRow melds={me.melds} kita={me.kita} owner={session.seat} players={n} {red} />
-                </div>
-              {/if}
-            {/if}
-          </div>
-        </div>
-      </div>
-
-      <aside>
-        <div class="ch">
-          <h2 class="ch-n">01</h2>
-          <span>Miai の候補</span>
-          <span class="note">{session.nonStandard ? '標準外のルール / ' : ''}B</span>
-        </div>
-        {#if claimInfo}
-          <p class="claim">
-            {claimInfo.who}の <span class="ctile"><Tile tile={claimInfo.tile} {red} /></span> に
-          </p>
-        {/if}
-        {#if missing}
-          <p class="missing" role="status">{missing}</p>
-        {:else if analysis}
-          <ol class="cand">
-            {#each analysis.candidates as c, i (i)}
-              <li class:you={i === analysis.actualIndex}>
-                <span class="n">{String(i + 1).padStart(2, '0')}</span>
-                <span class="ct">
-                  {#each actionTiles(c.action) as t (t)}<Tile tile={t} {red} />{/each}
-                </span>
-                <span class="lb">
-                  {actionLabel(c.action, red)}{#if i === analysis.actualIndex}<span class="tag">
-                      YOU
-                    </span>{/if}
-                </span>
-                <span class="pb"><i style:width="{c.prob * 100}%"></i></span>
-                <span class="p">{formatProb(c.prob)}%</span>
-                <span class="ev">{c.ev === null ? '' : formatPt(c.ev)}</span>
-              </li>
-            {/each}
-          </ol>
-          <div class="grade {analysis.grade}">{GRADE_NAME[analysis.grade]}</div>
-          {#if analysis.value !== null}
-            <div class="val">
-              <div>
-                <b>{formatPt(analysis.value)}<small>pt</small></b>
-                <span>この局面の評価</span>
-              </div>
-              {#if analysis.valueHist}
-                <div class="hist" aria-hidden="true">
-                  {#each analysis.valueHist as v, i (i)}<i style:height="{(v / histMax) * 100}%"></i>{/each}
-                </div>
-              {/if}
-            </div>
-          {/if}
-        {/if}
-
-        <div class="ch flow-head">
-          <h2 class="ch-n">02</h2>
-          <span>局の流れ</span>
-          <span class="note">{roundName} {round?.table.honba ?? 0}本場</span>
-        </div>
-        <div class="flow" style:--cols={Math.max(decisions.length, 1)}>
-          {#each decisions as d, i (d.actionIndex)}
-            <button
-              class="cell {gradeAt(d.actionIndex) ?? ''}"
-              class:call={d.kind === 'claim'}
-              class:now={i === session.step}
-              aria-label="{d.junme}巡目 {GRADE_NAME[gradeAt(d.actionIndex) ?? 'unknown']}"
-              onclick={() => session.go(i)}
-            ></button>
+{#if loading}
+  <ReviewLoading {session} {onClose} />
+{:else}
+  <main class="ch-page review">
+    <header class="ch-head head">
+      <h1>review</h1>
+      {#if !session.error}
+        <div class="seg seats" role="radiogroup" aria-label="視点">
+          {#each seatNames as s (s.seat)}
+            <label>
+              <input
+                type="radio"
+                name="review-seat"
+                checked={session.seat === s.seat}
+                onchange={() => session.setSeat(s.seat)}
+              />{s.label}
+            </label>
           {/each}
         </div>
-        <div class="legend" aria-hidden="true">
-          <span><i class="k match"></i>一致</span>
-          <span><i class="k close"></i>次点</span>
-          <span><i class="k miss"></i>悪手</span>
-          <span><i class="k call"></i>鳴きの判断</span>
+        <div class="round-nav">
+          <button
+            class="arrow"
+            aria-label="前の局"
+            disabled={session.round === 0}
+            onclick={() => session.setRound(session.round - 1)}
+          >
+            ◂
+          </button>
+          <span class="round-name"><b>{roundName}</b> {round?.table.honba ?? 0}本場</span>
+          <button
+            class="arrow"
+            aria-label="次の局"
+            disabled={session.round >= session.rounds.length - 1}
+            onclick={() => session.setRound(session.round + 1)}
+          >
+            ▸
+          </button>
+        </div>
+      {/if}
+      <button class="ch-close" onclick={onClose}>閉じる</button>
+    </header>
+
+    {#if session.error}
+      <section class="empty"><p>{session.error}</p></section>
+    {:else}
+      <dl class="sum">
+        <div>
+          <dt>一致率</dt>
+          <dd>
+            {summary.counted
+              ? ((100 * summary.match) / summary.counted).toFixed(1)
+              : '—'}{#if summary.counted}<small>%</small>{/if}
+          </dd>
+        </div>
+        <div>
+          <dt>悪手</dt>
+          <dd>{summary.miss}</dd>
+        </div>
+        <div>
+          <dt>次点</dt>
+          <dd>{summary.close}</dd>
+        </div>
+        <div>
+          <dt>
+            検討した手{summary.doneRounds < summary.totalRounds
+              ? ` ${summary.doneRounds}/${summary.totalRounds}局`
+              : ''}
+          </dt>
+          <dd>{summary.counted}</dd>
+        </div>
+        <div class="lost">
+          <dt>悪手で失った期待値</dt>
+          <dd>{summary.lost > 0 ? `−${summary.lost.toFixed(1)}` : '0'}<small>pt</small></dd>
+        </div>
+      </dl>
+
+      <div class="main">
+        <div class="table-col">
+          <div class="board" bind:clientWidth={boardW} bind:clientHeight={boardH}>
+            {#if view && boardW > 0}
+              <Board {view} size={boardSize} />
+            {/if}
+          </div>
+          <div class="hand-wrap">
+            <div class="hand-label">
+              <span>
+                {#if current}{String(current.junme).padStart(2, '0')} 巡目 / {current.kind === 'claim'
+                    ? '鳴きの判断'
+                    : '打牌'}{/if}
+              </span>
+              {#if current?.kind === 'turn'}<span class="hint">棒の高さ = Miai の選択確率</span>{/if}
+            </div>
+            <div class="hand" class:turn={current?.kind === 'turn'}>
+              {#each [...hand, ...(drawn !== null ? [drawn] : [])] as t, i (t)}
+                {@const p = current?.kind === 'turn' ? discardProb(t) : 0}
+                <div class="t" class:gap={drawn !== null && i === hand.length} class:you={t === actualTile}>
+                  <div class="bar">
+                    {#if p >= 0.01}<em>{formatProb(p)}</em>{/if}
+                    <i style:height="{(p / maxProb) * 100}%"></i>
+                  </div>
+                  <Tile tile={t} {red} />
+                  <span class="mk">{t === actualTile ? 'YOU' : t === topMark ? 'MIAI' : ''}</span>
+                </div>
+              {/each}
+              {#if view?.round}
+                {@const me = view.round.players[session.seat]}
+                {#if me && (me.melds.length > 0 || me.kita.length > 0)}
+                  <div class="melds">
+                    <MeldRow melds={me.melds} kita={me.kita} owner={session.seat} players={n} {red} />
+                  </div>
+                {/if}
+              {/if}
+            </div>
+          </div>
         </div>
 
-        <nav class="steps" aria-label="手の移動">
-          <button onclick={() => session.move(-1)}>◂ 前の手<kbd>←</kbd></button>
-          <button onclick={() => session.move(1)}>次の手 ▸<kbd>→</kbd></button>
-          <button onclick={() => session.jumpMiss(-1)}>前の悪手<kbd>↑</kbd></button>
-          <button class="pri" onclick={() => session.jumpMiss(1)}>次の悪手<kbd>↓</kbd></button>
-        </nav>
-      </aside>
-    </div>
-  {/if}
-</main>
+        <aside>
+          <div class="ch">
+            <h2 class="ch-n">01</h2>
+            <span>Miai の候補</span>
+            <span class="note">{session.nonStandard ? '標準外のルール / ' : ''}B</span>
+          </div>
+          {#if claimInfo}
+            <p class="claim">
+              {claimInfo.who}の <span class="ctile"><Tile tile={claimInfo.tile} {red} /></span> に
+            </p>
+          {/if}
+          {#if missing}
+            <p class="missing" role="status">{missing}</p>
+          {:else if analysis}
+            <ol class="cand">
+              {#each analysis.candidates as c, i (i)}
+                <li class:you={i === analysis.actualIndex}>
+                  <span class="n">{String(i + 1).padStart(2, '0')}</span>
+                  <span class="ct">
+                    {#each actionTiles(c.action) as t (t)}<Tile tile={t} {red} />{/each}
+                  </span>
+                  <span class="lb">
+                    {actionLabel(c.action, red)}{#if i === analysis.actualIndex}<span class="tag">
+                        YOU
+                      </span>{/if}
+                  </span>
+                  <span class="pb"><i style:width="{c.prob * 100}%"></i></span>
+                  <span class="p">{formatProb(c.prob)}%</span>
+                  <span class="ev">{c.ev === null ? '' : formatPt(c.ev)}</span>
+                </li>
+              {/each}
+            </ol>
+            <div class="grade {analysis.grade}">{GRADE_NAME[analysis.grade]}</div>
+            {#if analysis.value !== null}
+              <div class="val">
+                <div>
+                  <b>{formatPt(analysis.value)}<small>pt</small></b>
+                  <span>この局面の評価</span>
+                </div>
+                {#if analysis.valueHist}
+                  <div class="hist" aria-hidden="true">
+                    {#each analysis.valueHist as v, i (i)}<i style:height="{(v / histMax) * 100}%"></i>{/each}
+                  </div>
+                {/if}
+              </div>
+            {/if}
+          {/if}
+
+          <div class="ch flow-head">
+            <h2 class="ch-n">02</h2>
+            <span>局の流れ</span>
+            <span class="note">{roundName} {round?.table.honba ?? 0}本場</span>
+          </div>
+          <div class="flow" style:--cols={Math.max(decisions.length, 1)}>
+            {#each decisions as d, i (d.actionIndex)}
+              <button
+                class="cell {gradeAt(d.actionIndex) ?? ''}"
+                class:call={d.kind === 'claim'}
+                class:now={i === session.step}
+                aria-label="{d.junme}巡目 {GRADE_NAME[gradeAt(d.actionIndex) ?? 'unknown']}"
+                onclick={() => session.go(i)}
+              ></button>
+            {/each}
+          </div>
+          <div class="legend" aria-hidden="true">
+            <span><i class="k match"></i>一致</span>
+            <span><i class="k close"></i>次点</span>
+            <span><i class="k miss"></i>悪手</span>
+            <span><i class="k call"></i>鳴きの判断</span>
+          </div>
+
+          <nav class="steps" aria-label="手の移動">
+            <button onclick={() => session.move(-1)}>◂ 前の手<kbd>←</kbd></button>
+            <button onclick={() => session.move(1)}>次の手 ▸<kbd>→</kbd></button>
+            <button onclick={() => session.jumpMiss(-1)}>前の悪手<kbd>↑</kbd></button>
+            <button class="pri" onclick={() => session.jumpMiss(1)}>次の悪手<kbd>↓</kbd></button>
+          </nav>
+        </aside>
+      </div>
+    {/if}
+  </main>
+{/if}
 
 <style>
   .review {
