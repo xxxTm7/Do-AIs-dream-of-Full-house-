@@ -89,7 +89,7 @@ AI(Web Worker) ──┼─ PlayerView・合法手 ─▶ runner ─ Action ─�
   - 背景: 牌の格子が斜めの波に合わせて裏 → 表 → 裏と返り続けるループ動画（`src/assets/title/tile-wave.mp4`、1920×1080・20 秒で 1 周、2026-12-21 に作成者が 4 案から選び 0.6 倍速を指定）。絵は `scripts/title-video/wave.html` の draw(t) で、`render.mjs` で書き出す。Safari 対策で fetch した Blob の URL で再生し（静的アセットが Range に答えないため）、読み込み中と動きを減らす設定では最初のコマの静止画を出す。左側の影・細い線・粒子のノイズを重ねる。2026-12-14〜12-20 の背景（卓の写真を文字の粒で描く `glyph-field.ts`）は対局画面の背景に移した
   - 対局画面（2026-12-14、作成者が 4 案から選んだ「大きな数字の誌面」）: 卓に枠と方眼を置かず、上下に細い線だけ。背景に局（東1 など）の大きな輪郭文字、縁に縦書きの等幅の注記（局と本場、題名。狭い画面では出さない）。局と点数は細い等幅の数字で大きく、手牌の下に 01〜14 の番号（背の低い画面では出さない）。供託・王牌は左の縦線だけ、自動操作は下線だけで地を置かない。いちばん後ろに、前のタイトル画面の背景（卓の写真を文字の粒で描く GlyphBackdrop、layout="game" で全体を一様に沈め線は引かない）を敷く（2026-12-21 作成者の指定）
 - 牌: FluffyStuff の [riichi-mahjong-tiles](https://github.com/FluffyStuff/riichi-mahjong-tiles)（CC BY 4.0）。2026-12-14 に自作 SVG から差し替えた。表と絵柄を合成・軽量化した SVG を `src/assets/tiles/` に置き、`<img>` で表示する。赤五は絵柄が赤く、点の印もある。裏面は配色に合わせて青に変えた（元は赤）。クレジットはゲーム内の rule 画面（役と遊び方）と README に表記
-- 文字: Geist Mono 300（見出し）・500（点数・枚数）、Geist 400・500・600（本文・操作の欧文）、IBM Plex Sans JP 400・500（和文）、タイトル画面の見出しは Big Shoulders Display 900（大文字）・副題は Dela Gothic One 400。すべて SIL OFL 1.1 で、@fontsource のパッケージからセルフホストする（CSP の font-src は 'self'）。和文は unicode-range で分かれていて、画面に出た字を含むファイルだけ読み込む
+- 文字: Geist Mono 300（見出し）・500（点数・枚数）、Geist 400・500・600（本文・操作の欧文）、IBM Plex Sans JP 400・500（和文）、タイトル画面の見出しは Big Shoulders Display 900（大文字）・副題は Zen Old Mincho 400（字間 0.32em）。すべて SIL OFL 1.1 で、@fontsource のパッケージからセルフホストする（CSP の font-src は 'self'）。和文は unicode-range で分かれていて、画面に出た字を含むファイルだけ読み込む
 - 音: 音源ファイルは使わず Web Audio で合成（打牌の乾いた音、鳴きの2音、立直の単音、和了の分散和音）
 
 ## セキュリティ

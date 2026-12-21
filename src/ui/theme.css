@@ -60,9 +60,9 @@
   --font-display: 'Geist Mono', 'IBM Plex Sans JP', monospace;
   --font-body: 'Geist', 'IBM Plex Sans JP', sans-serif;
   --font-figure: 'Geist Mono', 'IBM Plex Sans JP', monospace;
-  /* タイトル画面の大見出し（大文字の縦長の太字）と副題（極太の和文） */
-  --font-poster: 'Big Shoulders Display', 'Dela Gothic One', sans-serif;
-  --font-poster-ja: 'Dela Gothic One', 'IBM Plex Sans JP', sans-serif;
+  /* タイトル画面の大見出し（大文字の縦長の太字）と副題（明朝） */
+  --font-poster: 'Big Shoulders Display', 'IBM Plex Sans JP', sans-serif;
+  --font-poster-ja: 'Zen Old Mincho', 'IBM Plex Sans JP', serif;
   --display-weight: 300;
   --tracking-display: -0.03em;
 

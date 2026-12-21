@@ -38,10 +38,10 @@
   },
   "dependencies": {
     "@fontsource/big-shoulders-display": "^5.3.1",
-    "@fontsource/dela-gothic-one": "^5.3.1",
     "@fontsource/geist": "^5.3.1",
     "@fontsource/geist-mono": "^5.3.1",
     "@fontsource/ibm-plex-sans-jp": "^5.3.2",
+    "@fontsource/zen-old-mincho": "^5.3.2",
     "three": "^0.187.0"
   }
 }

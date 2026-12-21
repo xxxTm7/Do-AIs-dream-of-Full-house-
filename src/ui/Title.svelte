@@ -347,9 +347,10 @@
   .lead {
     max-width: 30em;
     margin: 0;
+    /* 極太の見出しと対比させ、細い明朝を字間広めに置く */
     font-family: var(--font-poster-ja);
-    font-size: clamp(16px, 1.55vw, 22px);
-    letter-spacing: 0.06em;
+    font-size: clamp(16px, 1.5vw, 21px);
+    letter-spacing: 0.32em;
     color: var(--ink);
     word-break: auto-phrase;
   }
@@ -826,6 +827,11 @@
     .hero {
       gap: 12px;
       padding: 4px 2px 0;
+    }
+    /* 副題が 1 行に収まるよう字間を詰める */
+    .lead {
+      font-size: 15px;
+      letter-spacing: 0.2em;
     }
     .figures {
       gap: 8px 28px;

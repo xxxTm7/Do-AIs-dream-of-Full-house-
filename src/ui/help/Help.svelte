@@ -124,7 +124,7 @@
     </p>
     <p class="credit">
       フォント: Geist・Geist Mono（The Geist Project Authors）、IBM Plex Sans JP（IBM Corp.）、Big Shoulders
-      Display（The Big Shoulders Project Authors）、Dela Gothic One（The Dela Gothic Project
+      Display（The Big Shoulders Project Authors）、Zen Old Mincho（The Zen Old Mincho Project
       Authors）。いずれも<a href="https://openfontlicense.org/" target="_blank" rel="noopener noreferrer">
         SIL Open Font License 1.1
       </a>。
