@@ -10,17 +10,20 @@
 | @fontsource/geist | OFL-1.1 | 本文・操作の欧文フォント（400・500・600、ラテン文字だけ） |
 | @fontsource/geist-mono | OFL-1.1 | 見出しと数字の等幅フォント（300・500、ラテン文字だけ） |
 | @fontsource/ibm-plex-sans-jp | OFL-1.1 | 本文・操作の和文フォント（400・500） |
+| @fontsource/big-shoulders-display | OFL-1.1 | タイトル画面の大見出し（900、ラテン文字だけ） |
+| @fontsource/zen-old-mincho | OFL-1.1 | タイトル画面の副題（400、副題の字を含む区画だけ） |
 
-SIL Open Font License 1.1 はフォントの利用・同梱・再配布ができる（フォント単体の販売は不可）。作成者が SIL OFL のフォントを可としている（docs/design.md の Q17）。各パッケージにライセンス文があり、ゲーム内の rule 画面（役と遊び方）のクレジットと README にも表記した。フォントのファイルはビルド時に `dist/assets/` に複製され、自前で配信する。
+SIL Open Font License 1.1 はフォントの利用・同梱・再配布ができる（フォント単体の販売は不可）。再配布の条件は、著作権表示とライセンス文を付けること。作成者が SIL OFL のフォントを可としている（docs/design.md の Q17）。各パッケージにライセンス文があり、ゲーム内の rule 画面（役と遊び方）のクレジットと README にも表記した。フォントのファイルはビルド時に `dist/assets/` に複製され、自前で配信する。
 
 ## 配布物に含まれる依存（3D 描画）
 
 | パッケージ | ライセンス | 用途 |
 | --- | --- | --- |
 | three | MIT | 立体の卓の WebGL 描画（設定で「卓 立体」のときだけ読み込む） |
+| svelte（とその依存 clsx） | MIT | UI のランタイム |
 | @types/three | MIT | 型（開発用） |
 
-## 配布物に含まれる AI（上級: Miai）
+## 配布物に含まれる AI（Miai）
 
 | もの | 作者 | ライセンス | 場所 |
 | --- | --- | --- | --- |
@@ -28,8 +31,18 @@ SIL Open Font License 1.1 はフォントの利用・同梱・再配布ができ
 | モデルの重み（三麻 `riichi-3p-2612`・四麻 `riichi-4p-2612`） | nanomena | Miai Model License 1.0 | ビルド時に `scripts/fetch-miai-models.mjs` が GitHub の release から取得し、`dist/miai/` に分割して置く（リポジトリには入れない） |
 
 - Miai Model License 1.0 は、商用を含めて重みの利用・再配布ができる。重みを配布する（このサイトはブラウザに重みを配る）ときの条件は、同じライセンスで渡すこと、ライセンス文と著作権表示を付けること、「Miai Mahjong by nanomena」と https://riichi.miai.moe/ を表記すること。重みを改変・蒸留したものを配るときは、その旨と内容も書く（このプロジェクトは改変していない。配信のために分割しているだけで、ブラウザで結合し SHA-256 を元のファイルと照合する）
-- ライセンス文は `dist/miai/MODEL-LICENSE.txt` として重みと一緒に配り、ゲーム内の rule 画面（役と遊び方）のクレジットと README にも表記した
+- 条件の満たし方（2026-12-21 に Miai Model License 1.0 の全文と照合）:
+  - 同じライセンスで渡す: rule 画面のクレジットと `/licenses.txt` に「重みは Miai Model License 1.0 のもとで配布」と書いた。追加の制限は付けていない
+  - ライセンス文と著作権表示: `dist/miai/MODEL-LICENSE.txt`（release の原文そのまま、SHA-256 を照合）を重みと一緒に配る（サイトの `/miai/MODEL-LICENSE.txt`）
+  - 「Miai Mahjong by nanomena」と https://riichi.miai.moe/: rule 画面のクレジット（URL を文字で表示）、`/licenses.txt`、README
+  - 改変したモデルの表記: 改変していないので不要。`/licenses.txt` に改変していないことを書いた
+- ライセンスの 4 条は、推奨・提携を思わせる使い方や、妥当な表記を超える商標の利用を認めていない。画面の強さの名前「Miai」はどのモデルを使っているかを示す表記として使っている
+- Mikiri の WebAssembly 版には Emscripten の JavaScript ランタイム（MIT）と、Emscripten が付ける C/C++ ライブラリの一部（musl は MIT、libc++・compiler-rt は Apache-2.0 WITH LLVM-exception でコンパイル後の表記は不要）が入る。Mikiri（MIT）・Emscripten・musl の表記は `vendor/mikiri/LICENSE`・`vendor/mikiri/THIRD-PARTY-NOTICES.txt` に置き、`/licenses.txt` にも入れた
 - Tm がダウンロードした Miai Riichi Viewer（CPAL-1.0）のコードは使っていない。使うのは MIT の Mikiri と重みだけ
+
+## ライセンス文の配布（/licenses.txt）
+
+MIT・OFL は、配布物に著作権表示とライセンス文を付けることが条件。ビルドの圧縮で JS からライセンスのコメントが消えるので、Vite の `build.license` で配布物に入った npm パッケージのライセンス文を `dist/licenses.txt` に集め、`vite.config.ts` の `appendLicenses` で npm 以外のもの（Miai の重み・Mikiri と Emscripten・牌の画像）を書き足している。rule 画面のクレジットの末尾からリンクしている。`npm run dev` では作られない（ビルドのときだけ）。
 
 ## 開発用の依存（Svelte のランタイムだけが配布物に含まれる）
 
