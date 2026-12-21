@@ -163,8 +163,10 @@
    * 卓の上下に細い線、縁に小さな等幅の注記。点数と局は細い等幅の数字で大きく出す
    */
   .screen {
+    /* 対局画面の地の色（卓の外側）。待ちの表示の縁取りにも使う */
+    --screen-bg: oklch(19% 0.055 262);
     position: relative;
-    background: oklch(13% 0.05 262);
+    background: var(--screen-bg);
     height: 100dvh;
     display: grid;
     grid-template-rows: auto minmax(0, 1fr) auto;
@@ -289,8 +291,8 @@
     z-index: 3;
     /* 卓の縁に文字がかかっても読めるよう、背景色のにじみで縁取る */
     text-shadow:
-      0 0 3px oklch(13% 0.05 262),
-      0 0 8px oklch(13% 0.05 262);
+      0 0 3px var(--screen-bg),
+      0 0 8px var(--screen-bg);
   }
   /* 行動ボタンは手牌の上に重ねて出す（出たり消えたりしても卓の大きさが変わらないように） */
   .actions {
