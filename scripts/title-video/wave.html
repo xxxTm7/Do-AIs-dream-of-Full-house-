@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <title>タイトル画面の背景（牌の波）</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #000;
+      }
+      canvas {
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="c"></canvas>
+    <script>
+      // タイトル画面の背景動画「牌の波」の 1 コマを描く。render.mjs から使う。
+      // window.frame(t) は t 秒の絵を JPEG の data URL で返す。t と t + PERIOD は同じ絵（継ぎ目なしでループ）。
+      // 描画は 1280×720 の座標で行い、?s= の倍率で拡大する（既定 1.5 = 1920×1080）。
+      const W = 1280;
+      const H = 720;
+      const PERIOD = 20; // 秒。2026-12-21 に作成者の指定で 12 秒から 0.6 倍速に
+      const SCALE = Number(new URLSearchParams(location.search).get('s') || 1.5);
+      const TAU = Math.PI * 2;
+      const cv = document.getElementById('c');
+      cv.width = W * SCALE;
+      cv.height = H * SCALE;
+      const ctx = cv.getContext('2d');
+      const frac = (x) => x - Math.floor(x);
+      const smooth = (a, b, x) => {
+        const k = Math.min(1, Math.max(0, (x - a) / (b - a)));
+        return k * k * (3 - 2 * k);
+      };
+      function rng(seed) {
+        return () => {
+          seed = (seed + 0x6d2b79f5) | 0;
+          let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      const FACES =
+        'man1 man2 man3 man4 man5 man5-dora man6 man7 man8 man9 pin1 pin2 pin3 pin4 pin5 pin5-dora pin6 pin7 pin8 pin9 sou1 sou2 sou3 sou4 sou5 sou5-dora sou6 sou7 sou8 sou9 ton nan shaa pei haku hatsu chun'.split(
+          ' ',
+        );
+      const IMG = {};
+      function loadTiles() {
+        return Promise.all(
+          [...FACES, 'back'].map(
+            (n) =>
+              new Promise((res, rej) => {
+                const im = new Image();
+                im.onload = () => {
+                  const oc = document.createElement('canvas');
+                  oc.width = 180;
+                  oc.height = 240;
+                  oc.getContext('2d').drawImage(im, 0, 0, 180, 240);
+                  IMG[n] = oc;
+                  res();
+                };
+                im.onerror = rej;
+                im.src = `/src/assets/tiles/${n}.svg`;
+              }),
+          ),
+        );
+      }
+
+      // 画面より広い格子。牌の絵柄は種から決まる
+      const cells = [];
+      {
+        const r = rng(99);
+        for (let y = -3; y < 14; y++)
+          for (let x = -3; x < 30; x++)
+            cells.push({ x, y, face: FACES[Math.floor(r() * FACES.length)], j: (r() - 0.5) * 0.06 });
+      }
+
+      function draw(t) {
+        const u = t / PERIOD;
+        ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = 'oklch(16% 0.06 265)';
+        ctx.fillRect(0, 0, W, H);
+        const tw = 54;
+        const th = 72;
+        const gap = 8;
+        ctx.save();
+        ctx.translate(W * 0.5, H * 0.5);
+        ctx.rotate(-0.2);
+        ctx.translate(-W * 0.62, -H * 0.72);
+        for (const c of cells) {
+          // 斜めに進む波。1 周で裏 → 表 → 裏
+          const w = frac(u - (c.x * 0.55 + c.y * 0.9) / 22 + c.j);
+          const ang = Math.PI * (smooth(0, 0.14, w) - smooth(0.5, 0.64, w)); // 0: 裏、π: 表
+          const cs = Math.cos(ang);
+          const lift = Math.sin(ang) * 0.08;
+          ctx.save();
+          ctx.translate(c.x * (tw + gap) + tw / 2, c.y * (th + gap) + th / 2);
+          ctx.scale(Math.max(0.03, Math.abs(cs)) * (1 + lift), 1 + lift);
+          ctx.globalAlpha = cs < 0 ? 0.75 : 0.55;
+          ctx.drawImage(cs < 0 ? IMG[c.face] : IMG.back, -tw / 2, -th / 2, tw, th);
+          ctx.restore();
+        }
+        ctx.restore();
+        ctx.globalAlpha = 1;
+        // 背景として沈める
+        ctx.fillStyle = 'oklch(16% 0.06 265 / 0.64)';
+        ctx.fillRect(0, 0, W, H);
+        const g = ctx.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, W * 0.75);
+        g.addColorStop(0, 'oklch(12% 0.05 265 / 0)');
+        g.addColorStop(1, 'oklch(12% 0.05 265 / 0.75)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, W, H);
+      }
+
+      window.PERIOD = PERIOD;
+      window.frame = (t) => {
+        draw(t);
+        return cv.toDataURL('image/jpeg', 0.93);
+      };
+      window.ready = loadTiles().then(() => true);
+    </script>
+  </body>
+</html>
