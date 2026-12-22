@@ -103,11 +103,12 @@
 
   const histMax = $derived(Math.max(0.0001, ...(analysis?.valueHist ?? [0])));
 
-  /** 見ている席の全局の検討が終わるまではロード画面を出す（読み込めず 1 局も検討できなかったときもそこで知らせる） */
+  /** 見ている局の検討が終わるまではロード画面を出す（読み込めず 1 局も検討できなかったときもそこで知らせる） */
   const loading = $derived.by(() => {
     if (session.error) return false;
+    if (status.kind === 'waiting' || status.kind === 'running') return true;
     const pr = session.progress;
-    return !pr.finished || (pr.failed !== null && pr.roundsDone === 0);
+    return pr.finished && pr.failed !== null && pr.roundsDone === 0;
   });
 
   let boardW = $state(0);
@@ -212,6 +213,7 @@
               <Board {view} size={boardSize} />
             {/if}
           </div>
+          <p class="hint">{current?.kind === 'turn' ? '棒の高さ = Miai の選択確率' : ''}</p>
           <div class="hand-wrap">
             <div class="hand-label">
               <span>
@@ -219,7 +221,6 @@
                     ? '鳴きの判断'
                     : '打牌'}{/if}
               </span>
-              {#if current?.kind === 'turn'}<span class="hint">棒の高さ = Miai の選択確率</span>{/if}
             </div>
             <div class="hand" class:turn={current?.kind === 'turn'}>
               {#each [...hand, ...(drawn !== null ? [drawn] : [])] as t, i (t)}
@@ -421,16 +422,32 @@
   }
   .table-col {
     display: grid;
-    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto auto;
+    min-width: 0;
     min-height: 0;
   }
+  /* 中の卓の大きさで広がらない（画面の向きを変えたときに前の大きさのまま残らない） */
   .board {
     display: grid;
     place-items: center;
+    min-width: 0;
     min-height: 0;
     overflow: hidden;
+    contain: size;
   }
+  /* 卓の下の注記 */
+  .hint {
+    min-height: 1.4em;
+    margin: 4px 0 0;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+    text-align: center;
+  }
+  /* 手牌の牌の幅は列の幅から決める（狭い列で検討の欄に重ならない） */
   .hand-wrap {
+    container-type: inline-size;
     padding: 6px 0 4px;
   }
   .hand-label {
@@ -442,7 +459,7 @@
     color: var(--muted);
   }
   .hand {
-    --tile-w: clamp(22px, 3.3vw, 50px);
+    --tile-w: clamp(18px, calc((100cqi - 48px) / 15.4), 50px);
     display: flex;
     align-items: flex-end;
     gap: 3px;
@@ -499,7 +516,7 @@
     line-height: 13px;
   }
   .melds {
-    --tile-w: clamp(18px, 2.4vw, 34px);
+    --tile-w: clamp(14px, calc((100cqi - 48px) / 22), 34px);
     margin-left: auto;
     align-self: flex-end;
     padding-bottom: 18px;
@@ -812,9 +829,6 @@
       --tile-w: min(6.2vw, 34px);
       gap: 1px;
     }
-    .hint {
-      display: none;
-    }
     .steps {
       position: sticky;
       bottom: 0;
@@ -865,9 +879,6 @@
     .hand {
       --tile-w: clamp(16px, 2.2vw, 30px);
       gap: 1px;
-    }
-    .hint {
-      display: none;
     }
     .cand li {
       grid-template-columns: 18px 44px minmax(0, 1fr) minmax(24px, 0.6fr) 46px 40px;

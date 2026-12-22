@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * 牌譜検討のロード画面。見ている席の全局の検討が終わるまで出す。
+   * 牌譜検討のロード画面。見ている局の検討が終わるまで出す（済んだ局は下の札から開ける）。
    * 大きな百分率・細い進み具合の線・局ごとの札（済んだ局から白くなる）で組む。角丸は使わない
    */
   import { onDestroy } from 'svelte';
@@ -15,9 +15,25 @@
 
   const p = $derived(session.progress);
   const loadingModel = $derived(p.model !== null);
+
+  // 見ている局の進み具合。順番待ちのときは、先に検討している局の残りも待つ手数に足す
+  const cur = $derived(session.roundStatus(session.seat, session.round));
+  const curTotal = $derived(session.decisionsOf(session.seat, session.round).length);
+  const curDone = $derived(
+    cur.kind === 'running' ? Math.min(cur.done, curTotal) : cur.kind === 'done' ? curTotal : 0,
+  );
+  const ahead = $derived.by(() => {
+    let a = curTotal - curDone;
+    if (cur.kind !== 'waiting') return a;
+    for (let i = 0; i < session.rounds.length; i++) {
+      const st = session.roundStatus(session.seat, i);
+      if (i !== session.round && st.kind === 'running') a += Math.max(0, st.total - st.done);
+    }
+    return a;
+  });
   const pct = $derived.by(() => {
     if (p.model) return p.model.total ? Math.floor((100 * p.model.loaded) / p.model.total) : 0;
-    return p.total === 0 ? 100 : Math.floor((100 * p.done) / p.total);
+    return curTotal === 0 ? 100 : Math.floor((100 * curDone) / curTotal);
   });
 
   // 残り時間: 検討を始めてからの速さで見積もる（モデルの読み込みの時間は含めない）
@@ -31,7 +47,7 @@
     const spent = (now - started.at) / 1000;
     const progressed = p.done - started.done;
     if (spent < 3 || progressed <= 0) return null;
-    return Math.ceil(((p.total - p.done) * spent) / progressed);
+    return Math.ceil((ahead * spent) / progressed);
   });
   const remainingText = $derived(
     remaining === null
@@ -48,6 +64,16 @@
       status: session.roundStatus(session.seat, i).kind,
     })),
   );
+  const here = $derived(rounds[session.round]);
+  const hereName = $derived(here ? `${here.name}局${here.honba > 0 ? ` ${here.honba}本場` : ''}` : '');
+  const label = $derived(
+    loadingModel
+      ? 'Miai を読み込み中'
+      : cur.kind === 'waiting'
+        ? `${hereName}は順番待ち`
+        : `${hereName}を検討中`,
+  );
+  const anyDone = $derived(rounds.some((r) => r.status === 'done'));
   const failedAll = $derived(p.finished && p.failed !== null && p.roundsDone === 0);
 </script>
 
@@ -62,14 +88,14 @@
       <p class="label">検討できません</p>
       <p class="error">{p.failed}</p>
     {:else}
-      <p class="label">{loadingModel ? 'Miai を読み込み中' : 'Miai が牌譜を検討中'}</p>
+      <p class="label">{label}</p>
       <p class="pct">{pct}<small>%</small></p>
       <div class="bar" aria-hidden="true"><i style:width="{pct}%"></i></div>
       <p class="sub">
         {#if loadingModel}
           {#if p.model?.total}{(p.model.loaded / 1048576).toFixed(1)} / {(p.model.total / 1048576).toFixed(1)} MB{/if}
         {:else}
-          {p.roundsDone} / {p.rounds} 局<span class="sep">/</span>{p.done} / {p.total} 手{#if remainingText}<span
+          {curDone} / {curTotal} 手<span class="sep">/</span>{p.roundsDone} / {p.rounds} 局{#if remainingText}<span
               class="sep"
             >
               /
@@ -79,13 +105,24 @@
     {/if}
   </section>
 
-  <ol class="rounds" aria-label="局ごとの検討">
-    {#each rounds as r, i (i)}
-      <li class={r.status}>
-        <b>{r.name}</b><span>{r.honba}本場</span>
-      </li>
-    {/each}
-  </ol>
+  <footer class="foot">
+    {#if anyDone}<p class="hint">済んだ局は開けます</p>{/if}
+    <ol class="rounds" aria-label="局ごとの検討">
+      {#each rounds as r, i (i)}
+        <li class={r.status} class:here={i === session.round}>
+          {#if r.status === 'done'}
+            <button class="chip" onclick={() => session.setRound(i)}>
+              <b>{r.name}</b><span>{r.honba}本場</span>
+            </button>
+          {:else}
+            <span class="chip" aria-current={i === session.round ? 'step' : undefined}>
+              <b>{r.name}</b><span>{r.honba}本場</span>
+            </span>
+          {/if}
+        </li>
+      {/each}
+    </ol>
+  </footer>
 </main>
 
 <style>
@@ -173,16 +210,49 @@
     padding: 0;
     list-style: none;
   }
+  .foot {
+    display: grid;
+    gap: 8px;
+  }
+  .hint {
+    margin: 0;
+    font-size: 12px;
+    color: var(--muted);
+  }
   .rounds li {
     display: flex;
-    align-items: baseline;
-    gap: 6px;
-    padding: 10px 10px 8px;
     border: var(--rule-hair) solid var(--rule-2);
     color: var(--muted);
     transition:
       background var(--dur-long) var(--ease-out),
       color var(--dur-long) var(--ease-out);
+  }
+  .chip {
+    display: flex;
+    flex: 1;
+    align-items: baseline;
+    gap: 6px;
+    padding: 10px 10px 8px;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+  }
+  button.chip {
+    cursor: pointer;
+  }
+  button.chip:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  button.chip:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+  .rounds li.here {
+    outline: var(--rule-hair) solid var(--ink);
+    outline-offset: 3px;
   }
   .rounds b {
     font-weight: 500;
@@ -243,7 +313,7 @@
     .pct {
       font-size: clamp(64px, 22vh, 120px);
     }
-    .rounds li {
+    .chip {
       padding: 6px 8px 4px;
     }
   }
