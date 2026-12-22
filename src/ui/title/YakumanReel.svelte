@@ -71,17 +71,16 @@
 <style>
   /* 入れ替わる 2 手を同じ場所に重ねて、前の手が消えるのと次の手が浮かぶのを同時に見せる */
   .reel {
+    position: relative;
     display: grid;
-    container-type: inline-size;
-    padding: 4px 0;
   }
   .hand {
     grid-area: 1 / 1;
     margin: 0;
     display: grid;
-    gap: 6px;
-    /* 14 枚とアガリ牌の間隔が札の幅に収まる大きさ */
-    --tile-w: clamp(14px, calc((100cqi - 14px) / 14.4), 30px);
+    gap: 4px;
+    /* 14 枚とアガリ牌の間隔が、置く場所（Title の帯）の幅と残りの高さに収まる大きさ */
+    --tile-w: min(calc((100cqi - 14px) / 14.4), calc((100cqb - var(--reel-rest, 0px)) * 0.72));
   }
   .tiles {
     display: flex;
@@ -93,7 +92,9 @@
     margin-left: calc(var(--tile-w) * 0.3);
   }
   figcaption {
-    font-size: 12px;
+    font-size: 13px;
+    line-height: 16px;
+    white-space: nowrap;
     color: var(--muted);
   }
 </style>
