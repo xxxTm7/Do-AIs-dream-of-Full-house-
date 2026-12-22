@@ -93,7 +93,6 @@
     margin-left: calc(var(--tile-w) * 0.3);
   }
   figcaption {
-    font-family: var(--font-figure);
     font-size: 12px;
     color: var(--muted);
   }

@@ -1,7 +1,7 @@
 /**
  * 立体の卓を WebGL（three.js、MIT）で描く。
  *
- * 牌は角の丸い 2 層の箱（象牙色の表の層＋青い裏の層）で、表の絵柄は今の SVG を貼る。
+ * 牌は角の丸い 2 層の箱（象牙色の表の層＋裏の色の層）。卓と裏の色はデザインごと（theme/themes.ts）で、表の絵柄は今の SVG を貼る。
  * カメラは CSS の perspective と同じ位置に置くので、DOM に残した点数・発声（Board.svelte）と卓がずれない。
  * 描くのは盤面が変わったときと大きさが変わったときだけ（毎フレームは描かない）。
  */
@@ -37,6 +37,7 @@ import { TILE_IMAGE_NAMES, tileImageUrl } from '../tile-images';
 import { RIM_RATIO } from '../tilt';
 import { slotAt, type StickSpec, type TileSpec } from './collect';
 import { easeOut, type Motion } from '../board-motion';
+import type { TablePalette } from '../../theme/themes';
 
 const LOGICAL = 720;
 /** 牌の寸法（幅 1 に対して）。高さ 4/3、厚み 0.78（裏の層 0.32＋表の層 0.46） */
@@ -114,13 +115,13 @@ interface Anim {
   spin: boolean;
 }
 
-/** 羅紗: 紺の地に細かな毛羽のむらと、中央を少し明るく */
-function feltCanvas(): HTMLCanvasElement {
+/** 羅紗: デザインの地の色に細かな毛羽のむらと、中央を少し明るく */
+function feltCanvas(c: TablePalette): HTMLCanvasElement {
   const cv = document.createElement('canvas');
   cv.width = cv.height = 512;
   const g = cv.getContext('2d');
   if (!g) return cv;
-  g.fillStyle = '#1b355e';
+  g.fillStyle = c.felt;
   g.fillRect(0, 0, 512, 512);
   // 決まった乱数で毛羽を描く（再描画のたびに模様が変わらないように）
   let seed = 12345;
@@ -131,8 +132,8 @@ function feltCanvas(): HTMLCanvasElement {
     g.fillRect(rnd() * 512, rnd() * 512, 1 + rnd() * 1.5, 1);
   }
   const glow = g.createRadialGradient(256, 236, 40, 256, 256, 380);
-  glow.addColorStop(0, 'rgba(255,255,255,0.07)');
-  glow.addColorStop(1, 'rgba(0,0,0,0.22)');
+  glow.addColorStop(0, `rgba(255,255,255,${c.glow})`);
+  glow.addColorStop(1, `rgba(0,0,0,${c.edge})`);
   g.fillStyle = glow;
   g.fillRect(0, 0, 512, 512);
   return cv;
@@ -183,7 +184,11 @@ export interface TableScene {
   dispose(): void;
 }
 
-export function createTableScene(canvas: HTMLCanvasElement, onReady: () => void): TableScene {
+export function createTableScene(
+  canvas: HTMLCanvasElement,
+  colors: TablePalette,
+  onReady: () => void,
+): TableScene {
   const renderer = new WebGLRenderer({
     canvas,
     antialias: true,
@@ -205,8 +210,8 @@ export function createTableScene(canvas: HTMLCanvasElement, onReady: () => void)
   const textures: CanvasTexture[] = [];
 
   // 光: 全体を照らす光＋左奥の上からの光（影を落とす）
-  scene.add(new AmbientLight(0xffffff, 0.8));
-  const sun = new DirectionalLight(0xffffff, 1.35);
+  scene.add(new AmbientLight(0xffffff, colors.ambient));
+  const sun = new DirectionalLight(0xffffff, colors.sun);
   sun.position.set(-260, 320, 900);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
@@ -221,8 +226,8 @@ export function createTableScene(canvas: HTMLCanvasElement, onReady: () => void)
   table.add(sun);
   table.add(sun.target);
 
-  // 卓: 羅紗の面、外側の黒い縁（枠）、下の胴、中央の台（点数・局は DOM でこの上に重ねる）
-  const feltTex = new CanvasTexture(feltCanvas());
+  // 卓: 羅紗の面、外側の縁（枠）、下の胴、中央の台（点数・局は DOM でこの上に重ねる）
+  const feltTex = new CanvasTexture(feltCanvas(colors));
   feltTex.colorSpace = SRGBColorSpace;
   feltTex.anisotropy = 4;
   const felt = new Mesh(
@@ -232,7 +237,11 @@ export function createTableScene(canvas: HTMLCanvasElement, onReady: () => void)
   felt.receiveShadow = true;
   table.add(felt);
   const half = LOGICAL / 2;
-  const rimMat = new MeshStandardMaterial({ color: new Color('#101216'), roughness: 0.32, metalness: 0.15 });
+  const rimMat = new MeshStandardMaterial({
+    color: new Color(colors.rim),
+    roughness: colors.rimRoughness,
+    metalness: 0.15,
+  });
   // 手前と奥の縁は角まで、左右の縁はその間（角で重ならないように）
   const rimGeo = new RoundedBoxGeometry(LOGICAL + 2 * RIM, RIM, RIM_H, 3, 3);
   const rimSideGeo = new RoundedBoxGeometry(LOGICAL + 2, RIM, RIM_H, 3, 3);
@@ -248,13 +257,13 @@ export function createTableScene(canvas: HTMLCanvasElement, onReady: () => void)
   }
   const body = new Mesh(
     new BoxGeometry(LOGICAL + 2 * RIM, LOGICAL + 2 * RIM, 40),
-    new MeshStandardMaterial({ color: new Color('#0b0d11'), roughness: 0.6 }),
+    new MeshStandardMaterial({ color: new Color(colors.body), roughness: 0.6 }),
   );
   body.position.z = -20.5;
   table.add(body);
   const consoleTop = new Mesh(
     new RoundedBoxGeometry(CONSOLE, CONSOLE, 6, 2, 2),
-    new MeshStandardMaterial({ color: new Color('#0a0e17'), roughness: 0.28, metalness: 0.2 }),
+    new MeshStandardMaterial({ color: new Color(colors.console), roughness: 0.28, metalness: 0.2 }),
   );
   consoleTop.position.z = CONSOLE_TOP - 3;
   consoleTop.receiveShadow = true;
@@ -334,7 +343,11 @@ export function createTableScene(canvas: HTMLCanvasElement, onReady: () => void)
   // 牌の 2 層（全部の牌で 1 つずつの InstancedMesh）
   const backGeo = new RoundedBoxGeometry(1, TILE_H, BACK_T, 3, 0.12);
   const frontGeo = new RoundedBoxGeometry(1, TILE_H, FRONT_T, 3, 0.12);
-  const backMat = new MeshStandardMaterial({ color: new Color('#2a64ad'), roughness: 0.38, metalness: 0.02 });
+  const backMat = new MeshStandardMaterial({
+    color: new Color(colors.tileBack),
+    roughness: 0.38,
+    metalness: 0.02,
+  });
   const frontMat = new MeshStandardMaterial({ color: new Color('#f4efe6'), roughness: 0.42 });
   const backMesh = new InstancedMesh(backGeo, backMat, MAX_TILES);
   const frontMesh = new InstancedMesh(frontGeo, frontMat, MAX_TILES);
@@ -350,7 +363,6 @@ export function createTableScene(canvas: HTMLCanvasElement, onReady: () => void)
   let pending = 0;
   const faces = new Map<string, InstancedMesh>();
   for (const name of TILE_IMAGE_NAMES) {
-    if (name === 'back') continue;
     pending++;
     // SVG は大きさを持たないことがあり、そのままでは貼れないので、決まった大きさの canvas に描いてから使う
     const pic = document.createElement('canvas');

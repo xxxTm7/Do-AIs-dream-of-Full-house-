@@ -130,23 +130,22 @@
     padding: 6px 16px;
   }
   /*
-   * 行動のボタン: 右に傾けた平行四辺形。枠ごと傾け、文字だけ戻す。
-   * 和了は白い塗り、鳴き・立直は暗い地に白い縁と左の太い線、パスは線だけ
+   * 行動のボタン: 右に傾けた平行四辺形（作成者の指定）。枠ごと傾け、文字だけ戻す。
+   * 塗りは強調の色、和了は和了の画面と同じ色で大きく、パスは地の色
    */
   .act,
   .opt {
     --skew: -14deg;
-    min-width: 100px;
-    min-height: 48px;
-    padding: 0 22px;
-    border-radius: 0;
-    background: oklch(16% 0.06 262 / 0.92);
-    box-shadow:
-      inset 4px 0 0 var(--ink),
-      inset 0 0 0 1px oklch(100% 0 0 / 0.55);
-    font-size: 17px;
-    font-weight: 600;
-    letter-spacing: 0.08em;
+    min-width: 150px;
+    min-height: 58px;
+    padding: 0 26px;
+    background: var(--accent);
+    box-shadow: none;
+    color: var(--accent-ink);
+    font-family: var(--font-display);
+    font-size: 22px;
+    font-weight: 900;
+    letter-spacing: 0.04em;
     transform: skewX(var(--skew));
   }
   .txt {
@@ -158,26 +157,31 @@
   @media (hover: hover) {
     .act:hover:not(:disabled),
     .opt:hover:not(:disabled) {
-      background-color: oklch(26% 0.07 262 / 0.95);
+      background-color: color-mix(in srgb, var(--accent) 84%, var(--accent-ink));
     }
   }
   .act.btn-primary {
-    min-width: 120px;
-    background: var(--accent);
-    box-shadow: 0 6px 18px oklch(0% 0 0 / 0.45);
-    color: var(--accent-ink);
-    font-size: 19px;
+    min-width: 180px;
+    background: var(--win);
+    color: var(--win-ink);
+    font-size: 28px;
+    outline: 2px solid var(--win-ink);
+    outline-offset: -5px;
   }
   @media (hover: hover) {
     .act.btn-primary:hover:not(:disabled) {
-      background-color: var(--ink-2);
+      background-color: color-mix(in srgb, var(--win) 88%, var(--win-ink));
     }
   }
   .act.btn-quiet {
-    background: oklch(16% 0.06 262 / 0.88);
-    box-shadow: inset 0 0 0 1px var(--rule);
-    color: var(--ink-2);
-    font-weight: 400;
+    background: var(--paper-3);
+    box-shadow: inset 0 0 0 1px var(--rule-2);
+    color: var(--ink);
+  }
+  @media (hover: hover) {
+    .act.btn-quiet:hover:not(:disabled) {
+      background-color: var(--paper-2);
+    }
   }
   .act:focus-visible,
   .opt:focus-visible {
@@ -186,11 +190,25 @@
   }
   .opt {
     --tile-w: 28px;
-    padding: 6px 16px;
+    min-width: 0;
+    padding: 6px 18px;
   }
-  /* 立直の打牌を選んでいる間は白く反転 */
-  .active {
-    background: var(--ink);
-    color: var(--accent-ink);
+  /* 立直の打牌を選んでいる間は塗りを外す */
+  .act.active {
+    background: var(--paper-3);
+    box-shadow: inset 0 0 0 2px var(--ink);
+    color: var(--ink);
+  }
+  @media (max-height: 500px), (max-width: 760px) {
+    .act {
+      min-width: 112px;
+      min-height: 48px;
+      padding: 0 18px;
+      font-size: 18px;
+    }
+    .act.btn-primary {
+      min-width: 130px;
+      font-size: 22px;
+    }
   }
 </style>

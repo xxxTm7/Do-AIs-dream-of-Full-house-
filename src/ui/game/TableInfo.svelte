@@ -58,9 +58,6 @@
     display: grid;
     gap: 10px;
     justify-items: start;
-    /* 地も枠も置かず、左に細い縦線だけ */
-    padding: 4px 0 6px 12px;
-    border-left: 1px solid oklch(100% 0 0 / 0.4);
   }
   /* 東風戦・半荘戦。画面の大きさによらず読める大きさで、字間を広げる */
   .length {
@@ -94,8 +91,8 @@
     position: relative;
     width: 44px;
     height: 8px;
-    border-radius: 2px;
-    background: var(--ink);
+    background: #f7f4ee;
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 35%, transparent);
   }
   .k1000::after {
     content: '';
@@ -106,20 +103,20 @@
     height: 5px;
     margin: -2.5px 0 0 -2.5px;
     border-radius: 50%;
-    background: oklch(58% 0.2 25);
+    background: #c8202a;
   }
   .k100 {
     padding: 0 12px;
     background:
-      radial-gradient(circle, var(--accent-ink) 1.1px, transparent 1.5px) 3px 0 / 4.5px 4px repeat,
-      var(--ink);
+      radial-gradient(circle, #16181c 1.1px, transparent 1.5px) 3px 0 / 4.5px 4px repeat,
+      #f7f4ee;
     background-clip: content-box, border-box;
   }
   .count {
     min-width: 1.2em;
     font-family: var(--font-figure);
-    font-size: 18px;
-    font-weight: 500;
+    font-size: calc(18px * var(--figure-scale));
+    font-weight: var(--figure-weight);
     line-height: 1;
     color: var(--ink);
     animation: bump 0.45s var(--spring);
@@ -135,7 +132,7 @@
   .dead {
     --tile-w: var(--dead-w, 24px);
     display: flex;
-    gap: 1px;
+    gap: 2px;
     /* 下段の牌の縁 */
     padding-bottom: calc(var(--tile-w) * 0.2);
   }
@@ -154,8 +151,10 @@
     border-radius: 0 0 3px 3px;
     background: var(--tile-back-side);
   }
-  .stack:not(.open) {
-    opacity: 0.85;
+  /* 牌の裏と地の色が近いデザイン（中）でも形が見えるよう、縁を付ける */
+  .stack:not(.open) :global(.tile) {
+    outline: 1px solid color-mix(in srgb, var(--ink) 55%, transparent);
+    outline-offset: -1px;
   }
   @media (prefers-reduced-motion: reduce) {
     .count {

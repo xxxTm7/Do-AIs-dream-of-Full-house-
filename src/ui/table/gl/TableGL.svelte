@@ -6,6 +6,7 @@
   import { computeMotions, roundKey, sameRound } from '../board-motion';
   import { handOrigins, stageGeometry } from '../hand-origins';
   import { boardTiming } from '../../motion';
+  import { themeAssets } from '../../theme/theme.svelte';
   import type { TableScene } from './scene';
 
   interface Props {
@@ -85,7 +86,7 @@
     void import('./scene')
       .then(({ createTableScene }) => {
         if (disposed) return;
-        scene = createTableScene(canvas, draw);
+        scene = createTableScene(canvas, themeAssets().table, draw);
         resize();
         ro = new ResizeObserver(resize);
         ro.observe(canvas);

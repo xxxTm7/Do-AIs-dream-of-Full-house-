@@ -132,7 +132,7 @@
 
 <style>
   .hand {
-    --tile-w: clamp(24px, min(calc((100vw - 32px) / 15), 9dvh), 54px);
+    --tile-w: clamp(20px, min(calc((100vw - 48px) / 14.4), 9dvh), 54px);
     display: flex;
     justify-content: center;
     align-items: flex-end;

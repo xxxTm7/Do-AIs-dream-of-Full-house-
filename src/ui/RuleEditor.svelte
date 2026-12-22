@@ -89,13 +89,14 @@
   }
 </script>
 
-<main class="page editor">
-  <header class="page-head">
-    <h1>{rules.players === 4 ? '四人' : '三人'}麻雀のルール</h1>
-    <button class="btn btn-primary" onclick={onClose}>完了</button>
+<main class="ch-page editor">
+  <header class="ch-head">
+    <h1>rule set</h1>
+    <span class="mode">{rules.players === 4 ? '四人麻雀' : '三人麻雀'}</span>
+    <button class="ch-close" onclick={onClose}>完了</button>
   </header>
 
-  <section class="page-section">
+  <section class="ch-section">
     <h2>プリセット</h2>
     <div class="row wrap">
       {#each presets as p (p.id)}
@@ -105,7 +106,7 @@
   </section>
 
   {#each sections as s (s.title)}
-    <section class="page-section">
+    <section class="ch-section">
       <h2>{s.title}</h2>
       {#each s.fields as f (f.path + f.label)}
         <div class="field">
@@ -175,7 +176,7 @@
     </section>
   {/each}
 
-  <section class="page-section">
+  <section class="ch-section">
     <h2>持ち時間</h2>
     <div class="field">
       <label class="row">
@@ -241,7 +242,7 @@
     {/if}
   </section>
 
-  <section class="page-section">
+  <section class="ch-section">
     <h2>JSON で保存・読み込み</h2>
     <div class="row wrap">
       <button class="btn chip" onclick={download}>ファイルに保存</button>
@@ -270,7 +271,13 @@
 
 <style>
   .editor {
-    max-width: 640px;
+    max-width: 1040px;
+  }
+  .ch-head .mode {
+    margin-left: auto;
+    white-space: nowrap;
+    font-size: 17px;
+    font-weight: 500;
   }
   .field + .field {
     border-top: var(--rule-hair) solid var(--rule-2);
@@ -305,7 +312,7 @@
     width: 6.5em;
     text-align: right;
     font-family: var(--font-figure);
-    font-weight: 500;
+    font-weight: var(--figure-weight);
   }
   .uma input {
     flex: 1;
@@ -329,7 +336,6 @@
     width: 100%;
     margin: 10px 0 8px;
     padding: 8px;
-    font-family: var(--font-figure);
     font-size: 13px;
   }
   .chip {

@@ -7,6 +7,8 @@
     type MotionLevel,
     type TableView,
   } from './display.svelte';
+  import { chooseTheme } from './theme/theme.svelte';
+  import type { ThemeChoice } from './theme/themes';
   import { playWin, unlockAudio } from './sound';
 
   interface Props {
@@ -14,6 +16,12 @@
   }
   let { onClose }: Props = $props();
 
+  const THEME: { value: ThemeChoice; label: string }[] = [
+    { value: 'random', label: 'ランダム' },
+    { value: 'haku', label: '白' },
+    { value: 'hatsu', label: '發' },
+    { value: 'chun', label: '中' },
+  ];
   const EFFECTS: { value: EffectLevel; label: string }[] = [
     { value: 'off', label: 'オフ' },
     { value: 'subtle', label: '控えめ' },
@@ -45,6 +53,22 @@
     <h1>setting</h1>
     <button class="ch-close" onclick={onClose}>完了</button>
   </header>
+  <section class="ch-section" aria-labelledby="set-theme">
+    <h2 id="set-theme">デザイン</h2>
+    <div class="seg" role="radiogroup" aria-labelledby="set-theme">
+      {#each THEME as o (o.value)}
+        <label>
+          <input
+            type="radio"
+            name="theme"
+            checked={display.theme === o.value}
+            onchange={() => chooseTheme(o.value)}
+          />{o.label}
+        </label>
+      {/each}
+    </div>
+    <p class="hint">ランダムは開くたびに変わります</p>
+  </section>
   <section class="ch-section" aria-labelledby="set-effects">
     <h2 id="set-effects">演出のエフェクト<small>立直・和了・役満</small></h2>
     <div class="seg" role="radiogroup" aria-labelledby="set-effects">

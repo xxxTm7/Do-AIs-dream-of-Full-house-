@@ -1,12 +1,16 @@
 /**
  * 表示・演出・音の設定。localStorage に保存し、画面全体で共有する。
  */
+import { THEME_CHOICES, type ThemeChoice } from './theme/themes';
+
 export type EffectLevel = 'off' | 'subtle' | 'standard';
 export type MotionLevel = 'normal' | 'short' | 'off';
 export type AiSpeed = 'slow' | 'normal' | 'fast';
 export type TableView = 'flat' | 'tilt';
 
 export interface DisplaySettings {
+  /** 画面全体のデザイン（白・發・中）。random はページを開くたびに選ぶ */
+  theme: ThemeChoice;
   /** 光・粒子などのエフェクト（立直・和了・役満のみ） */
   effects: EffectLevel;
   /** 牌の動きのアニメーション */
@@ -26,6 +30,7 @@ export interface DisplaySettings {
 const KEY = 'daidfh.display.v1';
 
 export const DEFAULT_DISPLAY: DisplaySettings = {
+  theme: 'random',
   effects: 'standard',
   motion: 'normal',
   sound: true,
@@ -43,6 +48,7 @@ function load(): DisplaySettings {
     const x = JSON.parse(raw) as Partial<Record<keyof DisplaySettings, unknown>>;
     const pick = <T>(v: unknown, allowed: readonly T[], d: T): T => (allowed.includes(v as T) ? (v as T) : d);
     return {
+      theme: pick(x.theme, THEME_CHOICES, DEFAULT_DISPLAY.theme),
       effects: pick(x.effects, ['off', 'subtle', 'standard'] as const, DEFAULT_DISPLAY.effects),
       motion: pick(x.motion, ['normal', 'short', 'off'] as const, DEFAULT_DISPLAY.motion),
       sound: typeof x.sound === 'boolean' ? x.sound : DEFAULT_DISPLAY.sound,

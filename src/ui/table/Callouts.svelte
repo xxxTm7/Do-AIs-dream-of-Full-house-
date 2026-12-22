@@ -57,28 +57,26 @@
   .text {
     position: relative;
     padding: 4px 22px 6px;
-    border: var(--rule-hair) solid var(--rule);
-    background: var(--paper-3);
+    background: var(--ink);
     font-family: var(--font-display);
-    font-size: 36px;
-    font-weight: var(--display-weight);
+    font-size: 40px;
+    font-weight: 900;
     line-height: 1.2;
     white-space: nowrap;
-    color: var(--ink);
+    color: var(--paper);
     animation: pop 1100ms var(--ease-out) both;
   }
   .riichi .text,
   .win .text,
   .yakuman .text {
-    font-size: 48px;
+    font-size: 60px;
     animation-duration: 1700ms;
   }
-  /* 和了・役満は塗りを反転する */
+  /* 和了・役満は、この後の結果の画面と同じ色にする */
   .win .text,
   .yakuman .text {
-    border-color: var(--ink);
-    background: var(--ink);
-    color: var(--accent-ink);
+    background: var(--win);
+    color: var(--win-ink);
   }
   .dim {
     position: absolute;

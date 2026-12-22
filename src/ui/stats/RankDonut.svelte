@@ -157,8 +157,8 @@
   .center strong {
     font-family: var(--font-figure);
     font-size: clamp(30px, 4vw, 42px);
-    font-weight: 300;
-    letter-spacing: -0.02em;
+    font-weight: var(--figure-weight);
+    letter-spacing: var(--figure-tracking);
   }
   .label {
     font-size: 12px;
@@ -192,12 +192,11 @@
   .swatch {
     width: 12px;
     height: 12px;
-    border-radius: 0;
   }
   .count,
   .share {
     font-family: var(--font-figure);
-    font-weight: 500;
+    font-weight: var(--figure-weight);
     text-align: right;
   }
   .share {

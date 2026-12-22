@@ -330,8 +330,6 @@
 
 <style>
   .review {
-    --warn: oklch(72% 0.16 45);
-    --good: oklch(86% 0.16 125);
     display: grid;
     grid-template-rows: auto auto minmax(0, 1fr);
     gap: 0;
@@ -346,7 +344,7 @@
     padding-bottom: 14px;
   }
   .head h1 {
-    font-size: clamp(48px, 7vw, 104px);
+    font-size: clamp(52px, 7.6vw, 112px);
   }
   .seats label {
     min-height: 38px;
@@ -359,7 +357,7 @@
     gap: 6px;
     font-family: var(--font-figure);
     font-size: 20px;
-    font-weight: 300;
+    font-weight: 500;
     white-space: nowrap;
   }
   .round-nav b {
@@ -403,10 +401,10 @@
   .sum dd {
     margin: 0;
     font-family: var(--font-figure);
-    font-size: clamp(26px, 3vw, 42px);
-    font-weight: 200;
+    font-size: calc(clamp(24px, 2.6vw, 38px) * var(--figure-scale));
+    font-weight: var(--figure-weight);
     line-height: 1;
-    letter-spacing: -0.04em;
+    letter-spacing: var(--figure-tracking);
     white-space: nowrap;
   }
   .sum small {
@@ -439,9 +437,8 @@
     display: flex;
     justify-content: space-between;
     margin-bottom: 4px;
-    font-family: var(--font-figure);
     font-size: 12px;
-    font-weight: 300;
+    font-weight: 500;
     color: var(--muted);
   }
   .hand {
@@ -478,10 +475,9 @@
   }
   .bar em {
     margin-bottom: 3px;
-    font-family: var(--font-figure);
     font-size: 11px;
     font-style: normal;
-    font-weight: 300;
+    font-weight: 500;
     color: var(--ink-2);
   }
   .t.you :global(.tile) {
@@ -490,14 +486,17 @@
   }
   .mk {
     height: 13px;
-    font-family: var(--font-figure);
     font-size: 10px;
     font-weight: 500;
     letter-spacing: 0.08em;
     color: var(--good);
   }
   .t.you .mk {
-    color: var(--warn);
+    margin-top: 2px;
+    padding: 0 4px;
+    background: var(--warn);
+    color: var(--warn-ink);
+    line-height: 13px;
   }
   .melds {
     --tile-w: clamp(18px, 2.4vw, 34px);
@@ -525,14 +524,13 @@
     margin: 0;
     font-family: var(--font-figure);
     font-size: 32px;
-    font-weight: 200;
-    letter-spacing: -0.05em;
+    font-weight: var(--figure-weight);
+    letter-spacing: var(--figure-tracking);
   }
   .note {
     margin-left: auto;
-    font-family: var(--font-figure);
     font-size: 12px;
-    font-weight: 300;
+    font-weight: 500;
     color: var(--muted);
   }
   .claim {
@@ -565,12 +563,11 @@
     font-size: 15px;
   }
   .cand li.you {
-    background: linear-gradient(90deg, oklch(72% 0.16 45 / 0.16), transparent);
+    background: linear-gradient(90deg, color-mix(in srgb, var(--warn) 16%, transparent), transparent);
   }
   .n {
-    font-family: var(--font-figure);
     font-size: 12px;
-    font-weight: 300;
+    font-weight: 500;
     color: var(--muted);
   }
   .ct {
@@ -592,11 +589,12 @@
   .tag {
     flex: none;
     margin-left: 6px;
-    font-family: var(--font-figure);
     font-size: 10px;
     font-weight: 500;
     letter-spacing: 0.06em;
-    color: var(--warn);
+    padding: 1px 5px;
+    background: var(--warn);
+    color: var(--warn-ink);
   }
   .pb {
     height: 5px;
@@ -612,8 +610,8 @@
   }
   .p,
   .ev {
-    font-family: var(--font-figure);
-    font-weight: 300;
+    font-variant-numeric: tabular-nums;
+    font-weight: 500;
     text-align: right;
   }
   .p {
@@ -625,13 +623,16 @@
   }
   .grade {
     margin-top: 8px;
-    font-family: var(--font-figure);
     font-size: 12px;
     letter-spacing: 0.1em;
     color: var(--muted);
   }
   .grade.miss {
-    color: var(--warn);
+    justify-self: start;
+    width: fit-content;
+    padding: 1px 8px;
+    background: var(--warn);
+    color: var(--warn-ink);
   }
   .grade.match {
     color: var(--good);
@@ -646,9 +647,9 @@
     display: block;
     font-family: var(--font-figure);
     font-size: 34px;
-    font-weight: 200;
+    font-weight: var(--figure-weight);
     line-height: 1;
-    letter-spacing: -0.04em;
+    letter-spacing: var(--figure-tracking);
   }
   .val b small {
     font-size: 0.45em;
@@ -690,18 +691,18 @@
   }
   .cell.match,
   .cell.forced {
-    background: oklch(100% 0 0 / 0.1);
+    background: var(--surface-2);
   }
   .cell.close {
-    background: oklch(100% 0 0 / 0.1);
+    background: var(--surface-2);
     border-bottom: 3px solid var(--ink-2);
   }
   .cell.miss {
-    background: oklch(72% 0.16 45 / 0.35);
+    background: color-mix(in srgb, var(--warn) 35%, transparent);
     border-bottom: 3px solid var(--warn);
   }
   .cell.call {
-    background-image: repeating-linear-gradient(135deg, oklch(100% 0 0 / 0.18) 0 3px, transparent 3px 7px);
+    background-image: repeating-linear-gradient(135deg, var(--rule-2) 0 3px, transparent 3px 7px);
   }
   .cell.now {
     outline: var(--rule-heavy) solid var(--ink);
@@ -724,16 +725,16 @@
     border: var(--rule-hair) solid var(--rule-2);
   }
   .k.match {
-    background: oklch(100% 0 0 / 0.1);
+    background: var(--surface-2);
   }
   .k.close {
     border-bottom: 3px solid var(--ink-2);
   }
   .k.miss {
-    background: oklch(72% 0.16 45 / 0.35);
+    background: color-mix(in srgb, var(--warn) 35%, transparent);
   }
   .k.call {
-    background: repeating-linear-gradient(135deg, oklch(100% 0 0 / 0.18) 0 3px, transparent 3px 7px);
+    background: repeating-linear-gradient(135deg, var(--rule-2) 0 3px, transparent 3px 7px);
   }
   .steps {
     display: grid;
@@ -763,12 +764,12 @@
   }
   kbd {
     margin-left: 6px;
-    font-family: var(--font-figure);
     font-size: 11px;
     color: var(--muted);
   }
   .pri kbd {
-    color: oklch(40% 0.07 263);
+    color: inherit;
+    opacity: 0.7;
   }
   .empty {
     display: grid;
@@ -817,7 +818,7 @@
     .steps {
       position: sticky;
       bottom: 0;
-      background: var(--paper-3);
+      background: var(--paper);
     }
     kbd {
       display: none;

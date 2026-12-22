@@ -104,7 +104,7 @@
         rel="noopener noreferrer"
       >
         CC BY 4.0
-      </a>）。牌の表と絵柄を1枚に合成し、裏面の色を赤から青に変え、ファイルを軽量化して使っています。
+      </a>）。牌の表と絵柄を1枚に合成し、裏面の色を画面のデザインに合わせて変え、ファイルを軽量化して使っています。
     </p>
     <p class="credit">
       AI の Miai: Miai Mahjong by nanomena（<a
@@ -128,9 +128,13 @@
       </a>のもとで配布しています。
     </p>
     <p class="credit">
-      フォント: Geist・Geist Mono（The Geist Project Authors）、IBM Plex Sans JP（IBM Corp.）、Big Shoulders
-      Display（The Big Shoulders Project Authors）、Zen Old Mincho（The Zen Old Mincho Project
-      Authors）。いずれも<a href="https://openfontlicense.org/" target="_blank" rel="noopener noreferrer">
+      フォント: Geist（The Geist Project Authors）、IBM Plex Sans JP（IBM Corp.）、Big Shoulders Display（The
+      Big Shoulders Project Authors）、Zen Old Mincho（The Zen Old Mincho Project Authors）、Zen Kaku Gothic
+      New（The Zen Project Authors）。いずれも<a
+        href="https://openfontlicense.org/"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
         SIL Open Font License 1.1
       </a>。
     </p>
@@ -166,7 +170,6 @@
   }
   .howto li::before {
     padding-top: 5px;
-    font-family: var(--font-figure);
     font-size: 12px;
     color: var(--muted);
     content: counter(item, decimal-leading-zero);
@@ -186,10 +189,8 @@
   thead th {
     border-top: 0;
     border-bottom: var(--rule-hair) solid var(--rule);
-    font-family: var(--font-figure);
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 500;
-    letter-spacing: 0.12em;
     color: var(--muted);
   }
   tbody th {
@@ -202,13 +203,12 @@
     white-space: nowrap;
     font-family: var(--font-figure);
     font-size: 22px;
-    font-weight: 200;
+    font-weight: var(--figure-weight);
   }
   .yakuman td:not(.note) {
     width: 64px;
     font-size: 13px;
     font-weight: 500;
-    color: var(--dora-gold);
   }
   .note {
     color: var(--muted);

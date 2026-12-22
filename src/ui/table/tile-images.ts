@@ -14,7 +14,7 @@ for (const [path, url] of Object.entries(modules)) {
   if (name) URLS.set(name, url);
 }
 
-/** 画像の URL。name は tileImageName() の値か 'back' */
+/** 牌の表の画像の URL。name は tileImageName() の値（裏はデザインごとに違うので theme/themes.ts） */
 export function tileImageUrl(name: string): string {
   const url = URLS.get(name);
   if (url === undefined) throw new Error(`牌の画像がない: ${name}`);

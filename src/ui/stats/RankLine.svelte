@@ -139,7 +139,7 @@
   }
   .axis {
     fill: var(--muted);
-    font-family: var(--font-figure);
+    font-family: var(--font-body);
     font-size: 11px;
   }
   .path {
@@ -162,7 +162,7 @@
   }
   /* 点は線の上に 2px の地の色の縁を付けて重ねる */
   .dot {
-    stroke: var(--paper-2);
+    stroke: var(--paper);
     stroke-width: 2;
     animation: pop calc(260ms * var(--k)) var(--spring) var(--delay) backwards;
     transform-box: fill-box;
@@ -186,13 +186,11 @@
     display: grid;
     gap: 2px;
     padding: 8px 12px;
-    border-radius: 0;
     background: var(--ink);
-    color: var(--accent-ink);
+    color: var(--paper);
     font-size: 12px;
     white-space: nowrap;
     pointer-events: none;
-    box-shadow: var(--shadow);
   }
   .tip.flip {
     translate: calc(-100% - 12px) 0;
@@ -207,7 +205,7 @@
   .pt {
     margin-left: 6px;
     font-family: var(--font-figure);
-    font-weight: 500;
+    font-weight: var(--figure-weight);
   }
   @keyframes draw {
     from {

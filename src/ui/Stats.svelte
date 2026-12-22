@@ -162,12 +162,8 @@
 </main>
 
 <style>
-  /* 順位の色: 1 色の明るさの段階（1 位が最も明るい）。ドーナツと推移の点で共通 */
+  /* 順位の色（--rank-1〜4）はデザインごと。ドーナツと推移の点で共通 */
   .stats {
-    --rank-1: oklch(96% 0.02 250);
-    --rank-2: oklch(80% 0.07 248);
-    --rank-3: oklch(65% 0.1 252);
-    --rank-4: oklch(52% 0.11 262);
     display: grid;
     grid-template-rows: auto auto minmax(0, 1fr) auto auto;
     gap: 28px;
@@ -182,7 +178,7 @@
     gap: 16px 32px;
   }
   .head h1 {
-    font-size: clamp(48px, 7vw, 110px);
+    font-size: clamp(56px, 9.6vw, 144px);
   }
 
   .tiles {
@@ -191,13 +187,13 @@
     gap: 10px;
     margin: 0;
   }
-  /* 数字: 枠を置かず、左の細い線で区切る */
+  /* 数字: 枠を置かず、上の太い線で区切る */
   .tile {
     display: flex;
     flex-direction: column-reverse;
     gap: 6px;
-    padding: 2px 0 4px 14px;
-    border-left: var(--rule-hair) solid var(--rule);
+    padding-top: 12px;
+    border-top: var(--rule-heavy) solid var(--ink);
   }
   .tile dt {
     font-size: 12px;
@@ -206,10 +202,10 @@
   .tile dd {
     margin: 0;
     font-family: var(--font-figure);
-    font-size: clamp(28px, 3.2vw, 46px);
-    font-weight: 200;
+    font-size: calc(clamp(24px, 2.6vw, 42px) * var(--figure-scale));
+    font-weight: var(--figure-weight);
     line-height: 1;
-    letter-spacing: -0.05em;
+    letter-spacing: var(--figure-tracking);
     white-space: nowrap;
   }
   .tile small {
@@ -243,8 +239,8 @@
     color: var(--ink);
   }
   h2::before {
-    font-size: 48px;
     margin-bottom: 8px;
+    font-size: 44px;
   }
   .card-head {
     display: flex;
@@ -298,10 +294,10 @@
   }
   .big {
     font-family: var(--font-display);
-    font-weight: var(--display-weight);
+    font-weight: 900;
     font-size: clamp(32px, 6vw, 72px);
-    letter-spacing: var(--tracking-display);
-    color: var(--ink-2);
+    letter-spacing: -0.03em;
+    color: var(--ink);
   }
 
   .games {
@@ -320,7 +316,7 @@
     min-height: 52px;
     border-bottom: var(--rule-hair) solid var(--rule-2);
     font-family: var(--font-figure);
-    font-weight: 300;
+    font-weight: var(--figure-weight);
   }
   .g-when {
     font-size: 15px;
@@ -383,7 +379,7 @@
       gap: 12px;
     }
     .head h1 {
-      font-size: 44px;
+      font-size: 48px;
     }
     .charts {
       grid-template-columns: minmax(220px, 1fr) minmax(0, 2fr);
@@ -393,13 +389,13 @@
       gap: 6px;
     }
     .tile {
-      padding: 0 0 2px 10px;
+      padding-top: 6px;
     }
     h2::before {
       font-size: 32px;
     }
     .tile dd {
-      font-size: clamp(16px, 2.3vw, 24px);
+      font-size: calc(clamp(15px, 2.1vw, 24px) * var(--figure-scale));
     }
     .plot {
       min-height: 180px;

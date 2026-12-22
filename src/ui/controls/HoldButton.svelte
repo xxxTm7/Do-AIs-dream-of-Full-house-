@@ -104,13 +104,10 @@
   .fill {
     position: absolute;
     inset: 0;
-    background: oklch(100% 0 0 / 0.16);
+    background: color-mix(in srgb, currentColor 22%, transparent);
     transform-origin: left center;
     scale: 0 1;
     transition: scale 0.45s var(--spring);
-  }
-  .btn-primary .fill {
-    background: oklch(21% 0.07 263 / 0.16);
   }
   [data-holding] .fill {
     scale: 1 1;

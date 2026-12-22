@@ -2,6 +2,7 @@
   import { isRed, kindOf, type RedFiveCounts, type TileId } from '../../engine/tile';
   import { tileImageName, tileLabel } from './tile-face';
   import { tileImageUrl } from './tile-images';
+  import { themeAssets } from '../theme/theme.svelte';
   import { getDoraContext } from './dora-context';
 
   interface Props {
@@ -27,7 +28,7 @@
   const label = $derived(kind === null ? '伏せた牌' : tileLabel(kind, aka) + (dora ? ' ドラ' : ''));
   // 牌の画像は FluffyStuff の素材（CC BY 4.0、src/assets/tiles/README.md）。赤五は絵柄の赤に加えて点の印がある
   const face = $derived(kind === null ? 'back' : tileImageName(kind, aka));
-  const src = $derived(tileImageUrl(face));
+  const src = $derived(kind === null ? themeAssets().back : tileImageUrl(face));
 </script>
 
 <span
