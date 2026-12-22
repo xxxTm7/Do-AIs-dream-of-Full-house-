@@ -296,7 +296,7 @@
   }
   .name {
     font-family: var(--font-body);
-    font-size: clamp(12px, 3.4cqi, 15px);
+    font-size: clamp(11px, 3.4cqi, 15px);
     color: var(--muted);
   }
   .wind {
@@ -304,22 +304,22 @@
     color: var(--ink-2);
   }
   .score {
-    font-size: clamp(18px, 6cqi, 28px);
-    font-weight: 500;
+    font-size: calc(clamp(15px, 6cqi, 28px) * var(--figure-scale));
+    font-weight: var(--figure-weight);
+    letter-spacing: var(--figure-tracking);
     color: var(--ink);
     font-variant-numeric: tabular-nums;
   }
   .delta {
-    font-size: clamp(13px, 4cqi, 18px);
+    font-size: clamp(12px, 4cqi, 18px);
+    font-weight: var(--figure-weight);
     color: var(--muted);
   }
   .gain .delta {
     color: var(--ink);
-    font-weight: 500;
   }
   .potbox {
     padding: 2px 8px;
-    border-radius: 0;
     font-family: var(--font-body);
     font-size: clamp(12px, 3.4cqi, 15px);
     color: var(--ink-2);
@@ -333,14 +333,13 @@
     font-weight: 500;
     color: var(--ink);
   }
-  /* 金額: 白い札。線より手前に置く */
+  /* 金額: 塗りの札。線より手前に置く */
   .amount {
     padding: 1px 7px;
-    border-radius: 0;
     background: var(--ink);
     color: var(--accent-ink);
-    font-size: clamp(14px, 4.4cqi, 20px);
-    font-weight: 500;
+    font-size: clamp(13px, 4.4cqi, 20px);
+    font-weight: var(--figure-weight);
     white-space: nowrap;
     opacity: 0;
     animation: pop calc(320ms * var(--k)) var(--spring) var(--delay) forwards;

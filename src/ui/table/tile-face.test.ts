@@ -4,11 +4,11 @@ import { tileImageName, tileLabel } from './tile-face';
 import { TILE_IMAGE_NAMES, tileImageUrl } from './tile-images';
 
 describe('牌の画像', () => {
-  it('34 種と赤五 3 種と裏面の画像がそろっている', () => {
-    const names = new Set<string>(['back']);
+  it('34 種と赤五 3 種の表の画像がそろっている', () => {
+    const names = new Set<string>();
     for (let k = 0; k < NUM_KINDS; k++) names.add(tileImageName(asKind(k)));
     for (const k of [4, 13, 22]) names.add(tileImageName(asKind(k), true));
-    expect(names.size).toBe(38);
+    expect(names.size).toBe(37);
     expect(new Set(TILE_IMAGE_NAMES)).toEqual(names);
     for (const n of names) expect(tileImageUrl(n)).toBeTruthy();
   });

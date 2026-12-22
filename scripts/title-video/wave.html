@@ -20,11 +20,40 @@
       // タイトル画面の背景動画「牌の波」の 1 コマを描く。render.mjs から使う。
       // window.frame(t) は t 秒の絵を JPEG の data URL で返す。t と t + PERIOD は同じ絵（継ぎ目なしでループ）。
       // 描画は 1280×720 の座標で行い、?s= の倍率で拡大する（既定 1.5 = 1920×1080）。
+      // ?theme= でデザイン（haku・hatsu・chun）を選ぶ。色だけが変わり、牌の並びと動きは同じ。
       const W = 1280;
       const H = 720;
       const PERIOD = 20; // 秒。2026-12-21 に作成者の指定で 12 秒から 0.6 倍速に
       const SCALE = Number(new URLSearchParams(location.search).get('s') || 1.5);
-      const TAU = Math.PI * 2;
+      // bg: 地、veil: 全体に重ねる地の色、vig: 周辺に重ねる色、face・back: 牌の表と裏の濃さ、shadow: 牌の影
+      const THEMES = {
+        haku: {
+          bg: '#dfe5e8',
+          veil: 'rgba(226,232,235,0.34)',
+          vig: ['rgba(226,232,235,0)', 'rgba(226,232,235,0.55)'],
+          face: 1,
+          back: 0.95,
+          shadow: 'rgba(40,60,70,0.35)',
+        },
+        hatsu: {
+          bg: '#06291f',
+          veil: 'rgba(6,41,31,0.42)',
+          vig: ['rgba(4,28,21,0)', 'rgba(4,28,21,0.8)'],
+          face: 0.9,
+          back: 0.85,
+          shadow: 'rgba(0,0,0,0.4)',
+        },
+        chun: {
+          bg: '#b80f1f',
+          veil: 'rgba(184,15,31,0.3)',
+          vig: ['rgba(120,4,14,0)', 'rgba(120,4,14,0.55)'],
+          face: 0.95,
+          back: 0.92,
+          shadow: 'rgba(60,0,6,0.45)',
+        },
+      };
+      const THEME = new URLSearchParams(location.search).get('theme') ?? 'chun';
+      const C = THEMES[THEME];
       const cv = document.getElementById('c');
       cv.width = W * SCALE;
       cv.height = H * SCALE;
@@ -48,6 +77,8 @@
           ' ',
         );
       const IMG = {};
+      const PAD = 16;
+      const RES = 3;
       function loadTiles() {
         return Promise.all(
           [...FACES, 'back'].map(
@@ -55,15 +86,21 @@
               new Promise((res, rej) => {
                 const im = new Image();
                 im.onload = () => {
+                  // 牌（54×72）を影ごと 1 枚の絵にしておく。コマごとに影をぼかすと遅い
                   const oc = document.createElement('canvas');
-                  oc.width = 180;
-                  oc.height = 240;
-                  oc.getContext('2d').drawImage(im, 0, 0, 180, 240);
+                  oc.width = (54 + 2 * PAD) * RES;
+                  oc.height = (72 + 2 * PAD) * RES;
+                  const g = oc.getContext('2d');
+                  g.scale(RES, RES);
+                  g.shadowColor = C.shadow;
+                  g.shadowBlur = 10 * RES;
+                  g.shadowOffsetY = 5 * RES;
+                  g.drawImage(im, PAD, PAD, 54, 72);
                   IMG[n] = oc;
                   res();
                 };
                 im.onerror = rej;
-                im.src = `/src/assets/tiles/${n}.svg`;
+                im.src = n === 'back' ? `/src/assets/tiles/back/${THEME}.svg` : `/src/assets/tiles/${n}.svg`;
               }),
           ),
         );
@@ -82,7 +119,7 @@
         const u = t / PERIOD;
         ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
         ctx.globalAlpha = 1;
-        ctx.fillStyle = 'oklch(16% 0.06 265)';
+        ctx.fillStyle = C.bg;
         ctx.fillRect(0, 0, W, H);
         const tw = 54;
         const th = 72;
@@ -100,18 +137,24 @@
           ctx.save();
           ctx.translate(c.x * (tw + gap) + tw / 2, c.y * (th + gap) + th / 2);
           ctx.scale(Math.max(0.03, Math.abs(cs)) * (1 + lift), 1 + lift);
-          ctx.globalAlpha = cs < 0 ? 0.75 : 0.55;
-          ctx.drawImage(cs < 0 ? IMG[c.face] : IMG.back, -tw / 2, -th / 2, tw, th);
+          ctx.globalAlpha = cs < 0 ? C.face : C.back;
+          ctx.drawImage(
+            cs < 0 ? IMG[c.face] : IMG.back,
+            -tw / 2 - PAD,
+            -th / 2 - PAD,
+            tw + 2 * PAD,
+            th + 2 * PAD,
+          );
           ctx.restore();
         }
         ctx.restore();
         ctx.globalAlpha = 1;
-        // 背景として沈める
-        ctx.fillStyle = 'oklch(16% 0.06 265 / 0.64)';
+        // 地の色を重ねて、上に置く文字より控えめにする
+        ctx.fillStyle = C.veil;
         ctx.fillRect(0, 0, W, H);
         const g = ctx.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, W * 0.75);
-        g.addColorStop(0, 'oklch(12% 0.05 265 / 0)');
-        g.addColorStop(1, 'oklch(12% 0.05 265 / 0.75)');
+        g.addColorStop(0, C.vig[0]);
+        g.addColorStop(1, C.vig[1]);
         ctx.fillStyle = g;
         ctx.fillRect(0, 0, W, H);
       }

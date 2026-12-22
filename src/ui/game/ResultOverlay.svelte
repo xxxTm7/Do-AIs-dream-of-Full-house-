@@ -81,6 +81,7 @@
   <div
     class="overlay"
     class:done={revealed}
+    class:win-colors={res.type === 'win'}
     role="dialog"
     aria-modal="true"
     aria-labelledby="result-title"
@@ -89,7 +90,7 @@
     onclick={skip}
     onkeydown={onKey}
   >
-    <div class="panel keyline split">
+    <div class="panel split" class:single={res.type === 'win' && res.wins.length === 1}>
       <div class="detail">
         {#if res.type === 'win'}
           {#each res.wins as w, i (i)}
@@ -115,13 +116,21 @@
                 {/each}
               </ul>
               <p class="total" style:--at="{p.totalAt}ms">
-                {#if w.score.yakuman.length === 0}<span class="fu">{w.score.fu}符 {w.score.han}翻</span>{/if}
-                <span class="limit">{LIMIT_NAMES[w.score.limit]}</span>
+                {#if w.score.yakuman.length === 0}<span class="fu">
+                    {w.score.fu}符{w.score.limit === 'none' ? '' : ` ${w.score.han}翻`}
+                  </span>{/if}
+                <!-- 満貫に届かない手は、翻を大きく出す -->
+                <span
+                  class="limit"
+                  class:long={w.score.limit === 'sanbaiman' || w.score.limit === 'kazoeYakuman'}
+                >
+                  {LIMIT_NAMES[w.score.limit] || `${w.score.han}翻`}
+                </span>
               </p>
             </section>
           {/each}
         {:else}
-          <h2 id="result-title">{DRAW_REASON_NAMES[res.reason]}</h2>
+          <h2 id="result-title" class="huge">{DRAW_REASON_NAMES[res.reason]}</h2>
           {#if res.reason === 'exhaustive'}
             <p class="tenpai">
               {#each seats as s (s)}
@@ -139,6 +148,13 @@
         {/if}
       </div>
       <div class="summary">
+        {#if res.type === 'win' && res.wins.length === 1}
+          {#key flowKey}
+            <p class="gain" style:--at="{flowWait}ms">
+              {formatPoints(res.deltas[res.wins[0]!.winner] ?? 0)}<small>点</small>
+            </p>
+          {/key}
+        {/if}
         {#key flowKey}
           <PointFlow {view} deltas={res.deltas} transfers={res.transfers} {seatName} delay={flowWait} />
         {/key}
@@ -155,9 +171,12 @@
     </div>
   </div>
 {:else if view.pending.kind === 'gameEnd'}
+  {@const mine = view.pending.result.standings.find((st) => st.seat === view.seat)}
   <div class="overlay" role="dialog" aria-modal="true" aria-labelledby="final-title">
-    <div class="panel keyline">
-      <h2 id="final-title">対局終了</h2>
+    <div class="panel final-panel">
+      <h2 id="final-title">
+        対局終了{#if mine}<span class="rank">{mine.rank + 1}<small>位</small></span>{/if}
+      </h2>
       <table class="deltas final">
         <thead><tr><th>順位</th><th></th><th>点数</th><th>ポイント</th></tr></thead>
         <tbody>
@@ -186,124 +205,211 @@
 {/if}
 
 <style>
+  /* 画面全体を使う。和了のときは地の色ごと切り替える（--win、デザインごと） */
   .overlay {
     position: fixed;
     inset: 0;
-    display: grid;
-    place-items: center;
-    padding: 16px;
-    /* 結果の画面は角丸を使わない（作成者の指定、2026-12-14） */
-    --radius-pill: 0;
-    --radius-card: 0;
-    --radius-field: 0;
-    background: var(--scrim);
     z-index: 20;
+    overflow: auto;
+    background: var(--paper);
+    color: var(--ink);
     animation: fade var(--dur-long) var(--ease-out);
   }
-  /* 二重線の枠。影も角丸も付けない */
-  .panel {
-    --tile-w: clamp(20px, 5.2vw, 34px);
-    width: min(700px, 100%);
-    max-height: calc(100dvh - 32px);
-    overflow: auto;
-    padding: 24px 28px;
-    background: var(--paper-2);
-    animation: rise var(--dur-long) var(--ease-out);
+  .win-colors {
+    --paper: var(--win);
+    --paper-2: var(--win);
+    --ink: var(--win-ink);
+    --ink-2: var(--win-ink);
+    --muted: var(--win-muted);
+    --rule: var(--win-ink);
+    --rule-2: color-mix(in srgb, var(--win-ink) 26%, transparent);
+    --surface: transparent;
+    --surface-2: color-mix(in srgb, var(--win-ink) 9%, transparent);
+    --accent: var(--win-ink);
+    --accent-ink: var(--win);
   }
+  .panel {
+    --tile-w: clamp(24px, 3.5vw, 58px);
+    min-height: 100%;
+    max-width: 1680px;
+    margin: 0 auto;
+    padding: max(48px, env(safe-area-inset-top)) max(5vw, env(safe-area-inset-right))
+      max(44px, env(safe-area-inset-bottom)) max(5vw, env(safe-area-inset-left));
+  }
+  /* 左に結果、右下に点数の動きと「次へ」 */
+  .split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 460px);
+    gap: 26px 72px;
+  }
+  .detail {
+    display: grid;
+    align-content: center;
+    gap: 22px;
+  }
+  .summary {
+    align-self: end;
+  }
+  /*
+   * 1 人の和了: 中の要素を直に格子へ並べる。手牌は端から端まで、その下に満貫などを大きく、いちばん下に役。
+   * 2 人以上の和了では、1 人分ずつ上から並べる
+   */
+  .single {
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+  }
+  .single .detail,
+  .single .win {
+    display: contents;
+  }
+  .single h2,
+  .single .hand {
+    grid-column: 1 / -1;
+  }
+  .single .total {
+    grid-column: 1;
+    grid-row: 3;
+    align-self: end;
+  }
+  .single .yaku {
+    grid-column: 1;
+    grid-row: 4;
+    align-self: end;
+  }
+  .single .summary {
+    grid-column: 2;
+    grid-row: 3 / 5;
+  }
+
   h2 {
-    margin: 0 0 14px;
+    margin: 0;
     font-family: var(--font-display);
-    font-size: 34px;
-    font-weight: var(--display-weight);
+    font-size: clamp(28px, 3.1vw, 48px);
+    font-weight: 900;
     line-height: 1.1;
-    letter-spacing: var(--tracking-display);
   }
   .from {
+    margin-left: 0.4em;
     font-family: var(--font-body);
-    font-size: 17px;
-    font-weight: 400;
-    color: var(--muted);
+    font-size: 0.5em;
+    font-weight: 500;
+  }
+  /* 流局の名前。字数（2〜4）によらず 1 行に収める */
+  .huge {
+    font-size: min(13vw, 28vh);
+    line-height: 1;
+    letter-spacing: -0.05em;
+    white-space: nowrap;
+  }
+  .win {
+    display: grid;
+    gap: 10px;
   }
   .win + .win {
-    margin-top: 20px;
-    padding-top: 16px;
-    border-top: var(--rule-hair) solid var(--rule);
+    padding-top: 18px;
+    border-top: var(--rule-heavy) solid var(--rule);
   }
   .hand,
   .revealed {
     display: flex;
     flex-wrap: wrap;
     align-items: flex-end;
-    gap: 1px;
-    margin-bottom: 12px;
+    gap: 2px;
+  }
+  .revealed {
+    --tile-w: clamp(18px, 2.4vw, 36px);
   }
   .hand :global(.melds) {
-    --tile-w: clamp(18px, 4.6vw, 30px);
-    margin-left: 10px;
+    margin-left: 16px;
   }
   .winning {
-    margin-left: 8px;
+    margin-left: 10px;
   }
   .who {
+    align-self: center;
     width: 3.5em;
-    font-size: 16px;
-    color: var(--muted);
+    font-size: 15px;
   }
   .yaku {
     list-style: none;
     margin: 0;
     padding: 0;
     columns: 2;
-    column-gap: 24px;
+    column-gap: 40px;
   }
   .yaku li {
     position: relative;
     display: flex;
     justify-content: space-between;
-    padding: 6px 0;
-    font-size: 21px;
+    gap: 8px;
+    padding: 10px 0;
+    font-size: 22px;
+    font-weight: 500;
     break-inside: avoid;
   }
-  .yaku li span + span {
-    font-family: var(--font-figure);
-    font-weight: 500;
-    color: var(--ink-2);
+  /* 小さな「1翻」は、極太の書体では字がつぶれるので本文の書体で出す */
+  .yaku .val {
+    font-weight: 600;
+    white-space: nowrap;
   }
-  /* 行の下の罫線（引く動きのため疑似要素にする） */
+  /* 行の上の罫線（引く動きのため疑似要素にする） */
   .yaku li::after {
     content: '';
     position: absolute;
-    left: 0;
+    top: 0;
     right: 0;
-    bottom: 0;
+    left: 0;
     height: var(--rule-hair);
     background: var(--rule-2);
     transform-origin: left;
   }
   .total {
-    position: relative;
-    margin: 12px 0 0;
-    padding-top: 8px;
-    font-family: var(--font-display);
-    font-size: 30px;
-    font-weight: var(--display-weight);
-    letter-spacing: var(--tracking-display);
-    text-align: right;
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: flex-end;
+    justify-content: flex-end;
+    gap: 24px;
+    margin: 0;
   }
-  /* 合計の上の太めの罫線。右から左へ引く */
-  .total::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    right: 0;
-    width: min(100%, 320px);
-    height: var(--rule-hair);
-    background: var(--rule);
-    transform-origin: right;
-  }
-  .fu,
   .limit {
-    display: inline-block;
+    color: var(--win-limit);
+    font-family: var(--font-display);
+    font-size: 64px;
+    font-weight: 900;
+    line-height: 0.95;
+    letter-spacing: -0.06em;
+    white-space: nowrap;
+  }
+  .single .limit {
+    font-size: min(15vw, 30vh);
+  }
+  /* 「三倍満」「数え役満」は字数が多いので小さくする */
+  .single .limit.long {
+    font-size: min(11vw, 26vh);
+  }
+  .fu {
+    padding-bottom: 0.5em;
+    font-family: var(--font-figure);
+    font-size: 26px;
+    font-weight: var(--figure-weight);
+    white-space: nowrap;
+  }
+  /* 和了した人が受け取った点 */
+  .gain {
+    margin: 0 0 14px;
+    font-family: var(--font-figure);
+    font-size: calc(clamp(60px, 7vw, 112px) * var(--figure-scale));
+    font-weight: var(--figure-weight);
+    line-height: 0.9;
+    letter-spacing: var(--figure-tracking);
+    text-align: right;
+    white-space: nowrap;
+    animation: fade calc(360ms * var(--k)) var(--ease-out) calc(var(--at) - 200ms * var(--k)) both;
+  }
+  .gain small {
+    margin-left: 8px;
+    font-family: var(--font-display);
+    font-size: 26px;
+    letter-spacing: 0;
   }
 
   /*
@@ -325,9 +431,6 @@
   .yakuman li .name {
     animation-duration: calc(520ms * var(--k));
   }
-  .total::before {
-    animation: rule calc(380ms * var(--k)) var(--ease-out) var(--at) both;
-  }
   .total .fu {
     animation: place calc(300ms * var(--k)) var(--ease-out) calc(var(--at) + 120ms * var(--k)) both;
   }
@@ -339,7 +442,6 @@
   .done .yaku li::after,
   .done .yaku li .name,
   .done .yaku li .val,
-  .done .total::before,
   .done .total .fu,
   .done .total .limit {
     animation: none;
@@ -350,7 +452,6 @@
     .yaku li::after,
     .yaku li .name,
     .yaku li .val,
-    .total::before,
     .total .fu,
     .total .limit {
       animation-name: fade;
@@ -359,118 +460,330 @@
   .tenpai {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px 16px;
-    font-size: 17px;
-  }
-  .summary :global(.flow) {
-    margin-top: 16px;
-  }
-  .deltas {
-    width: 100%;
-    margin-top: 16px;
-    border-collapse: collapse;
-    font-family: var(--font-figure);
-    font-size: 18px;
+    gap: 6px 24px;
+    margin: 0;
+    font-size: 19px;
     font-weight: 500;
   }
-  .deltas th,
-  .deltas td {
-    padding: 7px 4px;
-    text-align: right;
-    border-top: var(--rule-hair) solid var(--rule-2);
+  .next {
+    width: 100%;
+    min-height: 72px;
+    margin-top: 20px;
+    font-family: var(--font-display);
+    font-size: 24px;
+    font-weight: 900;
   }
-  .deltas th[scope='row'] {
-    text-align: left;
+
+  /* 終局: 自分の順位を大きく、右に全員の表 */
+  .final-panel {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: 1fr auto;
+    align-items: end;
+    gap: 28px 72px;
+    /* 順位の大きな数字は行の高さを詰めているので、字の上下の余白がはみ出してスクロールになるのを防ぐ */
+    overflow: clip;
+  }
+  .final-panel h2 {
+    grid-row: 1 / 3;
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .rank {
+    font-family: var(--font-figure);
+    font-size: min(58vh, 36vw);
+    font-weight: var(--figure-weight);
+    line-height: 0.8;
+    letter-spacing: var(--figure-tracking);
+  }
+  .rank small {
+    font-family: var(--font-display);
+    font-size: 0.2em;
+    letter-spacing: 0;
+  }
+  .final {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--font-figure);
+    font-size: calc(26px * var(--figure-scale));
+    font-weight: var(--figure-weight);
+    letter-spacing: var(--figure-tracking);
+  }
+  .final th,
+  .final td {
+    padding: 14px 4px;
+    border-top: var(--rule-hair) solid var(--rule-2);
+    text-align: right;
+  }
+  .final th[scope='row'] {
     font-family: var(--font-body);
-    font-weight: 400;
+    font-size: 17px;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-align: left;
   }
   .final thead th {
+    padding: 8px 4px;
     border-top: 0;
-    border-bottom: var(--rule-heavy) solid var(--rule);
+    border-bottom: var(--rule-heavy) solid var(--ink);
     font-family: var(--font-body);
     font-size: 14px;
     font-weight: 500;
-    color: var(--muted);
+    letter-spacing: 0;
   }
   .final thead th:first-child,
   .final td:first-child {
-    width: 4em;
+    width: 3.4em;
+    padding-left: 12px;
     text-align: left;
   }
-  /* 自分の行は地を一段暗くする */
+  .final thead th:last-child,
+  .final td:last-child {
+    padding-right: 12px;
+  }
+  /* 自分の行は反転する */
   .me {
-    background: var(--paper-3);
+    background: var(--ink);
+    color: var(--paper);
   }
-  .me th[scope='row'] {
-    font-weight: 500;
-  }
-  /* 増減は符号と明るさで表す（色は増やさない） */
-  .plus {
-    color: var(--ink);
-  }
-  .minus {
-    color: var(--muted);
-  }
-  .next {
-    display: flex;
-    margin: 20px auto 0;
-    min-width: 200px;
-    font-size: 18px;
-  }
-  /* 終局: 検討とタイトルへ戻るを並べる */
   .final-actions {
     display: flex;
-    justify-content: center;
     gap: 12px;
-    margin-top: 20px;
   }
   .final-actions .btn {
-    min-width: 180px;
+    flex: 1 1 auto;
+    padding-inline: 12px;
+    white-space: nowrap;
+    min-height: 64px;
     font-size: 18px;
+    font-weight: 600;
   }
-  /* 「次へ」は枠の下端に留め、内容が長くてもスクロールせずに押せるようにする */
-  .next {
-    position: sticky;
-    bottom: 0;
-  }
-  /* 背の低い横長の画面（スマホ横）: 左に手牌と役、右に点数と「次へ」を並べて 1 画面に収める */
-  @media (orientation: landscape) and (max-height: 500px) {
-    .overlay {
-      padding: 8px;
-    }
+
+  /* 縦長: 一列。符と翻は満貫などの横に縦書き */
+  @media (orientation: portrait) {
     .panel {
-      --tile-w: clamp(16px, 3.4vw, 26px);
-      width: min(860px, 100%);
-      max-height: calc(100dvh - 16px);
-      padding: 14px 18px;
+      --tile-w: min(calc((100vw - 60px) / 14.4), 52px);
+      padding: max(24px, env(safe-area-inset-top)) 18px max(18px, env(safe-area-inset-bottom));
     }
     .split {
-      display: grid;
-      grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-      column-gap: 20px;
-      align-items: start;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: 1fr auto;
+      gap: 12px;
+    }
+    .single {
+      grid-template-rows: none;
+      align-content: space-between;
+    }
+    .single .total,
+    .single .yaku,
+    .single .summary {
+      grid-column: 1;
+      grid-row: auto;
+    }
+    .single .total {
+      order: 1;
+    }
+    .single .yaku {
+      order: 2;
+    }
+    .single .summary {
+      order: 3;
+    }
+    .hand {
+      gap: 1px;
     }
     .hand :global(.melds) {
-      --tile-w: clamp(14px, 3vw, 22px);
+      margin-left: 8px;
     }
-    h2 {
-      font-size: 24px;
-      margin-bottom: 8px;
+    .winning {
+      margin-left: 5px;
     }
     .total {
-      font-size: 22px;
-      margin-top: 6px;
+      gap: 10px;
+    }
+    .single .limit {
+      font-size: 36vw;
+    }
+    .single .limit.long {
+      font-size: 23vw;
+    }
+    .limit {
+      font-size: 48px;
+    }
+    .single .fu {
+      font-size: 16px;
+      writing-mode: vertical-rl;
+    }
+    .fu {
+      font-size: 18px;
+    }
+    .huge {
+      font-size: 23vw;
+    }
+    .yaku {
+      column-gap: 20px;
     }
     .yaku li {
-      padding: 3px 0;
+      padding: 6px 0;
+      font-size: clamp(15px, 4vw, 24px);
+    }
+    .gain {
+      margin: 0;
+      font-size: calc(clamp(48px, 15.5vw, 100px) * var(--figure-scale));
+    }
+    .gain small {
       font-size: 18px;
     }
     .summary :global(.flow) {
-      margin-top: 0;
+      width: min(84%, 440px);
+      margin-top: 14px;
     }
     .next {
-      width: 100%;
+      min-height: 56px;
+      margin-top: 14px;
+      font-size: 20px;
+    }
+    .final-panel {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: 1fr auto auto;
+    }
+    .final-panel h2 {
+      grid-row: auto;
+    }
+    .rank {
+      font-size: 62vw;
+    }
+    .final {
+      font-size: calc(21px * var(--figure-scale));
+    }
+  }
+  /* 背の低い縦長のスマホ（SE など）: 「次の局へ」まで 1 画面に収める */
+  @media (orientation: portrait) and (max-height: 720px) {
+    .panel {
+      padding-top: max(16px, env(safe-area-inset-top));
+      padding-bottom: max(14px, env(safe-area-inset-bottom));
+    }
+    .single .limit {
+      font-size: 27vw;
+    }
+    .gain {
+      font-size: calc(46px * var(--figure-scale));
+    }
+    .summary :global(.flow) {
+      width: 74%;
+      margin-top: 6px;
+    }
+    .next {
+      margin-top: 8px;
+    }
+    .rank {
+      font-size: 44vw;
+    }
+  }
+  /* 背の低い PC の窓: 点数の動きを右の列の上から使い、詰めて 1 画面に収める */
+  @media (orientation: landscape) and (max-height: 760px) {
+    .panel {
+      --tile-w: clamp(24px, 2.9vw, 44px);
+      padding-top: 28px;
+      padding-bottom: 24px;
+    }
+    .single .summary {
+      grid-row: 1 / 5;
+    }
+    .single h2,
+    .single .hand {
+      grid-column: 1;
+    }
+    .yaku li {
+      padding: 7px 0;
+      font-size: 19px;
+    }
+    .next {
+      min-height: 60px;
+    }
+  }
+  /* 背の低い横長の画面（スマホ横） */
+  @media (orientation: landscape) and (max-height: 560px) {
+    .panel {
+      --tile-w: clamp(16px, 3.1vw, 30px);
+      padding-top: 12px;
+      padding-bottom: 12px;
+    }
+    .split {
+      grid-template-columns: minmax(0, 1fr) 270px;
+      gap: 6px 26px;
+    }
+    .single .summary {
+      grid-row: 1 / 5;
+    }
+    .single h2,
+    .single .hand {
+      grid-column: 1;
+    }
+    h2 {
+      font-size: 20px;
+    }
+    .huge {
+      font-size: 24vh;
+    }
+    .detail {
+      gap: 10px;
+    }
+    .hand {
+      gap: 1px;
+    }
+    .hand :global(.melds) {
+      margin-left: 8px;
+    }
+    .single .limit {
+      font-size: 28vh;
+    }
+    .single .limit.long {
+      font-size: 22vh;
+    }
+    .limit {
+      font-size: 32px;
+    }
+    .fu {
+      font-size: 16px;
+    }
+    .total {
+      gap: 12px;
+    }
+    .yaku li {
+      padding: 4px 0;
+      font-size: 15px;
+    }
+    .gain {
+      margin: 0;
+      font-size: calc(48px * var(--figure-scale));
+    }
+    .gain small {
+      font-size: 16px;
+    }
+    .summary :global(.flow) {
       margin-top: 12px;
+    }
+    .next {
+      min-height: 46px;
+      margin-top: 8px;
+      font-size: 18px;
+    }
+    .final-panel {
+      gap: 10px 32px;
+    }
+    .final {
+      font-size: calc(18px * var(--figure-scale));
+    }
+    .final th,
+    .final td {
+      padding-top: 6px;
+      padding-bottom: 6px;
+    }
+    .final-actions .btn {
+      min-height: 46px;
     }
   }
   @keyframes fade {
@@ -515,14 +828,8 @@
     }
     to {
       opacity: 1;
-      letter-spacing: var(--tracking-display);
+      letter-spacing: -0.06em;
       clip-path: inset(0 -0.5em 0 0);
-    }
-  }
-  @keyframes rise {
-    from {
-      opacity: 0;
-      transform: scale(0.96);
     }
   }
 </style>

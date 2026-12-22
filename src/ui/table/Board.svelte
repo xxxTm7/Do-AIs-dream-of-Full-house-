@@ -220,13 +220,12 @@
     top: 50%;
     translate: -50% calc(-50% + var(--shift));
   }
-  /* 卓: 枠も方眼も置かず、上下に細い線だけを引く（誌面の罫線のように） */
+  /* 平面の卓: 羅紗の色の面だけ。枠も方眼も置かない */
   .board-frame {
     position: relative;
     width: 100%;
     height: 100%;
-    border-top: 1px solid oklch(100% 0 0 / 0.5);
-    border-bottom: 1px solid oklch(100% 0 0 / 0.5);
+    background: var(--felt);
   }
   .board {
     position: absolute;
@@ -282,25 +281,22 @@
 
   /*
    * 立体の卓: 卓を奥へ倒し、相手の手牌だけを卓から立てる。
-   * 卓の面は四辺に細い線、手前の辺の下に卓の厚み（面を 90° 折り返す）を描く。角は丸めない
+   * 手前の辺の下に卓の厚み（面を 90° 折り返す）を描く。角は丸めない
    */
   .tilt .board-frame {
     transform: rotateX(var(--tilt));
     transform-style: preserve-3d;
-    border: 1px solid oklch(100% 0 0 / 0.42);
-    background:
-      radial-gradient(70% 60% at 50% 40%, oklch(100% 0 0 / 0.05), transparent 72%), oklch(17% 0.06 262 / 0.82);
   }
   .tilt .board-frame::after {
     content: '';
     position: absolute;
-    left: -1px;
-    right: -1px;
+    left: 0;
+    right: 0;
     top: 100%;
     height: 2.4%;
     transform-origin: top;
     transform: rotateX(-90deg);
-    background: linear-gradient(oklch(100% 0 0 / 0.42) 0 1px, oklch(32% 0.08 258) 1px, oklch(19% 0.06 262));
+    background: var(--felt-edge);
   }
   .tilt .board,
   .tilt .layer,
@@ -311,7 +307,7 @@
   /*
    * 卓に置いた牌（河・壁牌・鳴き牌）は箱にする: 牌の面を厚みの分だけ浮かせ、縁から卓まで側面を下ろす。
    * 側面は ::before が画面の手前を向く面、::after は横の席だけ卓の中央を向く面（遠近で見える側）。
-   * 表向きの牌は上が象牙色・下が裏の青、伏せた牌はその逆。平面の厚みの影（--side-*）は消す
+   * 表向きの牌は上が象牙色・下が裏の色、伏せた牌はその逆。平面の厚みの影（--side-*）は消す
    */
   .tilt .layer {
     --side-x: 0;
@@ -417,7 +413,6 @@
     visibility: hidden;
   }
   .tilt.gl .board-frame {
-    border-color: transparent;
     background: none;
   }
   .tilt.gl .board-frame::after {
@@ -435,6 +430,10 @@
   }
   .gl :global(.center .seat.pos3) {
     left: 24px;
+  }
+  /* 中央の台も 3D で描くので、DOM の台の面は消す */
+  .gl :global(.center) {
+    background: none;
   }
   .gl :global(.center .stick) {
     display: none;

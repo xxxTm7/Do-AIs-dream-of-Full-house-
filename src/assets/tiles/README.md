@@ -14,18 +14,18 @@
 - [SVGO](https://github.com/svg/svgo)（MIT）で軽量化した。Inkscape の編集用データを削除し、`style` 属性を表示属性に変換し、座標を小数第 3 位に丸めた
 - ファイル名を小文字にした（例: `Man5-Dora.svg` → `man5-dora.svg`）
 - 使っていないファイル（`Front.svg` 単体、`Blank.svg`、Black 版）は含めていない
-- 裏面（`back.svg`）の地の色を赤 `#ff3737` から青 `#2564ab` に変えた（2026-12-14、画面の配色「設計図」に合わせるため）。光沢と影の描画、形は元のまま
+- 裏面の地の色を赤 `#ff3737` から、画面のデザインに合わせた 3 色（橙 `#ff4413`・山吹 `#e8a012`・赤 `#c4121f`）に変えた（2026-12-22）。光沢と影の描画、形は元のまま
 
 裏面の色以外は、色も形も変えていない。元の素材を重ねて表示したものとの差は、輪郭のアンチエイリアス程度（300×400 で画素値の平均差 0.08 以下）。
 
 ## ファイル
 
-| ファイル                                          | 牌       |
-| ------------------------------------------------- | -------- |
-| `man1.svg` 〜 `man9.svg`                          | 萬子     |
-| `pin1.svg` 〜 `pin9.svg`                          | 筒子     |
-| `sou1.svg` 〜 `sou9.svg`                          | 索子     |
-| `man5-dora.svg`, `pin5-dora.svg`, `sou5-dora.svg` | 赤五     |
-| `ton.svg`, `nan.svg`, `shaa.svg`, `pei.svg`       | 東南西北 |
-| `haku.svg`, `hatsu.svg`, `chun.svg`               | 白發中   |
-| `back.svg`                                        | 裏面     |
+| ファイル                                           | 牌       |
+| -------------------------------------------------- | -------- |
+| `man1.svg` 〜 `man9.svg`                           | 萬子     |
+| `pin1.svg` 〜 `pin9.svg`                           | 筒子     |
+| `sou1.svg` 〜 `sou9.svg`                           | 索子     |
+| `man5-dora.svg`, `pin5-dora.svg`, `sou5-dora.svg`  | 赤五     |
+| `ton.svg`, `nan.svg`, `shaa.svg`, `pei.svg`        | 東南西北 |
+| `haku.svg`, `hatsu.svg`, `chun.svg`                | 白發中   |
+| `back/haku.svg`, `back/hatsu.svg`, `back/chun.svg` | 裏面     |

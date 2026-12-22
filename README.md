@@ -8,11 +8,11 @@
 
 ## クレジット
 
-牌の画像は FluffyStuff の [riichi-mahjong-tiles](https://github.com/FluffyStuff/riichi-mahjong-tiles) を [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) で利用している。牌の表と絵柄を1枚に合成し、裏面の色を赤から青に変え、軽量化した（変更点は [src/assets/tiles/README.md](src/assets/tiles/README.md)）。
+牌の画像は FluffyStuff の [riichi-mahjong-tiles](https://github.com/FluffyStuff/riichi-mahjong-tiles) を [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) で利用している。牌の表と絵柄を1枚に合成し、裏面の色を画面のデザインに合わせて変え、軽量化した（変更点は [src/assets/tiles/README.md](src/assets/tiles/README.md)）。
 
 AI の Miai は Miai Mahjong by nanomena（https://riichi.miai.moe/）。推論エンジン [Mikiri](https://github.com/nanomena/mikiri)（MIT License）を Emscripten で WebAssembly にして `vendor/mikiri/` に置いている（Emscripten・musl の表記は `vendor/mikiri/THIRD-PARTY-NOTICES.txt`）。モデルの重みはビルド時に取得し、改変せずに Miai Model License 1.0 のもとで配布している（ライセンス文は `dist/miai/MODEL-LICENSE.txt`）。
 
-フォントは Geist・Geist Mono（The Geist Project Authors）、IBM Plex Sans JP（IBM Corp.）、Big Shoulders Display（The Big Shoulders Project Authors）、Zen Old Mincho（The Zen Old Mincho Project Authors）を [SIL Open Font License 1.1](https://openfontlicense.org/) で利用している（[@fontsource](https://fontsource.org/) のパッケージからセルフホスト）。
+フォントは Geist（The Geist Project Authors）、IBM Plex Sans JP（IBM Corp.）、Big Shoulders Display（The Big Shoulders Project Authors）、Zen Old Mincho（The Zen Old Mincho Project Authors）、Zen Kaku Gothic New（The Zen Project Authors）を [SIL Open Font License 1.1](https://openfontlicense.org/) で利用している（[@fontsource](https://fontsource.org/) のパッケージからセルフホスト）。
 
 配布物に含まれる依存と素材のライセンス文は、ビルド時に `dist/licenses.txt` にまとめて出力し、サイトの `/licenses.txt` で配っている（`vite.config.ts`）。
 

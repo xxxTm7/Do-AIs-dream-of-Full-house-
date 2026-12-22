@@ -55,14 +55,15 @@
     gap: 6px;
   }
   .toggle {
-    justify-content: flex-start;
-    gap: 8px;
+    flex-direction: row-reverse;
+    justify-content: space-between;
+    gap: 12px;
+    min-width: 130px;
     min-height: var(--hit);
-    padding: 0 12px 0 8px;
-    border-radius: 0;
+    padding: 0;
     /* 地を置かず、下に細い線だけ */
     background: none;
-    box-shadow: inset 0 -1px 0 oklch(100% 0 0 / 0.22);
+    box-shadow: inset 0 -1px 0 var(--rule-2);
     font-size: 13px;
     white-space: nowrap;
   }
@@ -74,14 +75,9 @@
     width: 26px;
     height: 16px;
     flex: none;
-    border-radius: var(--radius-pill);
     background:
-      radial-gradient(circle at calc(8px + var(--sw-x)) 50%, var(--sw-knob) 5.5px, transparent 6px),
-      radial-gradient(
-        circle at 8px 50%,
-        var(--accent) var(--sw-ink),
-        transparent calc(var(--sw-ink) + 0.5px)
-      ),
+      linear-gradient(var(--sw-knob), var(--sw-knob)) no-repeat calc(2px + var(--sw-x)) 50% / 12px 12px,
+      linear-gradient(var(--accent), var(--accent)) no-repeat 0 0 / var(--sw-ink) 100%,
       var(--rail);
     transition:
       --sw-x 0.52s var(--spring),

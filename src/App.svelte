@@ -138,12 +138,12 @@
   /* アイコンの列の分だけ中身をずらす（縦長の狭い画面では下に余白を取る） */
   .shell {
     min-height: 100%;
-    padding-left: calc(var(--rail-w) + max(10px, env(safe-area-inset-left)));
+    padding-left: calc(var(--rail-w) + env(safe-area-inset-left));
   }
   @media (orientation: portrait) and (max-width: 760px) {
     .shell {
       padding-left: 0;
-      padding-bottom: calc(var(--rail-h) + max(12px, env(safe-area-inset-bottom)));
+      padding-bottom: calc(var(--rail-h) + env(safe-area-inset-bottom));
     }
   }
   /* お知らせ: 左に太い線 */

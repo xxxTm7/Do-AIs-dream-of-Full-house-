@@ -54,7 +54,7 @@ Licensed under the Creative Commons Attribution 4.0 International License:
 https://creativecommons.org/licenses/by/4.0/
 
 Changes: the tile face and the symbol were merged into one image, the back
-was recolored from red to blue, and the files were optimized with SVGO.
+was recolored to match the screen designs, and the files were optimized with SVGO.
 The title screen's background video is drawn with these tile images.
 `;
       },

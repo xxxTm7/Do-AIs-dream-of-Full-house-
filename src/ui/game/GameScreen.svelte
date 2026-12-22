@@ -9,6 +9,7 @@
   import ResultOverlay from './ResultOverlay.svelte';
   import AssistLine from './AssistLine.svelte';
   import AutoToggles from './AutoToggles.svelte';
+  import ScoreBoard from './ScoreBoard.svelte';
   import TableInfo from './TableInfo.svelte';
   import { deadWallSize } from '../../engine/wall';
   import { doraKindOf } from '../../engine/hand/dora';
@@ -18,8 +19,6 @@
   import { WIND_CHARS } from '../labels';
   import { tiltFit, tiltShape } from '../table/tilt';
   import TableGL from '../table/gl/TableGL.svelte';
-  import GlyphBackdrop from '../title/GlyphBackdrop.svelte';
-  import tablePhoto from '../../assets/title/table.jpg';
 
   interface Props {
     ctrl: GameController;
@@ -35,12 +34,8 @@
   );
   setDoraContext({ isDoraKind: (k) => doraKinds.has(k) });
   const legal = $derived(ctrl.prompt?.legal ?? []);
-  /** 背景の大きな局の文字（東1 など）と、縁の小さな注記 */
-  const WIND_EN = ['EAST', 'SOUTH', 'WEST', 'NORTH'] as const;
-  const giant = $derived(`${WIND_CHARS[view.table.roundWind]}${view.table.roundNumber + 1}`);
-  const edgeNote = $derived(
-    `${view.rules.length === 'tonpuu' ? 'TONPUU' : 'HANCHAN'} / ${WIND_EN[view.table.roundWind]} ${view.table.roundNumber + 1} / HONBA ${view.table.honba}`,
-  );
+  /** 大きな局の文字。デザインにより「南4」か、縦書きの「南四局」 */
+  const KANJI_NUM = ['一', '二', '三', '四'];
   let riichiMode = $state(false);
   let preview = $state<TileId | null>(null);
   const assist = $derived.by(() => {
@@ -103,8 +98,6 @@
 </script>
 
 <div class="screen">
-  <!-- 背景: 卓の写真を文字の粒で描く（2026-12-20 まではタイトル画面の背景だった） -->
-  <div class="backdrop"><GlyphBackdrop image={tablePhoto} layout="game" /></div>
   <!-- 立体の卓は画面全体の canvas に描く。倒牌で自分の手牌（下の HandBar）から卓へ牌を動かすため -->
   {#if gl && areaW > 0}
     <div class="gl-layer">
@@ -128,7 +121,11 @@
     bind:clientWidth={areaW}
     bind:clientHeight={areaH}
   >
-    <div class="giant" aria-hidden="true">{giant}</div>
+    <div class="giant" aria-hidden="true">
+      <span class="g-wind">{WIND_CHARS[view.table.roundWind]}</span><span class="g-num">
+        {view.table.roundNumber + 1}
+      </span><span class="g-kanji">{KANJI_NUM[view.table.roundNumber]}局</span>
+    </div>
     {#if areaW > 0}<Board
         {view}
         size={boardSize}
@@ -147,10 +144,9 @@
       bind:clientHeight={infoH}
     >
       <TableInfo {view} />
+      <ScoreBoard {view} />
     </div>
   </div>
-  <p class="edge left" aria-hidden="true">{edgeNote}</p>
-  <p class="edge right" aria-hidden="true">DO AIS DREAM OF FULL HOUSE?</p>
   <div class="controls">
     <div class="actions">
       {#if ctrl.clock}
@@ -177,15 +173,13 @@
 
 <style>
   /*
-   * 対局画面は「大きな数字の誌面」: 枠を置かず、背景に局（東1 など）の大きな輪郭文字、
-   * 卓の上下に細い線、縁に小さな等幅の注記。点数と局は細い等幅の数字で大きく出す
+   * 対局画面: 無地の地に卓、左に点数表、局は大きな文字。大きな文字の置き方だけはデザインごとに変える
+   * - 白: 右上に黒い「南4」、發: 右に縦書きの「南四局」、中: 卓の後ろに左右へはみ出す「南」と「4」
    */
   .screen {
     /* 対局画面の地の色（卓の外側）。待ちの表示の縁取りにも使う */
-    --screen-bg: oklch(19% 0.055 262);
+    --screen-bg: var(--paper);
     position: relative;
-    /* 背景（.backdrop、z-index -1）をこの中だけで後ろに回す */
-    isolation: isolate;
     background: var(--screen-bg);
     height: 100dvh;
     display: grid;
@@ -197,22 +191,23 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 6px 8px 4px;
+    padding: 6px 8px 4px 14px;
   }
   .menu {
     min-height: var(--hit);
-    padding: 0 12px;
+    padding: 0 10px;
+    box-shadow: none;
+    color: var(--ink);
     font-size: 13px;
   }
   .clock {
     margin: 0 auto 4px;
     width: max-content;
     padding: 2px 12px;
-    border: var(--rule-hair) solid var(--rule);
     background: var(--paper-3);
     font-family: var(--font-figure);
-    font-size: 18px;
-    font-weight: 500;
+    font-size: calc(20px * var(--figure-scale));
+    font-weight: var(--figure-weight);
   }
   .clock small {
     margin-left: 4px;
@@ -221,12 +216,11 @@
   }
   /* 残りが追加の持ち時間だけになったら塗りを反転する */
   .clock.low {
-    border-color: var(--ink);
     background: var(--ink);
-    color: var(--accent-ink);
+    color: var(--paper);
   }
   .clock.low small {
-    color: var(--accent-ink);
+    color: var(--paper);
   }
   .warn {
     padding: 2px 8px;
@@ -237,12 +231,6 @@
   .top {
     grid-row: 1;
   }
-  .backdrop {
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-  }
   /* 立体の卓の canvas。卓の文字（点数・発声）は Board の DOM がこの上に重ねる */
   .gl-layer {
     position: absolute;
@@ -250,52 +238,78 @@
     z-index: 1;
     pointer-events: none;
   }
-  /* 背景の局の文字。輪郭だけを細い線で描き、牌や数字の邪魔をしない */
   .giant {
     position: absolute;
-    left: 50%;
-    top: 50%;
     z-index: 0;
-    translate: -50% -50%;
     font-family: var(--font-display);
-    font-size: min(68cqh, 46cqw);
-    font-weight: 300;
-    line-height: 1;
-    letter-spacing: -0.08em;
+    font-weight: 900;
+    line-height: 0.8;
     white-space: nowrap;
-    color: transparent;
-    -webkit-text-stroke: 1px oklch(100% 0 0 / 0.1);
     pointer-events: none;
     user-select: none;
   }
+  .g-num {
+    font-family: var(--font-figure);
+    font-weight: var(--figure-weight);
+  }
+  .g-kanji {
+    display: none;
+  }
+  /* 白 */
+  .giant {
+    top: 20px;
+    right: 24px;
+    font-size: min(24cqh, calc((100cqw - 100cqh) * 0.3));
+    letter-spacing: -0.06em;
+  }
+  .g-wind {
+    margin-right: 0.04em;
+    font-size: 0.72em;
+  }
+  /* 發 */
+  :global([data-theme='hatsu']) .giant {
+    top: 14px;
+    right: 40px;
+    font-size: min(18cqh, calc((100cqw - 100cqh) * 0.24));
+    line-height: 1;
+    writing-mode: vertical-rl;
+  }
+  :global([data-theme='hatsu']) .g-wind {
+    margin: 0;
+    font-size: inherit;
+  }
+  :global([data-theme='hatsu']) .g-num {
+    display: none;
+  }
+  :global([data-theme='hatsu']) .g-kanji {
+    display: inline;
+  }
+  /* 中 */
+  :global([data-theme='chun']) .giant {
+    inset: 0;
+    overflow: hidden;
+    color: var(--paper-2);
+    font-size: min(92cqh, 52cqw);
+    letter-spacing: 0;
+  }
+  :global([data-theme='chun']) .giant span {
+    position: absolute;
+    top: 50%;
+  }
+  :global([data-theme='chun']) .g-wind {
+    left: -0.12em;
+    margin: 0;
+    font-size: inherit;
+    transform: translateY(-50%) scaleX(0.72);
+    transform-origin: 0 50%;
+  }
+  :global([data-theme='chun']) .g-num {
+    right: 0.02em;
+    font-size: 1.1em;
+    transform: translateY(-50%);
+  }
   .area > :global(:not(.giant)) {
     z-index: 1;
-  }
-  /* 縁の注記（縦書きの等幅） */
-  .edge {
-    position: absolute;
-    z-index: 0;
-    margin: 0;
-    font-family: var(--font-figure);
-    font-size: 11px;
-    letter-spacing: 0.2em;
-    color: var(--muted);
-    writing-mode: vertical-rl;
-    pointer-events: none;
-  }
-  .edge.left {
-    left: max(14px, env(safe-area-inset-left));
-    bottom: 140px;
-  }
-  .edge.right {
-    right: max(14px, env(safe-area-inset-right));
-    top: 72px;
-  }
-  /* 狭い画面では注記を出さない（自動操作や王牌と重なる） */
-  @media (max-height: 560px), (max-width: 760px) {
-    .edge {
-      display: none;
-    }
   }
   .area {
     grid-row: 2;
@@ -336,9 +350,18 @@
   /* 供託・積み棒と王牌: 左上。縦長の画面では自動操作の下（top は計算で入れる） */
   .info-wrap {
     position: absolute;
-    left: 8px;
-    top: 8px;
+    left: 24px;
+    top: 14px;
     z-index: 3;
+    display: grid;
+    gap: 28px;
+    width: 236px;
+  }
+  .info-wrap.row {
+    left: 14px;
+    right: 14px;
+    gap: 10px;
+    width: auto;
   }
   .info-wrap.row :global(.info .body) {
     grid-auto-flow: column;
@@ -348,7 +371,7 @@
   /* 自動操作: 横長の画面では卓の右下に縦に並べ、縦長の画面では卓の上に横に並べる */
   .autos {
     position: absolute;
-    right: 8px;
+    right: 24px;
     bottom: 8px;
     z-index: 3;
   }
@@ -378,7 +401,37 @@
     .autos :global(.toggle) {
       justify-content: center;
       gap: 6px;
-      padding: 0 6px;
+      min-width: 0;
+      font-size: 11.5px;
+    }
+    /* 局の大きな文字は、卓の下（手牌の上）の空きに置く。行動のボタンは左に寄せて重ならないようにする */
+    .giant {
+      top: auto;
+      right: 14px;
+      bottom: 10px;
+      font-size: 74px;
+    }
+    :global([data-theme='hatsu']) .giant {
+      top: auto;
+      right: 14px;
+      bottom: 10px;
+      font-size: 54px;
+      writing-mode: horizontal-tb;
+    }
+    :global([data-theme='chun']) .giant {
+      font-size: 74cqw;
+    }
+    :global([data-theme='chun']) .giant span {
+      top: 62%;
+    }
+    .actions :global(.bar) {
+      justify-content: flex-start;
+    }
+  }
+  /* 背の低い縦長のスマホ（SE など）: 卓の下に空きがないので、局の大きな文字は出さない（卓の中央に出ている） */
+  @media (orientation: portrait) and (max-height: 720px) {
+    :global(:root:not([data-theme='chun'])) .giant {
+      display: none;
     }
   }
   /* 横長の画面では、操作を卓の右に置かず下にまとめたまま、卓を最大化する */
@@ -389,7 +442,32 @@
     }
     /* 上の「中断してタイトルへ」の下に置く */
     .info-wrap {
-      top: 56px;
+      left: 14px;
+      top: 48px;
+      gap: 8px;
+      width: 176px;
+    }
+    .info-wrap :global(.info),
+    .info-wrap :global(.info .body) {
+      gap: 6px;
+    }
+    .autos {
+      right: 14px;
+      bottom: 4px;
+    }
+    .autos :global(.toggle) {
+      min-width: 104px;
+      font-size: 12px;
+    }
+    .giant {
+      top: 14px;
+      right: 14px;
+    }
+    :global([data-theme='hatsu']) .giant {
+      top: 12px;
+      right: 14px;
+      font-size: 40px;
+      writing-mode: horizontal-tb;
     }
     /* 背の低い横長の画面では、待ちの表示を手牌の上の左端に重ね、その分だけ卓を大きくする */
     .assist-wrap {

@@ -33,7 +33,7 @@
     gap: 6px 10px;
     min-height: 44px;
     font-size: 16px;
-    color: var(--muted);
+    color: var(--ink);
   }
   .wait {
     display: inline-flex;
@@ -43,7 +43,7 @@
   .wait small {
     font-family: var(--font-figure);
     font-size: 17px;
-    font-weight: 500;
+    font-weight: var(--figure-weight);
     color: var(--ink-2);
   }
   .total {

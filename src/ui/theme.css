@@ -1,10 +1,12 @@
 /*
  * 配色・書体・線・寸法・動きのトークンと、画面をまたいで使う部品。
- * 方向（2026-12-14 更新）: 深い紺の夜。参考にしたもの
- * - 全体の雰囲気: Tm が渡した動画（紺のグラデーション、細い等幅の見出し、カプセル形のボタン）
- * - ボタン・切り替え・区切り: ui-moments（guanmo-ai、MIT）の originals。値と動きを参考に書き直したもの
- * - 色は白（インク）が主で、強調は白い塗りの反転。光る色は背景の文字の粒だけに使う
- * 牌は FluffyStuff の画像（CC BY 4.0）。裏面だけ配色に合わせて青に変えている（src/assets/tiles/README.md）。
+ *
+ * デザインは 3 つ（2026-12-22、三元牌の白・發・中）。<html data-theme> で切り替え、設定の「デザイン」で選ぶ。
+ * - haku（白）: 明るい灰白の地に黒い文字、牌の裏は橙。数字は Geist の太字、和文は Zen Kaku Gothic New の極太
+ * - hatsu（發）: 深緑の地に山吹の牌の裏。数字も和文も Zen Old Mincho の太字
+ * - chun（中）: 赤い地に黒い卓。数字は Big Shoulders Display、和文は Zen Kaku Gothic New の極太
+ * 組み方は 3 つとも同じで、色と書体だけをこのトークンで替える。局の大きな文字の置き方だけは GameScreen で変える。
+ * 角丸は使わない（作成者の指定）。立体の卓の色と背景動画は theme/themes.ts。
  */
 @property --sw-x {
   syntax: '<length>';
@@ -23,64 +25,32 @@
 }
 
 :root {
-  /* 地。2・3 の順に一段ずつ暗い */
-  --paper: oklch(23% 0.075 262);
-  --paper-2: oklch(19.5% 0.068 263);
-  --paper-3: oklch(16% 0.06 265);
-  /* インク（文字と線） */
-  --ink: oklch(97% 0.008 255);
   /* ドラの縁 */
   --dora-gold: oklch(84% 0.15 85);
-  --ink-2: oklch(87% 0.02 255);
-  --muted: oklch(72% 0.035 258);
-  --rule: oklch(100% 0 0 / 0.4);
-  --rule-2: oklch(100% 0 0 / 0.12);
-  /* 面（カード・レール・区切りの溝） */
-  --surface: oklch(100% 0 0 / 0.05);
-  --surface-2: oklch(100% 0 0 / 0.09);
-  --rail: oklch(100% 0 0 / 0.13);
-  /* 方眼（卓の上だけ） */
-  --grid: oklch(100% 0 0 / 0.035);
-  --grid-2: oklch(100% 0 0 / 0.08);
-  /* 主操作は白い塗りに紺の文字 */
-  --accent: var(--ink);
-  --accent-ink: oklch(21% 0.07 263);
   --focus: var(--ink);
-  --scrim: oklch(12% 0.05 265 / 0.72);
-  /* 背景の文字の粒の色（暗い所から明るい所へ: 青 → 橙 → 黄緑） */
-  --glyph-cool: oklch(64% 0.15 255);
-  --glyph-warm: oklch(72% 0.16 45);
-  --glyph-hot: oklch(93% 0.19 125);
+  /* 淡い面と溝。文字の色を薄く重ねる */
+  --surface: color-mix(in srgb, var(--ink) 5%, transparent);
+  --surface-2: color-mix(in srgb, var(--ink) 10%, transparent);
+  --rail: color-mix(in srgb, var(--ink) 20%, transparent);
+  --rule-2: color-mix(in srgb, var(--ink) 20%, transparent);
 
-  /* 牌の側面（厚み）。表は牌の画像の地に、裏は back.svg の青に合わせる */
+  /* 牌の側面（厚み）。表は牌の画像の地に合わせる。裏は --tile-back-side */
   --tile-side: #cdc3b5;
-  --tile-back-side: oklch(38% 0.11 256);
 
   /* 書体（すべて SIL OFL 1.1、src/ui/fonts.ts でセルフホスト） */
-  --font-display: 'Geist Mono', 'IBM Plex Sans JP', monospace;
   --font-body: 'Geist', 'IBM Plex Sans JP', sans-serif;
-  --font-figure: 'Geist Mono', 'IBM Plex Sans JP', monospace;
-  /* タイトル画面の大見出し（大文字の縦長の太字）と副題（明朝） */
+  /* 欧文の大見出し（大文字の縦長の太字）と、タイトル画面の副題（明朝） */
   --font-poster: 'Big Shoulders Display', 'IBM Plex Sans JP', sans-serif;
   --font-poster-ja: 'Zen Old Mincho', 'IBM Plex Sans JP', serif;
-  --display-weight: 300;
-  --tracking-display: -0.03em;
+  /* --font-display（和文の大きな字）と --font-figure（数字）はデザインごと */
 
   /* 線 */
   --rule-hair: 1px;
-  --rule-heavy: 2px;
-  /* 二重線の内側の線までの距離（卓の枠） */
-  --keyline-gap: 5px;
+  --rule-heavy: 3px;
 
-  /* 角の丸み。押すものはカプセル、入れ物はカード */
-  --radius-pill: 999px;
   /* ページのアイコンの列（NavRail）の幅・高さ */
   --rail-w: 84px;
   --rail-h: 72px;
-  --radius-card: 22px;
-  --radius-field: 12px;
-  /* 浮かせる影（ui-moments の暗い配色の値） */
-  --shadow: 0 1px 2px oklch(0% 0 0 / 0.5), 0 8px 24px oklch(0% 0 0 / 0.35);
 
   /* 操作部品の高さ（押せる範囲は 44px 以上） */
   --control-h: 48px;
@@ -95,9 +65,132 @@
   /* 少し行き過ぎて戻る（ui-moments の spring） */
   --spring: cubic-bezier(0.3, 1.45, 0.5, 1);
 
-  color-scheme: dark;
   /* 和文に太字がない重さを指定しても、偽の太字を作らない */
   font-synthesis-weight: none;
+}
+
+/*
+ * デザインごとの色と書体。
+ * paper: 地（2・3 の順に差をつける）、ink: 文字と線、accent: 塗りのボタン、pop: いちばん目立たせる塗り、
+ * win: 和了の画面の地と文字、rank: 戦績のグラフの順位の色、warn・good: 牌譜検討の悪手と一致
+ */
+:root[data-theme='haku'] {
+  color-scheme: light;
+  --paper: #e6ebed;
+  --paper-2: #dce2e5;
+  --paper-3: #f3f6f7;
+  --ink: #0d1113;
+  --ink-2: #2b3438;
+  --muted: #55626a;
+  --rule: #0d1113;
+  --accent: #0d1113;
+  --accent-ink: #ffffff;
+  --pop: #ff4413;
+  --pop-ink: #0d1113;
+  --title-band: #0d1113;
+  --title-band-ink: #ffffff;
+  --title-dream: #ffffff;
+  --win: #ff4413;
+  --win-ink: #0d1113;
+  --win-muted: #2e0f07;
+  --win-limit: #0d1113;
+  --dealer: #c42c05;
+  --dealer-dark: #ff6a42;
+  --turn: #ff4413;
+  --tile-back-side: #a92c0b;
+  --felt: #a3b0b7;
+  --felt-edge: #6f7d85;
+  --rank-1: #ff4413;
+  --rank-2: #0d1113;
+  --rank-3: #7b8a92;
+  --rank-4: #bcc6cb;
+  --warn: #c42c05;
+  --warn-ink: #ffffff;
+  --good: #0a6b4a;
+  --font-display: 'Zen Kaku Gothic New', 'IBM Plex Sans JP', sans-serif;
+  --font-figure: 'Geist', 'Zen Kaku Gothic New', 'IBM Plex Sans JP', sans-serif;
+  --figure-weight: 600;
+  --figure-tracking: -0.055em;
+  --figure-scale: 1;
+}
+:root[data-theme='hatsu'] {
+  color-scheme: dark;
+  --paper: #06392a;
+  --paper-2: #052c20;
+  --paper-3: #04231a;
+  --ink: #f6eeda;
+  --ink-2: #e2dcc6;
+  --muted: #9dbba9;
+  --rule: #f6eeda80;
+  --accent: #f2ae1b;
+  --accent-ink: #06291f;
+  --pop: #f2ae1b;
+  --pop-ink: #06291f;
+  --title-band: #f2ae1b;
+  --title-band-ink: #06291f;
+  --title-dream: #06392a;
+  --win: #f2ae1b;
+  --win-ink: #06291f;
+  --win-muted: #3d4418;
+  --win-limit: #06291f;
+  --dealer: #f2ae1b;
+  --dealer-dark: #f2ae1b;
+  --turn: #f2ae1b;
+  --tile-back-side: #9a6a08;
+  --felt: #0f6b4c;
+  --felt-edge: #0a1512;
+  --rank-1: #f2ae1b;
+  --rank-2: #f6eeda;
+  --rank-3: #7fae95;
+  --rank-4: #2f7a5c;
+  --warn: #ff9d6b;
+  --warn-ink: #06271c;
+  --good: #f2ae1b;
+  --font-display: 'Zen Old Mincho', 'IBM Plex Sans JP', serif;
+  --font-figure: 'Zen Old Mincho', 'IBM Plex Sans JP', serif;
+  --figure-weight: 700;
+  --figure-tracking: -0.02em;
+  --figure-scale: 1;
+}
+:root[data-theme='chun'] {
+  color-scheme: dark;
+  --paper: #c4121f;
+  --paper-2: #a30c18;
+  --paper-3: #8c0a14;
+  --ink: #fff4e6;
+  --ink-2: #ffe3d2;
+  --muted: #ffdace;
+  --rule: #fff4e6;
+  --accent: #fff4e6;
+  --accent-ink: #140d0e;
+  --pop: #140d0e;
+  --pop-ink: #fff4e6;
+  --title-band: #140d0e;
+  --title-band-ink: #fff4e6;
+  --title-dream: #c4121f;
+  --win: #fff4e6;
+  --win-ink: #140d0e;
+  --win-muted: #6b5f59;
+  --win-limit: #c4121f;
+  --dealer: #140d0e;
+  --dealer-dark: #ff4a42;
+  --turn: #ff3b3b;
+  --tile-back-side: #7d0a13;
+  --felt: #1d1719;
+  --felt-edge: #080606;
+  --rank-1: #fff4e6;
+  --rank-2: #140d0e;
+  --rank-3: #ff8f7a;
+  --rank-4: #7a0711;
+  --warn: #140d0e;
+  --warn-ink: #fff4e6;
+  --good: #fff4e6;
+  --font-display: 'Zen Kaku Gothic New', 'IBM Plex Sans JP', sans-serif;
+  --font-figure: 'Big Shoulders Display', 'Zen Kaku Gothic New', 'IBM Plex Sans JP', sans-serif;
+  --figure-weight: 900;
+  --figure-tracking: 0em;
+  /* 縦長の数字は幅が狭いので、同じ場所でも大きくできる */
+  --figure-scale: 1.25;
 }
 
 *,
@@ -118,19 +211,6 @@ body {
   font-weight: 400;
   -webkit-text-size-adjust: 100%;
   overscroll-behavior: none;
-}
-
-/* 背景の光は画面に固定した層に描く。background-attachment: fixed だと
-   ページがスクロールしたときに html と body の地の境目に段差が出る（iOS Safari は fixed 自体が効かない） */
-body::before {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  background:
-    radial-gradient(120% 90% at 12% 0%, oklch(33% 0.09 258 / 0.9), transparent 62%),
-    radial-gradient(90% 80% at 100% 100%, oklch(13% 0.05 268), transparent 72%), var(--paper);
-  content: '';
-  pointer-events: none;
 }
 
 #app {
@@ -168,7 +248,7 @@ a {
 
 /* ---------- 部品（ui-moments の originals を参考に書き直したもの） ---------- */
 
-/* ボタン: カプセル形。ホバーで面が明るくなり、押すと少し縮んで戻る */
+/* ボタン: 四角。ホバーで面が濃くなり、押すと少し縮んで戻る */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -177,7 +257,6 @@ a {
   min-height: var(--control-h);
   padding: 0 20px;
   border: 0;
-  border-radius: var(--radius-pill);
   background: var(--surface-2);
   box-shadow: inset 0 0 0 1px var(--rule-2);
   color: var(--ink);
@@ -192,7 +271,7 @@ a {
 }
 @media (hover: hover) {
   .btn:hover:not(:disabled) {
-    background-color: oklch(100% 0 0 / 0.15);
+    background-color: var(--rail);
   }
 }
 .btn:active:not(:disabled) {
@@ -202,15 +281,15 @@ a {
   opacity: 0.45;
   cursor: default;
 }
-/* 主操作: 白い塗り */
+/* 主操作: 塗り */
 .btn.btn-primary {
   background: var(--accent);
-  box-shadow: var(--shadow);
+  box-shadow: none;
   color: var(--accent-ink);
 }
 @media (hover: hover) {
   .btn.btn-primary:hover:not(:disabled) {
-    background-color: var(--ink-2);
+    background-color: color-mix(in srgb, var(--accent) 86%, var(--accent-ink));
   }
 }
 /* 控えめな操作: 塗らずに細い線だけ */
@@ -220,73 +299,41 @@ a {
   font-weight: 400;
 }
 
-/*
- * 区切りボタン: ラジオボタンをカプセルの溝に並べ、選んだ所へ白い粒が滑って移る（ui-moments の Leaf Tabs を参考）。
- * 粒の位置は選ばれたラベルの順番から CSS だけで決める（4 つまで）
- */
+/* 選択: ラジオボタンを斜線で区切った語にし、選んだ語に下線を引く */
 .seg {
-  --n: 2;
-  --i: 0;
-  position: relative;
-  isolation: isolate;
-  display: grid;
-  grid-auto-columns: 1fr;
-  grid-auto-flow: column;
-  padding: 3px;
-  border-radius: var(--radius-pill);
-  background: var(--surface);
-  box-shadow: inset 0 0 0 1px var(--rule-2);
-}
-.seg:has(> label:nth-child(3)) {
-  --n: 3;
-}
-.seg:has(> label:nth-child(4)) {
-  --n: 4;
-}
-.seg:has(> label:nth-child(2) input:checked) {
-  --i: 1;
-}
-.seg:has(> label:nth-child(3) input:checked) {
-  --i: 2;
-}
-.seg:has(> label:nth-child(4) input:checked) {
-  --i: 3;
-}
-.seg::before {
-  position: absolute;
-  top: 3px;
-  bottom: 3px;
-  left: 3px;
-  z-index: -1;
-  width: calc((100% - 6px) / var(--n));
-  border-radius: var(--radius-pill);
-  background: var(--accent);
-  box-shadow: var(--shadow);
-  translate: calc(var(--i) * 100%) 0;
-  transition: translate 0.5s var(--spring);
-  content: '';
-}
-.seg:not(:has(input:checked))::before {
-  opacity: 0;
+  display: flex;
+  flex-wrap: wrap;
 }
 .seg label {
   position: relative;
   display: flex;
   align-items: center;
-  justify-content: center;
   min-height: var(--hit);
-  padding: 0 8px;
-  border-radius: var(--radius-pill);
-  color: var(--ink-2);
-  text-align: center;
+  padding: 0 14px;
+  color: var(--muted);
+  font-size: 17px;
   /* 幅が足りなくても 1 文字ずつ縦に折り返さない */
   white-space: nowrap;
   cursor: pointer;
-  transition: color var(--dur-short) var(--ease-out) 0.08s;
+  transition: color var(--dur-short) var(--ease-out);
+}
+.seg label:first-child {
+  padding-left: 0;
+}
+.seg label + label::before {
+  position: absolute;
+  left: -4px;
+  color: var(--muted);
+  opacity: 0.6;
+  font-weight: 400;
+  content: '/';
 }
 .seg label:has(input:checked) {
-  color: var(--accent-ink);
+  color: var(--ink);
   font-weight: 500;
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 8px;
 }
 .seg label:has(input:focus-visible) {
   outline: var(--rule-heavy) solid var(--focus);
@@ -308,8 +355,7 @@ a {
 }
 
 /*
- * チェックボックス: 切り替えスイッチ（ui-moments の Ink Switch を参考）。
- * オンにすると、つまみの位置からインクが溝いっぱいに広がり、つまみは少し行き過ぎて止まる。
+ * チェックボックス: 四角い溝と四角いつまみ。オンにするとインクが左から満ち、つまみは少し行き過ぎて止まる。
  * 擬似要素を使わず背景の重ねだけで描くので、どのチェックボックスにもそのまま効く
  */
 input[type='checkbox'] {
@@ -322,10 +368,9 @@ input[type='checkbox'] {
   width: 46px;
   height: 28px;
   margin: 0;
-  border-radius: var(--radius-pill);
   background:
-    radial-gradient(circle at calc(14px + var(--sw-x)) 50%, var(--sw-knob) 10px, transparent 10.5px),
-    radial-gradient(circle at 14px 50%, var(--accent) var(--sw-ink), transparent calc(var(--sw-ink) + 0.5px)),
+    linear-gradient(var(--sw-knob), var(--sw-knob)) no-repeat calc(5px + var(--sw-x)) 50% / 18px 18px,
+    linear-gradient(var(--accent), var(--accent)) no-repeat 0 0 / var(--sw-ink) 100%,
     var(--rail);
   cursor: pointer;
   transition:
@@ -352,12 +397,11 @@ input[type='range'] {
   accent-color: var(--ink);
 }
 
-/* 入力欄: 角丸、淡い面 */
+/* 入力欄: 淡い面 */
 .field-input {
   min-height: var(--hit);
   padding: 0 12px;
   border: 0;
-  border-radius: var(--radius-field);
   background: var(--surface-2);
   box-shadow: inset 0 0 0 1px var(--rule-2);
   color: var(--ink);
@@ -367,63 +411,8 @@ input[type='range'] {
   background: var(--paper-2);
 }
 
-/* 枠: 角丸のカード（結果の表示など） */
-.keyline {
-  border: var(--rule-hair) solid var(--rule-2);
-  border-radius: var(--radius-card);
-}
-
-/* 画面の見出し行（ルール・設定・戦績・役と遊び方） */
-.page {
-  margin: 0 auto;
-  padding: max(16px, env(safe-area-inset-top)) 16px 48px;
-}
-.page-head {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin: 0 -16px;
-  padding: 8px 16px 12px;
-  border-bottom: var(--rule-hair) solid var(--rule-2);
-  background: color-mix(in oklch, var(--paper-2) 70%, transparent);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
-}
-.page-head h1 {
-  margin: 0;
-  font-family: var(--font-display);
-  font-weight: var(--display-weight);
-  font-size: 26px;
-  line-height: 1.1;
-  letter-spacing: var(--tracking-display);
-}
-/* 区画: 角丸の淡い面 */
-.page-section {
-  margin-top: 16px;
-  padding: 14px 16px 16px;
-  border: var(--rule-hair) solid var(--rule-2);
-  border-radius: var(--radius-card);
-  background: var(--surface);
-}
-.page-section > h2 {
-  margin: 0 0 8px;
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--muted);
-}
-
-/*
- * 誌面の章（rule・record/stats・setting）: 枠と角丸を使わず、大きな見出し・章番号・罫線で組む。
- * 中の部品の角丸もトークンを 0 にして消す
- */
+/* ページ（rule・record/stats・setting・ルール設定）: 大きな見出し・章・太い罫線で組む */
 .ch-page {
-  --radius-pill: 0;
-  --radius-card: 0;
-  --radius-field: 0;
   margin: 0 auto;
   padding: max(16px, env(safe-area-inset-top)) clamp(18px, 4vw, 64px) 48px;
   counter-reset: chapter;
@@ -434,27 +423,28 @@ input[type='range'] {
   align-items: flex-end;
   justify-content: space-between;
   gap: 12px 24px;
-  padding: 20px 0 22px;
+  padding: 24px 0 18px;
   border-bottom: var(--rule-hair) solid var(--rule);
 }
 .ch-head h1 {
   margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(64px, 11vw, 150px);
-  font-weight: 200;
-  line-height: 0.8;
-  letter-spacing: -0.07em;
+  font-family: var(--font-poster);
+  font-size: clamp(64px, 12vw, 176px);
+  font-weight: 900;
+  line-height: 0.82;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
 }
 .ch-close {
+  white-space: nowrap;
   min-height: var(--hit);
   padding: 0 2px;
   border: 0;
   border-bottom: var(--rule-hair) solid var(--ink);
   background: none;
   color: var(--ink);
-  font-family: var(--font-figure);
-  font-size: 13px;
-  letter-spacing: 0.14em;
+  font-size: 14px;
+  font-weight: 500;
   cursor: pointer;
   transition: opacity var(--dur-short) var(--ease-out);
 }
@@ -467,14 +457,15 @@ input[type='range'] {
   outline: var(--rule-heavy) solid var(--focus);
   outline-offset: 4px;
 }
-/* 章: 左に番号と見出し、右に中身 */
+/* 章: 左に番号と見出し、右に中身。上に太い罫線 */
 .ch-section {
   counter-increment: chapter;
   display: grid;
   grid-template-columns: minmax(170px, 250px) minmax(0, 1fr);
   column-gap: 48px;
-  padding: 40px 0 44px;
-  border-bottom: var(--rule-hair) solid var(--rule-2);
+  margin-top: 36px;
+  padding: 18px 0 20px;
+  border-top: var(--rule-heavy) solid var(--ink);
 }
 .ch-section > h2 {
   position: sticky;
@@ -483,24 +474,27 @@ input[type='range'] {
   grid-row: 1 / span 9;
   align-self: start;
   margin: 0;
-  font-size: 15px;
-  font-weight: 500;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 900;
+  line-height: 1.3;
   color: var(--ink);
 }
 .ch-section > h2::before,
 .ch-num::before {
   display: block;
-  margin-bottom: 12px;
+  margin-bottom: 10px;
   font-family: var(--font-figure);
-  font-size: 80px;
-  font-weight: 200;
+  font-size: 72px;
+  font-weight: var(--figure-weight);
   line-height: 0.8;
-  letter-spacing: -0.07em;
+  letter-spacing: var(--figure-tracking);
   content: counter(chapter, decimal-leading-zero);
 }
 .ch-section > h2 small {
   display: block;
   margin-top: 4px;
+  font-family: var(--font-body);
   font-size: 12px;
   font-weight: 400;
   color: var(--muted);
@@ -514,11 +508,12 @@ input[type='range'] {
   }
   .ch-head h1 {
     min-width: 0;
-    font-size: clamp(48px, 16vw, 88px);
+    font-size: clamp(56px, 19vw, 104px);
   }
   .ch-section {
     grid-template-columns: minmax(0, 1fr);
-    padding: 30px 0 32px;
+    margin-top: 24px;
+    padding: 14px 0 12px;
   }
   .ch-section > h2 {
     position: static;
@@ -527,11 +522,11 @@ input[type='range'] {
     flex-wrap: wrap;
     align-items: baseline;
     gap: 0 14px;
-    margin-bottom: 18px;
+    margin-bottom: 12px;
   }
   .ch-section > h2::before {
     margin: 0;
-    font-size: 56px;
+    font-size: 48px;
   }
   .ch-section > h2 small {
     flex-basis: 100%;
@@ -539,45 +534,6 @@ input[type='range'] {
   .ch-section > :not(h2) {
     grid-column: 1;
   }
-}
-/* 選択: 滑る札をやめ、斜線で区切った語に下線（タイトルの切り替えと同じ考え方） */
-.ch-page .seg {
-  display: flex;
-  flex-wrap: wrap;
-  padding: 0;
-  background: none;
-  box-shadow: none;
-}
-.ch-page .seg::before {
-  content: none;
-}
-.ch-page .seg label {
-  padding: 0 14px;
-  color: var(--muted);
-  font-size: 17px;
-}
-.ch-page .seg label:first-child {
-  padding-left: 0;
-}
-.ch-page .seg label + label::before {
-  position: absolute;
-  left: -4px;
-  color: oklch(100% 0 0 / 0.3);
-  font-weight: 400;
-  content: '/';
-}
-.ch-page .seg label:has(input:checked) {
-  color: var(--ink);
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 8px;
-}
-/* スイッチ: 四角い溝と四角いつまみ。インクは左から満ちる */
-.ch-page input[type='checkbox'] {
-  background:
-    linear-gradient(var(--sw-knob), var(--sw-knob)) no-repeat calc(5px + var(--sw-x)) 50% / 18px 18px,
-    linear-gradient(var(--accent), var(--accent)) no-repeat 0 0 / var(--sw-ink) 100%,
-    var(--rail);
 }
 
 @media (prefers-reduced-motion: reduce) {

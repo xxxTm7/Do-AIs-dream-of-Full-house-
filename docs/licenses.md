@@ -7,11 +7,11 @@
 
 | パッケージ | ライセンス | 用途 |
 | --- | --- | --- |
-| @fontsource/geist | OFL-1.1 | 本文・操作の欧文フォント（400・500・600、ラテン文字だけ） |
-| @fontsource/geist-mono | OFL-1.1 | 見出しと数字の等幅フォント（300・500、ラテン文字だけ） |
+| @fontsource/geist | OFL-1.1 | 本文・操作の欧文とデザイン「白」の数字（400・500・600、ラテン文字だけ） |
 | @fontsource/ibm-plex-sans-jp | OFL-1.1 | 本文・操作の和文フォント（400・500） |
-| @fontsource/big-shoulders-display | OFL-1.1 | タイトル画面の大見出し（900、ラテン文字だけ） |
-| @fontsource/zen-old-mincho | OFL-1.1 | タイトル画面の副題（400、副題の字を含む区画だけ） |
+| @fontsource/big-shoulders-display | OFL-1.1 | 画面の大見出しとデザイン「中」の数字（900、ラテン文字だけ） |
+| @fontsource/zen-old-mincho | OFL-1.1 | タイトル画面の副題（400）、デザイン「發」の数字と大きな和文（700・900） |
+| @fontsource/zen-kaku-gothic-new | OFL-1.1 | デザイン「白」「中」の大きな和文（900） |
 
 SIL Open Font License 1.1 はフォントの利用・同梱・再配布ができる（フォント単体の販売は不可）。再配布の条件は、著作権表示とライセンス文を付けること。作成者が SIL OFL のフォントを可としている（docs/design.md の Q17）。各パッケージにライセンス文があり、ゲーム内の rule 画面（役と遊び方）のクレジットと README にも表記した。フォントのファイルはビルド時に `dist/assets/` に複製され、自前で配信する。
 
@@ -80,8 +80,7 @@ MIT 174、Apache-2.0 18、BSD-2-Clause 8、ISC 8、BSD-3-Clause 2、BlueOak-1.0.
 | 素材 | 作者 | ライセンス | 場所 |
 | --- | --- | --- | --- |
 | 牌の画像（[riichi-mahjong-tiles](https://github.com/FluffyStuff/riichi-mahjong-tiles)） | FluffyStuff | CC BY 4.0 | `src/assets/tiles/` |
-| 対局画面の背景の元写真（雀卓） | 作成者が提供 | 作成者の素材（2026-12-14 にタイトル画面の背景として組み込み、2026-12-21 に対局画面へ移した） | `src/assets/title/table.jpg`（1280px に縮小し、メタデータは消した） |
-| タイトル画面の背景動画（牌の波） | このリポジトリで作成（牌の絵は上の FluffyStuff の素材） | 牌の絵の部分は CC BY 4.0 | `src/assets/title/tile-wave.mp4`・`tile-wave.jpg`（`scripts/title-video/` で作る） |
+| タイトル画面の背景動画（牌の波） | このリポジトリで作成（牌の絵は上の FluffyStuff の素材） | 牌の絵の部分は CC BY 4.0 | `src/assets/title/wave-*.mp4`・`wave-*.jpg`（`scripts/title-video/` で作る） |
 
 CC BY 4.0 は商用利用・改変ができる。条件は、作者名・素材名・ライセンス（とそのリンク）・改変したことの表記。表記は README、`src/assets/tiles/README.md`、ゲーム内の rule 画面（役と遊び方）のクレジット欄にある。改変の内容（合成・軽量化・裏面の色の変更）は `src/assets/tiles/README.md` に書いた。
 
@@ -91,7 +90,7 @@ CC BY 4.0 は商用利用・改変ができる。条件は、作者名・素材�
 
 - ボタン・切り替え・区切り・長押し確定: ui-moments（[guanmo-ai/ui-moments](https://github.com/guanmo-ai/ui-moments)、MIT、Copyright (c) 2026 guanmo-ai）の originals（Ink Switch、Hold to Confirm、Leaf Tabs）。動きの値（ばねの曲線・長さ・形）を参考に、Svelte と CSS で書き直した。同じリポジトリの Fluent UI・Astryx の例は使っていない
 - 画面の枠組み（左のアイコン列・上部の行・角丸のパネル・指を追う光の札・下部の注記）: Quiet Desk（[duanebester/quiet-desk](https://github.com/duanebester/quiet-desk)、MIT、Copyright (c) 2026 Duane Bester）。配置の考え方だけで、コードは使っていない
-- 全体の雰囲気（紺のグラデーション、明るい所を文字の粒で描く背景、細い等幅の見出し）: 作成者が渡した動画の静止画。画像・ロゴ・文言は使っていない
+- 2026-12-14〜21 の全体の雰囲気（紺のグラデーション、明るい所を文字の粒で描く背景、細い等幅の見出し）: 作成者が渡した動画の静止画。画像・ロゴ・文言は使っていない
 
 MIT ライセンスの条文（ui-moments）:
 

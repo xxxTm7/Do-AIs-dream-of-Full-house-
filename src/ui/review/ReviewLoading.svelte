@@ -103,11 +103,12 @@
     border-bottom: var(--rule-hair) solid var(--rule);
   }
   .mark {
-    font-family: var(--font-display);
+    font-family: var(--font-poster);
     font-size: clamp(40px, 6vw, 72px);
-    font-weight: 200;
-    line-height: 0.8;
-    letter-spacing: -0.07em;
+    font-weight: 900;
+    line-height: 0.82;
+    letter-spacing: -0.01em;
+    text-transform: uppercase;
   }
   .center {
     display: grid;
@@ -127,9 +128,9 @@
     margin: 0;
     font-family: var(--font-figure);
     font-size: clamp(96px, 18vw, 240px);
-    font-weight: 200;
+    font-weight: var(--figure-weight);
     line-height: 0.8;
-    letter-spacing: -0.07em;
+    letter-spacing: var(--figure-tracking);
     font-variant-numeric: tabular-nums;
   }
   .pct small {
@@ -139,7 +140,7 @@
   }
   .bar {
     width: 100%;
-    height: 2px;
+    height: 8px;
     background: var(--rule-2);
   }
   .bar i {
@@ -151,9 +152,8 @@
   .sub {
     margin: 0;
     min-height: 1.4em;
-    font-family: var(--font-figure);
     font-size: 14px;
-    font-weight: 300;
+    font-weight: 500;
     color: var(--muted);
     font-variant-numeric: tabular-nums;
   }
@@ -200,14 +200,14 @@
   .rounds li.done {
     background: var(--ink);
     border-color: var(--ink);
-    color: var(--accent-ink);
+    color: var(--paper);
   }
   .rounds li.failed {
     border-style: dashed;
   }
   @keyframes pulse {
     50% {
-      background: oklch(100% 0 0 / 0.08);
+      background: var(--surface-2);
     }
   }
   @media (prefers-reduced-motion: reduce) {

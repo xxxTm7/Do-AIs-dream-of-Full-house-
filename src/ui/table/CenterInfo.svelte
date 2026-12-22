@@ -133,6 +133,12 @@
     top: 244px;
     width: 232px;
     height: 232px;
+    /* 中央の台はどのデザインでも黒く、文字は白い。立体の卓では台を 3D で描く（Board.svelte） */
+    --ink: #ffffff;
+    --ink-2: #ffffffd9;
+    --muted: #ffffffa6;
+    background: #0b0d0e;
+    color: var(--ink);
   }
   .round {
     position: absolute;
@@ -142,13 +148,12 @@
     text-align: center;
     gap: 4px;
   }
-  /* 局は細い等幅で大きく */
   .name {
     font-family: var(--font-display);
-    font-size: 50px;
-    font-weight: 300;
+    font-size: 44px;
+    font-weight: 900;
     line-height: 1;
-    letter-spacing: -0.06em;
+    letter-spacing: -0.03em;
     white-space: nowrap;
   }
   .name.long {
@@ -156,9 +161,9 @@
   }
   .remain {
     font-family: var(--font-figure);
-    font-size: 13px;
-    font-weight: 500;
-    letter-spacing: 0.14em;
+    font-size: 15px;
+    font-weight: var(--figure-weight);
+    letter-spacing: 0.04em;
     color: var(--muted);
   }
   /* 文字は回転させず、各席の方向の辺に置く */
@@ -198,28 +203,28 @@
     place-items: center;
     width: 26px;
     height: 26px;
+    font-family: var(--font-display);
     font-size: 16px;
-    font-weight: 500;
+    font-weight: 900;
     color: var(--muted);
   }
-  /* 親の方角は赤い字で示す */
+  /* 親の方角は色の付いた字で示す */
   .wind.dealer {
-    color: oklch(64% 0.22 27);
-    font-weight: 700;
-    box-shadow: none;
+    color: var(--dealer-dark);
   }
   .score {
     font-family: var(--font-figure);
-    font-size: 24px;
-    font-weight: 300;
-    letter-spacing: -0.03em;
+    font-size: calc(26px * var(--figure-scale));
+    font-weight: var(--figure-weight);
+    line-height: 1;
+    letter-spacing: var(--figure-tracking);
     color: var(--ink-2);
   }
   .pos1 .score,
   .pos3 .score {
     writing-mode: vertical-rl;
     text-orientation: mixed;
-    font-size: 21px;
+    font-size: calc(22px * var(--figure-scale));
   }
   /* 点数を数え上げている間は白く */
   .score.counting {
@@ -229,16 +234,15 @@
   .gain {
     position: absolute;
     font-family: var(--font-figure);
-    font-size: 15px;
-    font-weight: 400;
-    letter-spacing: -0.02em;
+    font-size: 16px;
+    font-weight: var(--figure-weight);
+    letter-spacing: 0;
     color: var(--muted);
     white-space: nowrap;
     animation: gain-life var(--life) linear both;
   }
   .gain.plus {
     color: var(--ink);
-    font-weight: 500;
   }
   .score-wrap {
     position: relative;
@@ -289,15 +293,14 @@
       opacity: 0;
     }
   }
-  /* 手番: 点数を白く太くし、辺に太い線を引く */
+  /* 手番: 点数を白くし、辺に色の付いた太い線を引く */
   .turn .score {
     color: var(--ink);
-    font-weight: 500;
   }
   .turn::after {
     content: '';
     position: absolute;
-    background: var(--ink);
+    background: var(--turn);
   }
   .pos0.turn::after {
     bottom: -7px;
@@ -366,6 +369,6 @@
     height: 4px;
     margin: -2px 0 0 -2px;
     border-radius: 50%;
-    background: var(--paper-3);
+    background: #0b0d0e;
   }
 </style>
