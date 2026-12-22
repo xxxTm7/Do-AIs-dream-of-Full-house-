@@ -226,6 +226,7 @@
     width: 100%;
     height: 100%;
     background: var(--felt);
+    box-shadow: 0 10px 32px var(--cast);
   }
   .board {
     position: absolute;
@@ -414,6 +415,7 @@
   }
   .tilt.gl .board-frame {
     background: none;
+    box-shadow: none;
   }
   .tilt.gl .board-frame::after {
     display: none;

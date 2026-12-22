@@ -132,6 +132,7 @@
 
 <style>
   .hand {
+    --tile-cast: var(--cast);
     --tile-w: clamp(20px, min(calc((100vw - 48px) / 14.4), 9dvh), 54px);
     display: flex;
     justify-content: center;

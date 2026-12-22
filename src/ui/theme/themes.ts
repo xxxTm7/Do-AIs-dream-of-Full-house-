@@ -27,6 +27,8 @@ export interface TablePalette {
   rim: string;
   rimRoughness: number;
   body: string;
+  /** 卓が背景に落とす影の濃さ（0〜1）。地が明るく卓の縁と近い色のデザインだけに付ける */
+  shadow?: number;
   /** 中央の台 */
   console: string;
   tileBack: string;
@@ -54,6 +56,7 @@ export const THEMES: Record<ThemeId, ThemeAssets> = {
       rim: '#f3f6f7',
       rimRoughness: 0.5,
       body: '#c9d0d4',
+      shadow: 0.72,
       console: '#101416',
       tileBack: '#ff4413',
       ambient: 1,

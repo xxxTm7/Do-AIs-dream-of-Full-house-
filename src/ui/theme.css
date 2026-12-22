@@ -100,6 +100,8 @@
   --tile-back-side: #a92c0b;
   --felt: #a3b0b7;
   --felt-edge: #6f7d85;
+  /* 地の上に直に置く牌・点棒・卓の影の色。地が明るい「白」だけに付ける */
+  --cast: rgb(13 17 19 / 0.34);
   --rank-1: #ff4413;
   --rank-2: #0d1113;
   --rank-3: #7b8a92;
@@ -139,6 +141,7 @@
   --tile-back-side: #9a6a08;
   --felt: #0f6b4c;
   --felt-edge: #0a1512;
+  --cast: transparent;
   --rank-1: #f2ae1b;
   --rank-2: #f6eeda;
   --rank-3: #7fae95;
@@ -178,6 +181,7 @@
   --tile-back-side: #7d0a13;
   --felt: #1d1719;
   --felt-edge: #080606;
+  --cast: transparent;
   --rank-1: #fff4e6;
   --rank-2: #140d0e;
   --rank-3: #ff8f7a;
