@@ -55,14 +55,22 @@
     flex: none;
     /* 画像の角丸（幅 300 に対して半径 40）に合わせる */
     border-radius: calc(var(--tile-w, 30px) * 0.133);
-    /* 厚みだけを描く（ぼかした影は使わない）。立体の卓では、どの席の牌も画面の手前側に厚みを出す（--side-x/-y） */
-    box-shadow: calc(var(--tile-w, 30px) * var(--side-x, 0)) calc(var(--tile-w, 30px) * var(--side-y, 0.06)) 0
-      var(--tile-side);
+    /*
+     * 厚みと、地に落ちる影（--tile-cast、置く側が色を渡したときだけ）を描く。立体の卓では、どの席の牌も画面の手前側に厚みを出す（--side-x/-y）
+     */
+    --drop: 0 calc(var(--tile-w, 30px) * 0.13) calc(var(--tile-w, 30px) * 0.2) var(--tile-cast, transparent);
+    box-shadow:
+      calc(var(--tile-w, 30px) * var(--side-x, 0)) calc(var(--tile-w, 30px) * var(--side-y, 0.06)) 0
+        var(--tile-side),
+      0 0 0 1px var(--tile-cast, transparent),
+      var(--drop);
     transition: transform var(--dur-micro) var(--ease-out);
   }
   .tile.back {
-    box-shadow: calc(var(--tile-w, 30px) * var(--side-x, 0)) calc(var(--tile-w, 30px) * var(--side-y, 0.06)) 0
-      var(--tile-back-side);
+    box-shadow:
+      calc(var(--tile-w, 30px) * var(--side-x, 0)) calc(var(--tile-w, 30px) * var(--side-y, 0.06)) 0
+        var(--tile-back-side),
+      var(--drop);
   }
   .sideways {
     width: calc(var(--tile-w, 30px) * 4 / 3);
@@ -95,7 +103,8 @@
       0 0 0 calc(var(--tile-w, 30px) * 0.06 + 1px) var(--dora-gold),
       0 0 calc(var(--tile-w, 30px) * 0.35) oklch(82% 0.15 85 / 0.45),
       calc(var(--tile-w, 30px) * var(--side-x, 0)) calc(var(--tile-w, 30px) * var(--side-y, 0.06)) 0
-        var(--tile-side);
+        var(--tile-side),
+      var(--drop);
   }
   .highlight {
     outline: var(--rule-heavy) solid var(--ink);

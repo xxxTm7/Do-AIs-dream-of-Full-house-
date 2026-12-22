@@ -21,6 +21,7 @@ import {
   LineLoop,
   Matrix4,
   Mesh,
+  MeshBasicMaterial,
   MeshStandardMaterial,
   PCFShadowMap,
   PerspectiveCamera,
@@ -136,6 +137,22 @@ function feltCanvas(c: TablePalette): HTMLCanvasElement {
   glow.addColorStop(1, `rgba(0,0,0,${c.edge})`);
   g.fillStyle = glow;
   g.fillRect(0, 0, 512, 512);
+  return cv;
+}
+
+/** 卓が背景に落とす影: ぼかした四角。outer は画像の一辺、inner は卓の一辺（論理座標） */
+function castCanvas(outer: number, inner: number, blur: number): HTMLCanvasElement {
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = 512;
+  const g = cv.getContext('2d');
+  if (!g) return cv;
+  const k = 512 / outer;
+  // ctx.filter は Safari で使えないため、画面の外に描いた四角の影だけを画像の中に落とす
+  g.shadowColor = '#000';
+  g.shadowBlur = blur * k;
+  g.shadowOffsetX = 1024;
+  const at = ((outer - inner) / 2) * k;
+  g.fillRect(at - 1024, at, inner * k, inner * k);
   return cv;
 }
 
@@ -261,6 +278,26 @@ export function createTableScene(
   );
   body.position.z = -20.5;
   table.add(body);
+  // 卓が背景に落とす影（光は左奥から来るので、右の手前へずらす）
+  if (colors.shadow) {
+    const inner = LOGICAL + 2 * RIM;
+    const outer = inner + 320;
+    const castTex = new CanvasTexture(castCanvas(outer, inner, 90));
+    textures.push(castTex);
+    const cast = new Mesh(
+      new PlaneGeometry(outer, outer),
+      new MeshBasicMaterial({
+        map: castTex,
+        color: 0x0d1113,
+        transparent: true,
+        opacity: colors.shadow,
+        depthWrite: false,
+      }),
+    );
+    cast.position.set(14, -6, -41);
+    cast.renderOrder = -10;
+    table.add(cast);
+  }
   const consoleTop = new Mesh(
     new RoundedBoxGeometry(CONSOLE, CONSOLE, 6, 2, 2),
     new MeshStandardMaterial({ color: new Color(colors.console), roughness: 0.28, metalness: 0.2 }),

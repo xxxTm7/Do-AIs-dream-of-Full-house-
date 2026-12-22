@@ -92,7 +92,9 @@
     width: 44px;
     height: 8px;
     background: #f7f4ee;
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 35%, transparent);
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--ink) 35%, transparent),
+      0 3px 5px var(--cast);
   }
   .k1000::after {
     content: '';
@@ -150,6 +152,7 @@
     z-index: -1;
     border-radius: 0 0 3px 3px;
     background: var(--tile-back-side);
+    box-shadow: 0 3px 6px var(--cast);
   }
   /* 牌の裏と地の色が近いデザイン（中）でも形が見えるよう、縁を付ける */
   .stack:not(.open) :global(.tile) {

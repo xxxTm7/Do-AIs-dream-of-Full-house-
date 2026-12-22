@@ -117,6 +117,7 @@
   </header>
   <div
     class="area"
+    class:flat={!tilt}
     style:padding-top={portrait ? `${reserve}px` : null}
     bind:clientWidth={areaW}
     bind:clientHeight={areaH}
@@ -238,6 +239,10 @@
     z-index: 1;
     pointer-events: none;
   }
+  /* 白: 平面の卓の影が、卓の枠の端で切れないようにする */
+  :global([data-theme='haku']) .area.flat {
+    overflow: visible;
+  }
   .giant {
     position: absolute;
     z-index: 0;
@@ -333,6 +338,11 @@
     text-shadow:
       0 0 3px var(--screen-bg),
       0 0 8px var(--screen-bg);
+  }
+  /* 手牌も canvas より手前に置く。卓が背景に落とす影（白）が手牌の上にかからないように */
+  .controls :global(.hand) {
+    position: relative;
+    z-index: 2;
   }
   /* 行動ボタンは手牌の上に重ねて出す（出たり消えたりしても卓の大きさが変わらないように） */
   .actions {
@@ -462,6 +472,10 @@
     .giant {
       top: 14px;
       right: 14px;
+    }
+    /* 白の三麻で「自動北抜き」が加わったときは、下の切り替えの列とぶつからない大きさにする */
+    :global([data-theme='haku']) .screen:has(:global(.toggles[data-count='5'])) .giant {
+      font-size: 56px;
     }
     :global([data-theme='hatsu']) .giant {
       top: 12px;
