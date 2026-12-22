@@ -609,6 +609,27 @@
       translate: 6px 0;
     }
   }
+  /* 白: 塗らずに、強調色の四角い枠で囲む。ポインタを乗せたときと押したときだけ塗る */
+  :global([data-theme='haku']) .go {
+    border: 5px solid var(--pop);
+    background: transparent;
+    color: var(--ink);
+    transition: background-color 0.2s var(--ease-out);
+  }
+  :global([data-theme='haku']) .disc {
+    /* 枠の太さを引いて、ほかのデザインとボタンの高さを揃える */
+    height: calc(var(--disc) - 10px);
+  }
+  @media (hover: hover) {
+    :global([data-theme='haku']) .go:hover {
+      background: var(--pop);
+      color: var(--pop-ink);
+    }
+  }
+  :global([data-theme='haku']) .go:active {
+    background: var(--pop);
+    color: var(--pop-ink);
+  }
   .go:active .disc svg {
     translate: 12px 0;
   }
