@@ -23,7 +23,7 @@ export interface WinReveal {
 
 export interface RevealPlan {
   wins: WinReveal[];
-  /** 点数の移動の図を始める時刻（＝役の演出が終わる時刻） */
+  /** 役の演出が終わる時刻。FLOW_HOLD の間を置いて点数の移動の図に切り替える */
   flowAt: number;
 }
 
@@ -41,6 +41,10 @@ export const TOTAL_DUR = 620;
 /** ダブロンなどで次の和了に移るまでの間 */
 const BETWEEN_WINS = 360;
 const BEFORE_FLOW = 120;
+/** 満貫などが出きってから、点数の移動の図に切り替えるまで。読む間なので動きの設定では縮めない */
+export const FLOW_HOLD = 900;
+/** 図が右から中央へ寄りきるまでの尺（CSS の .zoom と合わせる）。矢印はその後に描き始める */
+export const FLOW_ENTER = 760;
 
 function rowsOf(w: WinRecord): Omit<RevealRow, 'at'>[] {
   const s = w.score;

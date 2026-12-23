@@ -1,11 +1,11 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
-  import type { Seat } from '../../engine/state';
+  import { onMount, tick } from 'svelte';
+  import type { RoundResult, Seat } from '../../engine/state';
   import type { TileId } from '../../engine/tile';
   import type { PlayerView } from '../../engine/view';
   import { motionMs } from '../display.svelte';
   import { DRAW_REASON_NAMES, formatPoints, LIMIT_NAMES } from '../labels';
-  import { revealPlan } from './reveal-plan';
+  import { FLOW_ENTER, FLOW_HOLD, revealPlan } from './reveal-plan';
   import MeldRow from '../table/MeldRow.svelte';
   import Tile from '../table/Tile.svelte';
   import PointFlow from './PointFlow.svelte';
@@ -28,13 +28,16 @@
     if (n === 3 || rel === 3) return '上家';
     return '対面';
   }
+  const nextLabel = $derived(
+    view.pending.kind === 'roundEnd' && view.pending.gameOver ? '最終結果へ' : '次の局へ',
+  );
   const seats = $derived(Array.from({ length: n }, (_, i) => i as Seat));
   const sortTiles = (ts: readonly TileId[]): TileId[] => [...ts].sort((a, b) => a - b);
 
   /*
    * 和了の役の読み上げ（音声なし）: 役を 1 行ずつ、罫線を引いてから名前と翻を出す。
-   * 役を出し終えたら符・翻と満貫などを出し、その後で点数の移動の図を始める。
-   * 尺は動きの設定に従い、「なし」なら最初から全部出す。途中で画面を押すと残りを一度に出す。
+   * 役を出し終えたら符・翻と満貫などを出し、少し置いてから、点数の移動の図を右から中央へ大きく出す。
+   * 尺は動きの設定に従い、「なし」なら役と小さな図を最初から 1 画面に出す（流局も同じ 1 画面）。
    */
   const k = motionMs(1000) / 1000;
   const plan = $derived(
@@ -42,45 +45,67 @@
       ? revealPlan(view.pending.result.wins, k)
       : revealPlan([], k),
   );
-  const t0 = performance.now();
+  /** 点数の移動を別の場面として大きく出すか */
+  const staged = $derived(k > 0 && view.pending.kind === 'roundEnd' && view.pending.result.type === 'win');
   let revealed = $state(k === 0);
-  /** 点数の図の開始待ち。飛ばしたときは 0 にして図を描き直す */
-  let flowDelay = $state<number | null>(null);
-  let flowKey = $state(0);
-  const flowWait = $derived(flowDelay ?? plan.flowAt);
+  /** 点数の移動の場面を開いたか。一度開いたら、役に戻っても図は残す（動きを繰り返さない） */
+  let opened = $state(false);
+  /** 今見えているのが点数の移動の場面か */
+  let onPoints = $state(false);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  let overlayEl = $state<HTMLElement>();
+  let pointsBtn = $state<HTMLButtonElement>();
+  let nextBtn = $state<HTMLButtonElement>();
+  let areaW = $state(0);
+  let areaH = $state(0);
 
   onMount(() => {
-    if (revealed) return;
-    const id = setTimeout(() => (revealed = true), plan.flowAt);
-    return () => clearTimeout(id);
+    if (!revealed) timer = setTimeout(reveal, plan.flowAt);
+    return () => clearTimeout(timer);
   });
 
-  /** 残りの演出を飛ばす。点数の図がまだ始まっていなければ、すぐ始める */
-  function skip(): void {
-    if (revealed) return;
+  function reveal(): void {
+    clearTimeout(timer);
     revealed = true;
-    if (performance.now() - t0 < plan.flowAt) {
-      flowDelay = 0;
-      flowKey++;
-    }
+    if (staged) timer = setTimeout(() => void showPoints(true), FLOW_HOLD);
   }
-  /** 演出の途中なら Enter・Space・Esc で残りを出す（「次へ」に焦点があっても、まず演出を終える） */
+  /** 役の画面と点数の移動の場面を切り替える。隠れる側のボタンに焦点があれば、見える側へ移す */
+  async function showPoints(on: boolean): Promise<void> {
+    clearTimeout(timer);
+    const focused = overlayEl?.contains(document.activeElement) ?? false;
+    if (on) opened = true;
+    onPoints = on;
+    await tick();
+    if (focused) (on ? nextBtn : pointsBtn)?.focus();
+  }
+  /** 演出を先へ送る: 役の途中なら残りを一度に出し、出し終えていれば点数の移動へ */
+  function skip(): void {
+    if (!revealed) reveal();
+    else if (staged && !opened) void showPoints(true);
+  }
+  /** 演出の途中は、画面のどこを押しても Enter・Space・Esc でも先へ送る（ボタンに焦点があっても同じ） */
   function onKey(e: KeyboardEvent): void {
-    if (revealed || !['Enter', ' ', 'Escape'].includes(e.key)) return;
+    if ((revealed && (!staged || opened)) || !['Enter', ' ', 'Escape'].includes(e.key)) return;
     e.preventDefault();
-    skip();
-  }
-  function next(): void {
-    if (revealed) onNext();
-    else skip();
+    if (!e.repeat) skip();
   }
 </script>
+
+<!-- 和了した人が受け取った点（1 人の和了だけ） -->
+{#snippet gain(res: RoundResult)}
+  {#if res.type === 'win' && res.wins.length === 1}
+    <p class="gain">{formatPoints(res.deltas[res.wins[0]!.winner] ?? 0)}<small>点</small></p>
+  {/if}
+{/snippet}
 
 {#if view.pending.kind === 'roundEnd'}
   {@const res = view.pending.result}
   <div
+    bind:this={overlayEl}
     class="overlay"
     class:done={revealed}
+    class:on-points={onPoints}
     class:win-colors={res.type === 'win'}
     role="dialog"
     aria-modal="true"
@@ -90,7 +115,7 @@
     onclick={skip}
     onkeydown={onKey}
   >
-    <div class="panel split" class:single={res.type === 'win' && res.wins.length === 1}>
+    <div class="panel split" class:single={res.type === 'win' && res.wins.length === 1} inert={onPoints}>
       <div class="detail">
         {#if res.type === 'win'}
           {#each res.wins as w, i (i)}
@@ -148,27 +173,49 @@
         {/if}
       </div>
       <div class="summary">
-        {#if res.type === 'win' && res.wins.length === 1}
-          {#key flowKey}
-            <p class="gain" style:--at="{flowWait}ms">
-              {formatPoints(res.deltas[res.wins[0]!.winner] ?? 0)}<small>点</small>
-            </p>
-          {/key}
+        {#if staged}
+          <button
+            bind:this={pointsBtn}
+            class="btn btn-primary next"
+            onclick={(e) => {
+              e.stopPropagation();
+              if (opened) void showPoints(true);
+              else skip();
+            }}
+          >
+            点数の移動
+          </button>
+        {:else}
+          {@render gain(res)}
+          <PointFlow {view} deltas={res.deltas} transfers={res.transfers} {seatName} />
+          <button class="btn btn-primary next" onclick={onNext}>{nextLabel}</button>
         {/if}
-        {#key flowKey}
-          <PointFlow {view} deltas={res.deltas} transfers={res.transfers} {seatName} delay={flowWait} />
-        {/key}
-        <button
-          class="btn btn-primary next"
-          onclick={(e) => {
-            e.stopPropagation();
-            next();
-          }}
-        >
-          {view.pending.gameOver ? '最終結果へ' : '次の局へ'}
-        </button>
       </div>
     </div>
+    {#if opened}
+      <!-- 点数の移動の場面。役の画面と入れ替わりに、図が右から中央へ寄りながら大きくなる -->
+      <div class="scene" inert={!onPoints}>
+        <div class="zoom" bind:clientWidth={areaW} bind:clientHeight={areaH}>
+          {#if areaW > 0}
+            <PointFlow
+              {view}
+              deltas={res.deltas}
+              transfers={res.transfers}
+              {seatName}
+              delay={FLOW_ENTER * k}
+              area={{ w: areaW, h: areaH }}
+            />
+          {/if}
+        </div>
+        <div class="foot">
+          {@render gain(res)}
+          <div class="foot-actions">
+            <button class="btn btn-quiet back" onclick={() => void showPoints(false)}>役を見る</button>
+            <button bind:this={nextBtn} class="btn btn-primary next" onclick={onNext}>{nextLabel}</button>
+          </div>
+        </div>
+      </div>
+    {/if}
   </div>
 {:else if view.pending.kind === 'gameEnd'}
   {@const mine = view.pending.result.standings.find((st) => st.seat === view.seat)}
@@ -228,7 +275,8 @@
     --accent: var(--win-ink);
     --accent-ink: var(--win);
   }
-  .panel {
+  .panel,
+  .scene {
     --tile-w: clamp(24px, 3.5vw, 58px);
     min-height: 100%;
     max-width: 1680px;
@@ -278,6 +326,68 @@
   .single .summary {
     grid-column: 2;
     grid-row: 3 / 5;
+  }
+
+  /*
+   * 点数の移動の場面。役の画面は左へ退いて消え、図が右から中央へ、小さい所から大きくなりながら浮かび上がる
+   */
+  .split {
+    transition:
+      opacity calc(380ms * var(--k)) var(--ease-out),
+      transform calc(520ms * var(--k)) var(--ease-out);
+  }
+  .on-points {
+    overflow: hidden;
+  }
+  .on-points .split {
+    opacity: 0;
+    transform: translateX(-7vw) scale(0.96);
+  }
+  .scene {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: 28px;
+    overflow: hidden;
+    transition: opacity calc(300ms * var(--k)) var(--ease-out);
+  }
+  .scene[inert] {
+    opacity: 0;
+  }
+  .zoom {
+    display: grid;
+    place-items: center;
+    min-width: 0;
+    min-height: 0;
+    /* 尺は reveal-plan.ts の FLOW_ENTER と合わせる */
+    animation: zoom-in calc(760ms * var(--k)) var(--ease-out) both;
+  }
+  .foot {
+    display: flex;
+    align-items: flex-end;
+    justify-content: flex-end;
+    gap: 24px;
+    animation: fade calc(420ms * var(--k)) var(--ease-out) calc(260ms * var(--k)) both;
+  }
+  .foot .gain {
+    margin: 0 auto 0 0;
+  }
+  .foot-actions {
+    display: flex;
+    align-items: stretch;
+    gap: 12px;
+  }
+  .foot-actions .next {
+    width: auto;
+    min-width: 280px;
+    margin: 0;
+  }
+  .back {
+    padding: 0 24px;
+    font-size: 18px;
+    font-weight: 600;
+    white-space: nowrap;
   }
 
   h2 {
@@ -403,7 +513,6 @@
     letter-spacing: var(--figure-tracking);
     text-align: right;
     white-space: nowrap;
-    animation: fade calc(360ms * var(--k)) var(--ease-out) calc(var(--at) - 200ms * var(--k)) both;
   }
   .gain small {
     margin-left: 8px;
@@ -448,6 +557,10 @@
   }
   /* 動きを減らす設定: 動かさず、順に浮かび上がるだけにする */
   @media (prefers-reduced-motion: reduce) {
+    .on-points .split {
+      transform: none;
+    }
+    .zoom,
     .win .reveal,
     .yaku li::after,
     .yaku li .name,
@@ -563,7 +676,8 @@
 
   /* 縦長: 一列。符と翻は満貫などの横に縦書き */
   @media (orientation: portrait) {
-    .panel {
+    .panel,
+    .scene {
       --tile-w: min(calc((100vw - 60px) / 14.4), 52px);
       padding: max(24px, env(safe-area-inset-top)) 18px max(18px, env(safe-area-inset-bottom));
     }
@@ -658,10 +772,40 @@
     .final {
       font-size: calc(21px * var(--figure-scale));
     }
+    /* 点数の移動の場面: 受け取った点を上、図を中央、ボタンを下に */
+    .scene {
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      gap: 16px;
+    }
+    .foot {
+      display: contents;
+    }
+    .foot .gain {
+      grid-row: 1;
+      margin: 0;
+      text-align: left;
+    }
+    .zoom {
+      grid-row: 2;
+    }
+    .foot-actions {
+      grid-row: 3;
+    }
+    .foot-actions .next {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+    .foot > * {
+      animation: fade calc(420ms * var(--k)) var(--ease-out) calc(260ms * var(--k)) both;
+    }
+    .back {
+      font-size: 16px;
+    }
   }
   /* 背の低い縦長のスマホ（SE など）: 「次の局へ」まで 1 画面に収める */
   @media (orientation: portrait) and (max-height: 720px) {
-    .panel {
+    .panel,
+    .scene {
       padding-top: max(16px, env(safe-area-inset-top));
       padding-bottom: max(14px, env(safe-area-inset-bottom));
     }
@@ -684,7 +828,8 @@
   }
   /* 背の低い PC の窓: 点数の動きを右の列の上から使い、詰めて 1 画面に収める */
   @media (orientation: landscape) and (max-height: 760px) {
-    .panel {
+    .panel,
+    .scene {
       --tile-w: clamp(24px, 2.9vw, 44px);
       padding-top: 28px;
       padding-bottom: 24px;
@@ -706,7 +851,8 @@
   }
   /* 背の低い横長の画面（スマホ横） */
   @media (orientation: landscape) and (max-height: 560px) {
-    .panel {
+    .panel,
+    .scene {
       --tile-w: clamp(16px, 3.1vw, 30px);
       padding-top: 12px;
       padding-bottom: 12px;
@@ -785,10 +931,26 @@
     .final-actions .btn {
       min-height: 46px;
     }
+    .scene {
+      gap: 10px;
+    }
+    .foot-actions .next {
+      min-width: 200px;
+      margin: 0;
+    }
+    .back {
+      font-size: 15px;
+    }
   }
   @keyframes fade {
     from {
       opacity: 0;
+    }
+  }
+  @keyframes zoom-in {
+    from {
+      opacity: 0;
+      transform: translateX(44vw) scale(0.4);
     }
   }
   @keyframes settle {

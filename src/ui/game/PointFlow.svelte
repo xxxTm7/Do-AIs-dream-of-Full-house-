@@ -4,6 +4,7 @@
   import type { PlayerView } from '../../engine/view';
   import { motionMs } from '../display.svelte';
   import { formatDelta, formatPoints, WIND_CHARS } from '../labels';
+  import { flowFit, SMALL_FIT } from './flow-fit';
 
   /**
    * 局の精算の図。席を卓の並び（自分が下）に置き、払った人から受け取った人へ矢印を引く。
@@ -14,16 +15,19 @@
     deltas: number[];
     transfers: Transfer[];
     seatName: (seat: Seat) => string;
-    /** 描き始めるまでの待ち（ms。和了の役を出し終えてから始めるため）。動きの設定による短縮は呼び出し側で済ませる */
+    /** 矢印を描き始めるまでの待ち（ms）。動きの設定による短縮は呼び出し側で済ませる */
     delay?: number;
+    /** 大きく出すときの場所の寸法（px）。渡すと、その中に収まる最大の大きさで描く */
+    area?: { w: number; h: number } | undefined;
   }
-  let { view, deltas, transfers, seatName, delay = 0 }: Props = $props();
+  let { view, deltas, transfers, seatName, delay = 0, area }: Props = $props();
 
-  // 図の座標（viewBox 320×220）。ノードは中心から幅 ±NW・高さ ±NH の箱
-  const W = 320;
-  const H = 220;
-  const NW = 52;
-  const NH = 29;
+  // 図の座標（viewBox W×H）。ノードは中心から幅 ±NW・高さ ±NH の箱
+  const fit = $derived(area ? flowFit(area.w, area.h) : SMALL_FIT);
+  const W = $derived(fit.w);
+  const H = $derived(fit.h);
+  const NW = $derived(fit.nodeW);
+  const NH = $derived(fit.nodeH);
   const n = $derived(view.rules.players);
 
   /** 自分から見た位置（0=自分 下、1=下家 右、2=対面 上、3=上家 左。三麻の上家は左） */
@@ -45,11 +49,12 @@
    */
   const POT = $derived.by((): P => {
     if (n === 3) return { x: W / 2, y: NH + 2 };
+    const inset = (fit.potStacked ? fit.potW : NW) + 2;
     const to = transfers.find((t) => t.from === 'pot')?.to;
     const side = to === undefined ? 0 : (to - view.seat + n) % n;
     const left = side === 0 || side === 3;
     const top = side === 2 || side === 3;
-    return { x: left ? NW + 2 : W - NW - 2, y: top ? NH + 2 : H - NH - 2 };
+    return { x: left ? inset : W - inset, y: top ? NH + 2 : H - NH - 2 };
   });
 
   /** 箱の中心 c から点 toward へ向かう半直線が、箱（＋余白）の縁と交わる点 */
@@ -60,9 +65,6 @@
     const s = Math.min(hw / Math.abs(dx || 1e-9), hh / Math.abs(dy || 1e-9));
     return { x: c.x + dx * s + (dx / len) * pad, y: c.y + dy * s + (dy / len) * pad };
   }
-
-  const POT_HW = 40;
-  const POT_HH = 12;
 
   const arrows = $derived(
     transfers.map((t, i) => {
@@ -75,9 +77,9 @@
       const dx = b.x - a.x;
       const dy = b.y - a.y;
       const len = Math.hypot(dx, dy) || 1;
-      const bend = fromPot ? 0 : Math.min(26, len * 0.18);
+      const bend = fromPot ? 0 : Math.min(26, len * (area ? 0.1 : 0.18));
       const c = { x: mx - (dy / len) * bend, y: my + (dx / len) * bend };
-      const p0 = fromPot ? edge(a, c, POT_HW, POT_HH, 3) : edge(a, c, NW, NH, 3);
+      const p0 = fromPot ? edge(a, c, fit.potW, fit.potH, 3) : edge(a, c, NW, NH, 3);
       const p1 = edge(b, c, NW, NH, 5);
       // 矢じり（終点の接線方向）
       const tx = p1.x - c.x;
@@ -91,9 +93,12 @@
         `${p1.x - ux * 8 + uy * 4.5},${p1.y - uy * 8 - ux * 4.5}`,
       ].join(' ');
       const d = `M ${p0.x} ${p0.y} Q ${c.x} ${c.y} ${p1.x} ${p1.y}`;
-      // ラベルは曲線の中ほど
-      const lx = 0.25 * p0.x + 0.5 * c.x + 0.25 * p1.x;
-      const ly = 0.25 * p0.y + 0.5 * c.y + 0.25 * p1.y;
+      // ラベルは曲線の中ほど。大きく出すときは札も大きいので、矢じりを隠さないよう払う側へ少し寄せる
+      const q = area ? 0.46 : 0.5;
+      const at = (a0: number, c0: number, b0: number): number =>
+        (1 - q) ** 2 * a0 + 2 * q * (1 - q) * c0 + q ** 2 * b0;
+      const lx = at(p0.x, c.x, p1.x);
+      const ly = at(p0.y, c.y, p1.y);
       return { key: `${String(t.from)}-${t.to}`, i, d, head, lx, ly, amount: t.amount, fromPot };
     }),
   );
@@ -105,7 +110,8 @@
   const STEP = 300;
   const DRAW = 560;
   const countStart = $derived(delay + (180 + Math.max(0, transfers.length - 1) * STEP + DRAW * 0.7) * k);
-  const COUNT = 700;
+  /** 数え上げの尺。大きく出すときは目で追えるように長め */
+  const COUNT = $derived(area ? 1000 : 700);
 
   /** 数え上げの進み具合（0→1） */
   let progress = $state(k === 0 ? 1 : 0);
@@ -134,9 +140,11 @@
 <figure
   class="flow"
   class:still={k === 0}
-  class:waiting={delay > 0}
+  class:large={area !== undefined}
   style:--k={k}
-  style:--start="{delay}ms"
+  style:--u={area ? `${fit.unit}px` : null}
+  style:width={area ? `${W * fit.unit}px` : null}
+  style:height={area ? `${H * fit.unit}px` : null}
   aria-label="点数の移動"
 >
   <svg viewBox="0 0 {W} {H}" aria-hidden="true">
@@ -172,7 +180,7 @@
   </svg>
 
   {#if potAmount > 0}
-    <div class="potbox" style:left={pct(POT.x, W)} style:top={pct(POT.y, H)}>
+    <div class="potbox" class:stacked={fit.potStacked} style:left={pct(POT.x, W)} style:top={pct(POT.y, H)}>
       供託 <b>{formatPoints(potAmount)}</b>
     </div>
   {/if}
@@ -187,6 +195,8 @@
       class:loss={d < 0}
       style:left={pct(p.x, W)}
       style:top={pct(p.y, H)}
+      style:width={pct(NW * 2, W)}
+      style:height={pct(NH * 2, H)}
     >
       <span class="name"><span class="wind">{windOf(s)}</span>{seatName(s)}</span>
       <span class="score">{formatPoints(shown(s))}</span>
@@ -219,16 +229,14 @@
 
 <style>
   .flow {
+    /* 席の箱の枠の太さ */
+    --frame: 2px;
     position: relative;
     width: min(100%, 480px);
     aspect-ratio: 320 / 220;
     margin: 0 auto;
     container-type: inline-size;
     font-family: var(--font-figure);
-  }
-  /* 和了の役を出している間は図を伏せ、点数の増減を先に見せない */
-  .waiting {
-    animation: surface calc(360ms * var(--k)) var(--ease-out) calc(var(--start) - 200ms * var(--k)) both;
   }
   svg {
     position: absolute;
@@ -246,12 +254,15 @@
     stroke-linecap: round;
     stroke-dasharray: 1;
     stroke-dashoffset: 1;
-    animation: draw calc(560ms * var(--k)) var(--ease-out) var(--delay) forwards;
+    /* 描き始めるまでは隠す（丸い線端が、終点に点として見えてしまうため） */
+    opacity: 0;
+    animation:
+      appear 1ms linear var(--delay) forwards,
+      draw calc(560ms * var(--k)) var(--ease-out) var(--delay) forwards;
   }
   .pot .line {
     stroke-dasharray: 0.04 0.035;
     stroke-dashoffset: 0;
-    opacity: 0;
     animation: appear calc(400ms * var(--k)) var(--ease-out) var(--delay) forwards;
   }
   .head {
@@ -264,6 +275,7 @@
   }
   .still .line {
     stroke-dashoffset: 0;
+    opacity: 1;
     animation: none;
   }
   .still .pot .line,
@@ -281,18 +293,15 @@
   .node {
     display: grid;
     justify-items: center;
-    /* NW・NH（図の座標）と合わせる: 104/320、58/220 */
-    width: 32.5%;
-    height: 26.4%;
     align-content: center;
     gap: 1px;
     background: var(--surface);
-    box-shadow: inset 0 0 0 1px var(--rule-2);
+    box-shadow: inset 0 0 0 var(--frame) color-mix(in srgb, var(--ink) 55%, transparent);
     line-height: 1.1;
   }
   .me {
     background: var(--surface-2);
-    box-shadow: inset 0 0 0 1px var(--rule);
+    box-shadow: inset 0 0 0 var(--frame) var(--ink);
   }
   .name {
     font-family: var(--font-body);
@@ -359,6 +368,40 @@
     color: var(--muted);
     white-space: nowrap;
   }
+  /* 大きく出すとき。文字も図の単位（--u）で広げる */
+  .large {
+    --frame: max(2.5px, calc(1.3 * var(--u)));
+    aspect-ratio: auto;
+  }
+  .large .node {
+    gap: var(--u);
+  }
+  .large .name {
+    font-size: max(11px, calc(10.5 * var(--u)));
+  }
+  .large .score {
+    font-size: calc(20 * var(--u) * var(--figure-scale));
+  }
+  .large .delta {
+    font-size: calc(13 * var(--u));
+  }
+  .large .potbox {
+    padding: calc(1.5 * var(--u)) calc(6 * var(--u));
+    font-size: max(12px, calc(10.5 * var(--u)));
+  }
+  .large .potbox.stacked {
+    display: grid;
+    justify-items: center;
+    padding-inline: calc(5 * var(--u));
+    line-height: 1.2;
+  }
+  .stacked b {
+    margin: 0;
+  }
+  .large .amount {
+    padding: calc(0.5 * var(--u)) calc(5 * var(--u));
+    font-size: calc(14.5 * var(--u));
+  }
   .sr {
     position: absolute;
     width: 1px;
@@ -370,11 +413,6 @@
   @keyframes draw {
     to {
       stroke-dashoffset: 0;
-    }
-  }
-  @keyframes surface {
-    from {
-      opacity: 0;
     }
   }
   @keyframes appear {
