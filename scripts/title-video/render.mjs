@@ -2,7 +2,7 @@
 //
 // 必要なもの: Playwright（chromium）と ffmpeg。どちらもこのリポジトリの依存には入れていない（NODE_PATH で見つかればよい）。
 //   1. リポジトリの直下で静的サーバーを立てる（例: python3 -m http.server 8765 --bind 127.0.0.1）
-//   2. node scripts/title-video/render.mjs [出力先の一時フォルダ]
+//   2. node scripts/title-video/render.mjs [出力先の一時フォルダ] [描くデザイン…]（省くと 3 つとも）
 // 絵は wave.html の draw(t)。周期（PERIOD）ちょうどで 1 周するので、最後のコマの次に最初のコマが来ても継ぎ目は出ない。
 import { execFile } from 'node:child_process';
 import { createRequire } from 'node:module';
@@ -15,7 +15,7 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const run = promisify(execFile);
 
 const FPS = 30;
-const THEMES = ['haku', 'hatsu', 'chun'];
+const THEMES = process.argv.length > 3 ? process.argv.slice(3) : ['haku', 'hatsu', 'chun'];
 const ORIGIN = process.env.ORIGIN ?? 'http://127.0.0.1:8765';
 const root = process.argv[2] ?? '/tmp/title-wave-frames';
 const out = 'src/assets/title';

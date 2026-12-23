@@ -28,6 +28,7 @@ import {
   PlaneGeometry,
   Quaternion,
   Scene,
+  ShadowMaterial,
   SRGBColorSpace,
   CanvasTexture,
   Vector3,
@@ -229,7 +230,7 @@ export function createTableScene(
   // 光: 全体を照らす光＋左奥の上からの光（影を落とす）
   scene.add(new AmbientLight(0xffffff, colors.ambient));
   const sun = new DirectionalLight(0xffffff, colors.sun);
-  sun.position.set(-260, 320, 900);
+  sun.position.set(-260, 320, 760);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.camera.left = -420;
@@ -253,6 +254,15 @@ export function createTableScene(
   );
   felt.receiveShadow = true;
   table.add(felt);
+  // 羅紗に落ちた影だけをもう一段濃くする（光を弱めると牌の側面まで暗くなるので、影の所だけに重ねる）
+  const deepen = new Mesh(
+    new PlaneGeometry(LOGICAL, LOGICAL),
+    new ShadowMaterial({ color: 0x000000, opacity: colors.tileShadow, depthWrite: false }),
+  );
+  deepen.position.z = 0.1;
+  deepen.receiveShadow = true;
+  deepen.renderOrder = -3;
+  table.add(deepen);
   const half = LOGICAL / 2;
   const rimMat = new MeshStandardMaterial({
     color: new Color(colors.rim),

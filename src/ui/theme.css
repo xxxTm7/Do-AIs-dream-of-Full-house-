@@ -100,8 +100,10 @@
   --tile-back-side: #a92c0b;
   --felt: #a3b0b7;
   --felt-edge: #6f7d85;
-  /* 地の上に直に置く牌・点棒・卓の影の色。地が明るい「白」だけに付ける */
+  /* 地の上に直に置く点棒・卓の影の色。地が明るい「白」だけに付ける */
   --cast: rgb(13 17 19 / 0.34);
+  /* 牌の影の色（手牌・待ち牌・平面の卓。立体の卓は themes.ts の tileShadow） */
+  --tile-shadow: rgb(13 17 19 / 0.5);
   --rank-1: #ff4413;
   --rank-2: #0d1113;
   --rank-3: #7b8a92;
@@ -117,12 +119,12 @@
 }
 :root[data-theme='hatsu'] {
   color-scheme: dark;
-  --paper: #06392a;
-  --paper-2: #052c20;
-  --paper-3: #04231a;
+  --paper: #2f5042;
+  --paper-2: #254337;
+  --paper-3: #1f392e;
   --ink: #f6eeda;
   --ink-2: #e2dcc6;
-  --muted: #9dbba9;
+  --muted: #b9d0c1;
   --rule: #f6eeda80;
   --accent: #f2ae1b;
   --accent-ink: #06291f;
@@ -130,7 +132,7 @@
   --pop-ink: #06291f;
   --title-band: #f2ae1b;
   --title-band-ink: #06291f;
-  --title-dream: #06392a;
+  --title-dream: #2f5042;
   --win: #f2ae1b;
   --win-ink: #06291f;
   --win-muted: #3d4418;
@@ -139,14 +141,15 @@
   --dealer-dark: #f2ae1b;
   --turn: #f2ae1b;
   --tile-back-side: #9a6a08;
-  --felt: #0f6b4c;
+  --felt: #356c54;
   --felt-edge: #0a1512;
   --cast: transparent;
+  --tile-shadow: rgb(0 0 0 / 0.42);
   --rank-1: #f2ae1b;
   --rank-2: #f6eeda;
-  --rank-3: #7fae95;
-  --rank-4: #2f7a5c;
-  --warn: #ff9d6b;
+  --rank-3: #93bda6;
+  --rank-4: #5f8f78;
+  --warn: #ffab80;
   --warn-ink: #06271c;
   --good: #f2ae1b;
   --font-display: 'Zen Old Mincho', 'IBM Plex Sans JP', serif;
@@ -157,12 +160,12 @@
 }
 :root[data-theme='chun'] {
   color-scheme: dark;
-  --paper: #c4121f;
-  --paper-2: #a30c18;
-  --paper-3: #8c0a14;
+  --paper: #aa4b4b;
+  --paper-2: #953e3e;
+  --paper-3: #813636;
   --ink: #fff4e6;
-  --ink-2: #ffe3d2;
-  --muted: #ffdace;
+  --ink-2: #ffebdd;
+  --muted: #ffe4da;
   --rule: #fff4e6;
   --accent: #fff4e6;
   --accent-ink: #140d0e;
@@ -170,22 +173,23 @@
   --pop-ink: #fff4e6;
   --title-band: #140d0e;
   --title-band-ink: #fff4e6;
-  --title-dream: #c4121f;
+  --title-dream: #aa4b4b;
   --win: #fff4e6;
   --win-ink: #140d0e;
   --win-muted: #6b5f59;
-  --win-limit: #c4121f;
+  --win-limit: #a53236;
   --dealer: #140d0e;
   --dealer-dark: #ff4a42;
   --turn: #ff3b3b;
-  --tile-back-side: #7d0a13;
+  --tile-back-side: #682224;
   --felt: #1d1719;
   --felt-edge: #080606;
   --cast: transparent;
+  --tile-shadow: rgb(0 0 0 / 0.42);
   --rank-1: #fff4e6;
   --rank-2: #140d0e;
-  --rank-3: #ff8f7a;
-  --rank-4: #7a0711;
+  --rank-3: #ffb3a3;
+  --rank-4: #7b2c30;
   --warn: #140d0e;
   --warn-ink: #fff4e6;
   --good: #fff4e6;

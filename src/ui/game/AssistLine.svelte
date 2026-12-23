@@ -25,7 +25,7 @@
 
 <style>
   .assist {
-    --tile-cast: var(--cast);
+    --tile-cast: var(--tile-shadow);
     --tile-w: clamp(22px, 3.2vw, 30px);
     display: flex;
     flex-wrap: wrap;

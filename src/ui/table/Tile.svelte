@@ -58,7 +58,9 @@
     /*
      * 厚みと、地に落ちる影（--tile-cast、置く側が色を渡したときだけ）を描く。立体の卓では、どの席の牌も画面の手前側に厚みを出す（--side-x/-y）
      */
-    --drop: 0 calc(var(--tile-w, 30px) * 0.13) calc(var(--tile-w, 30px) * 0.2) var(--tile-cast, transparent);
+    --drop: calc(var(--tile-w, 30px) * var(--side-x, 0) * 2.2)
+      calc(var(--tile-w, 30px) * var(--side-y, 0.06) * 2.2) calc(var(--tile-w, 30px) * 0.2)
+      var(--tile-cast, transparent);
     box-shadow:
       calc(var(--tile-w, 30px) * var(--side-x, 0)) calc(var(--tile-w, 30px) * var(--side-y, 0.06)) 0
         var(--tile-side),

@@ -150,15 +150,17 @@
         <p class="lead">A.I.は役満の夢を見るのか？</p>
         <!-- 動画の下の無地の帯: 戦績の数字と役満の牌姿 -->
         <div class="band">
-          <dl class="figures">
-            {#each figures as f (f.label)}
-              <div>
-                <dt>{f.label}</dt>
-                <dd>{f.value}</dd>
-              </div>
-            {/each}
-          </dl>
-          <div class="reel"><YakumanReel /></div>
+          <div class="band-in">
+            <dl class="figures">
+              {#each figures as f (f.label)}
+                <div>
+                  <dt>{f.label}</dt>
+                  <dd>{f.value}</dd>
+                </div>
+              {/each}
+            </dl>
+            <div class="reel"><YakumanReel /></div>
+          </div>
         </div>
       </section>
 
@@ -331,48 +333,69 @@
     font-size: clamp(16px, 1.5vw, 21px);
     letter-spacing: 0.32em;
   }
+  /*
+   * 帯: 上に戦績の数字、下に役満の牌姿を帯の幅いっぱいに置く。牌の大きさは、帯の幅と、
+   * 数字などを除いた残りの高さ（--reel-rest を引いた分）の小さいほうで決まるので、ほかの物に重ならない
+   */
   .band {
+    container: band / size;
     align-self: end;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 40px;
     height: calc(var(--band) / var(--s));
     min-width: 0;
   }
+  .band-in {
+    --fig: calc(clamp(22px, 6.4cqi, 36px) * var(--figure-scale));
+    --reel-rest: calc(var(--fig) + 10px + 20px + 14px);
+    display: grid;
+    align-content: center;
+    gap: 10px;
+    height: 100%;
+  }
   .figures {
     display: flex;
-    gap: 34px;
+    gap: clamp(14px, 5cqi, 34px);
     margin: 0;
   }
   .figures div {
     display: flex;
-    flex-direction: column-reverse;
-    gap: 6px;
+    flex-direction: row-reverse;
+    align-items: baseline;
+    gap: 8px;
   }
   .figures dd {
     margin: 0;
     font-family: var(--font-figure);
     font-weight: var(--figure-weight);
-    font-size: calc(36px * var(--figure-scale));
+    font-size: var(--fig);
     line-height: 1;
     letter-spacing: var(--figure-tracking);
   }
   .figures dt {
-    font-size: 13px;
+    font-size: clamp(12px, 2.4cqi, 13px);
     white-space: nowrap;
     color: var(--muted);
   }
   .reel {
-    flex: 1;
     min-width: 0;
-    max-width: 480px;
+  }
+  /* 幅があるとき: 役満の名前を数字の行の右端に置き、空いた高さを牌に使う */
+  @container band (min-width: 760px) {
+    .band-in {
+      --reel-rest: calc(var(--fig) + 10px + 16px);
+    }
+    .reel :global(figcaption) {
+      position: absolute;
+      right: 0;
+      bottom: calc(100% + 12px);
+      font-size: 15px;
+    }
   }
 
   /* 右: 対局の準備。大きな語を押して選ぶ。選んでいない語は斜線の後ろに小さく出す */
   .setup {
     container-type: inline-size;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     align-content: space-between;
     gap: 26px;
     padding: 48px 40px 60px;
@@ -571,11 +594,13 @@
   /* 始める: 列の幅いっぱいの塗りに、文字と矢印 */
   .go-row {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 10px;
     margin-top: 22px;
   }
   .go {
     --disc: 88px;
+    white-space: nowrap;
     display: flex;
     flex-direction: row-reverse;
     align-items: center;
@@ -732,7 +757,7 @@
   /* 縦長: 上に動画と見出し、帯に戦績の数字、下に対局の準備 */
   @media (orientation: portrait) {
     .screen {
-      --band: 86px;
+      --band: 180px;
       /* 動画の高さ。見出し 3 行と副題が入る */
       --film: calc(min(18.6vw, 116px) * 2.46 + 104px);
     }
@@ -761,17 +786,29 @@
       border-top: var(--rule-hair) solid var(--rule-2);
     }
   }
+  /* 背の高い大きな画面: 帯を高くして、牌を大きくする */
+  @media (orientation: landscape) and (min-height: 1200px) {
+    .screen {
+      --band: 230px;
+    }
+  }
   /* 縦長のスマホ: 役満の牌姿を省く */
   @media (orientation: portrait) and (max-width: 600px) {
+    .screen {
+      --band: 86px;
+    }
     .reel {
       display: none;
     }
+    .band-in {
+      --fig: calc(30px * var(--figure-scale));
+    }
     .figures {
-      flex: 1;
       justify-content: space-between;
     }
-    .figures dd {
-      font-size: calc(30px * var(--figure-scale));
+    .figures div {
+      flex-direction: column-reverse;
+      gap: 6px;
     }
   }
   /* 下端のアイコンの列の分を除いた高さに収める */
