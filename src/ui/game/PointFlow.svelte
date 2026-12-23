@@ -229,6 +229,8 @@
 
 <style>
   .flow {
+    /* 席の箱の枠の太さ */
+    --frame: 2px;
     position: relative;
     width: min(100%, 480px);
     aspect-ratio: 320 / 220;
@@ -294,12 +296,12 @@
     align-content: center;
     gap: 1px;
     background: var(--surface);
-    box-shadow: inset 0 0 0 1px var(--rule-2);
+    box-shadow: inset 0 0 0 var(--frame) color-mix(in srgb, var(--ink) 55%, transparent);
     line-height: 1.1;
   }
   .me {
     background: var(--surface-2);
-    box-shadow: inset 0 0 0 1px var(--rule);
+    box-shadow: inset 0 0 0 var(--frame) var(--ink);
   }
   .name {
     font-family: var(--font-body);
@@ -368,6 +370,7 @@
   }
   /* 大きく出すとき。文字も図の単位（--u）で広げる */
   .large {
+    --frame: max(2.5px, calc(1.3 * var(--u)));
     aspect-ratio: auto;
   }
   .large .node {
