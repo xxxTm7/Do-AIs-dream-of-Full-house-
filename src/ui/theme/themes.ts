@@ -29,6 +29,8 @@ export interface TablePalette {
   body: string;
   /** 卓が背景に落とす影の濃さ（0〜1）。地が明るく卓の縁と近い色のデザインだけに付ける */
   shadow?: number;
+  /** 羅紗に落ちる牌の影に重ねる濃さ（0〜1） */
+  tileShadow: number;
   /** 中央の台 */
   console: string;
   tileBack: string;
@@ -57,6 +59,7 @@ export const THEMES: Record<ThemeId, ThemeAssets> = {
       rimRoughness: 0.5,
       body: '#c9d0d4',
       shadow: 0.72,
+      tileShadow: 0.2,
       console: '#101416',
       tileBack: '#ff4413',
       ambient: 1,
@@ -68,12 +71,13 @@ export const THEMES: Record<ThemeId, ThemeAssets> = {
     wave: waveHatsu,
     still: stillHatsu,
     table: {
-      felt: '#0f6b4c',
+      felt: '#356c54',
       glow: 0.1,
       edge: 0.3,
       rim: '#0a1512',
       rimRoughness: 0.25,
       body: '#060d0b',
+      tileShadow: 0.24,
       console: '#061510',
       tileBack: '#e8a012',
       ambient: 0.8,
@@ -91,8 +95,9 @@ export const THEMES: Record<ThemeId, ThemeAssets> = {
       rim: '#0c090a',
       rimRoughness: 0.35,
       body: '#080606',
+      tileShadow: 0.5,
       console: '#080606',
-      tileBack: '#d3121f',
+      tileBack: '#c13c3b',
       ambient: 0.85,
       sun: 1.45,
     },

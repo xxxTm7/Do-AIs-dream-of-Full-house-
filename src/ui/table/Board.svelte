@@ -235,6 +235,7 @@
     width: 720px;
     height: 720px;
     transform-origin: 0 0;
+    --tile-cast: var(--tile-shadow);
   }
   .layer {
     position: absolute;
