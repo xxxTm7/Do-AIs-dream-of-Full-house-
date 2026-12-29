@@ -55,7 +55,8 @@ https://creativecommons.org/licenses/by/4.0/
 
 Changes: the tile face and the symbol were merged into one image, the back
 was recolored to match the screen designs, and the files were optimized with SVGO.
-The title screen's background video is drawn with these tile images.
+The 3D tiles, and the still images on the title screen, use the symbols taken
+out of these images; their reds and greens are deepened on the title screen.
 `;
       },
     },

@@ -1,16 +1,14 @@
 /**
- * 3 つのデザイン（三元牌の白・發・中）の、CSS で書けない部分: 立体の卓の色・牌の裏の画像・タイトルの背景動画。
+ * 3 つのデザイン（三元牌の白・發・中）の、CSS で書けない部分: 立体の卓の色・牌の裏の画像・タイトルに並べる牌。
  * CSS の色と書体は theme.css の :root[data-theme]、書体の登録は fonts.ts
  */
 import backHaku from '../../assets/tiles/back/haku.svg?url';
 import backHatsu from '../../assets/tiles/back/hatsu.svg?url';
 import backChun from '../../assets/tiles/back/chun.svg?url';
-import waveHaku from '../../assets/title/wave-haku.mp4';
-import waveHatsu from '../../assets/title/wave-hatsu.mp4';
-import waveChun from '../../assets/title/wave-chun.mp4';
-import stillHaku from '../../assets/title/wave-haku.jpg';
-import stillHatsu from '../../assets/title/wave-hatsu.jpg';
-import stillChun from '../../assets/title/wave-chun.jpg';
+import posterHaku from '../../assets/title/hand-haku.webp';
+import posterHatsu from '../../assets/title/hand-hatsu.webp';
+import posterChun from '../../assets/title/hand-chun.webp';
+import type { StagePalette } from '../title/stage';
 
 export const THEME_IDS = ['haku', 'hatsu', 'chun'] as const;
 export type ThemeId = (typeof THEME_IDS)[number];
@@ -54,16 +52,30 @@ export interface TablePalette {
 export interface ThemeAssets {
   /** 牌の裏の画像 */
   back: string;
-  wave: string;
-  still: string;
+  /** タイトルに並べる牌の色と光、読み込み中と動きを減らす設定で出す静止画（scripts/title-hand で書き出す） */
+  stage: StagePalette;
+  poster: string;
   table: TablePalette;
 }
 
 export const THEMES: Record<ThemeId, ThemeAssets> = {
   haku: {
     back: backHaku,
-    wave: waveHaku,
-    still: stillHaku,
+    stage: {
+      ivory: '#f5f3ef',
+      back: '#ff4413',
+      lamp: '#fffaf3',
+      key: 0.67,
+      fill: 0.36,
+      env: 0.5,
+      bright: true,
+      wall: '#d9e0e3',
+      bounce: 0.22,
+      shadow: '#18242b',
+      groundKey: 0.67,
+      groundFill: 0.72,
+    },
+    poster: posterHaku,
     table: {
       felt: '#94a2a9',
       glow: 0.16,
@@ -89,8 +101,21 @@ export const THEMES: Record<ThemeId, ThemeAssets> = {
   },
   hatsu: {
     back: backHatsu,
-    wave: waveHatsu,
-    still: stillHatsu,
+    stage: {
+      ivory: '#f1ebdf',
+      back: '#e8a012',
+      lamp: '#fff0da',
+      key: 0.94,
+      fill: 0.18,
+      env: 0.7,
+      bright: false,
+      wall: '#2b4b3e',
+      bounce: 1.1,
+      shadow: '#03110b',
+      groundKey: 1.03,
+      groundFill: 0.34,
+    },
+    poster: posterHatsu,
     table: {
       felt: '#2c604a',
       glow: 0.12,
@@ -115,8 +140,21 @@ export const THEMES: Record<ThemeId, ThemeAssets> = {
   },
   chun: {
     back: backChun,
-    wave: waveChun,
-    still: stillChun,
+    stage: {
+      ivory: '#f1ebdf',
+      back: '#c13c3b',
+      lamp: '#fff4ea',
+      key: 1,
+      fill: 0.2,
+      env: 0.7,
+      bright: false,
+      wall: '#8c4246',
+      bounce: 0.6,
+      shadow: '#1e060a',
+      groundKey: 1,
+      groundFill: 0.34,
+    },
+    poster: posterChun,
     table: {
       felt: '#1b1517',
       glow: 0.1,

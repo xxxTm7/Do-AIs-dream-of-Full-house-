@@ -29,15 +29,21 @@ export function liftSymbol(data: Uint8ClampedArray): void {
   }
 }
 
-/** 画像を canvas の大きさに描き、絵柄だけにする。scale は牌の面に対する絵柄の大きさ */
-export function drawSymbol(cv: HTMLCanvasElement, img: HTMLImageElement, scale = 1): void {
+/** 画像を w×h に描き、絵柄だけにした画素。scale は牌の面に対する絵柄の大きさ */
+export function symbolPixels(img: HTMLImageElement, w: number, h: number, scale = 1): ImageData | null {
+  const cv = document.createElement('canvas');
+  cv.width = w;
+  cv.height = h;
   const g = cv.getContext('2d', { willReadFrequently: true });
-  if (!g) return;
-  const w = cv.width * scale;
-  const h = cv.height * scale;
-  g.clearRect(0, 0, cv.width, cv.height);
-  g.drawImage(img, (cv.width - w) / 2, (cv.height - h) / 2, w, h);
-  const px = g.getImageData(0, 0, cv.width, cv.height);
+  if (!g) return null;
+  g.drawImage(img, (w - w * scale) / 2, (h - h * scale) / 2, w * scale, h * scale);
+  const px = g.getImageData(0, 0, w, h);
   liftSymbol(px.data);
-  g.putImageData(px, 0, 0);
+  return px;
+}
+
+/** 画像を canvas の大きさに描き、絵柄だけにする */
+export function drawSymbol(cv: HTMLCanvasElement, img: HTMLImageElement): void {
+  const px = symbolPixels(img, cv.width, cv.height);
+  if (px) cv.getContext('2d')?.putImageData(px, 0, 0);
 }
