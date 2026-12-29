@@ -181,7 +181,6 @@
     /* 対局画面の地の色（卓の外側）。待ちの表示の縁取りにも使う */
     --screen-bg: var(--paper);
     position: relative;
-    background: var(--screen-bg);
     height: 100dvh;
     display: grid;
     grid-template-rows: auto minmax(0, 1fr) auto;

@@ -37,6 +37,14 @@
   /* 牌の側面（厚み）。表は牌の画像の地に合わせる。裏は --tile-back-side */
   --tile-side: #cdc3b5;
 
+  /*
+   * 紙の地に当たる明かり（2026-12-29）。どの画面も、左上の一灯で照らした紙として見せる。
+   * 色は --lit（当たる所）と --shade（届かない隅）で、デザインごとに決める
+   */
+  --light:
+    radial-gradient(80% 78% at 34% 8%, var(--lit), transparent 72%),
+    radial-gradient(125% 118% at 34% 24%, transparent 40%, var(--shade) 100%);
+
   /* 書体（すべて SIL OFL 1.1、src/ui/fonts.ts でセルフホスト） */
   --font-body: 'Geist', 'IBM Plex Sans JP', sans-serif;
   /* 欧文の大見出し（大文字の縦長の太字）と、タイトル画面の副題（明朝） */
@@ -79,6 +87,8 @@
   --paper: #e6ebed;
   --paper-2: #dce2e5;
   --paper-3: #f3f6f7;
+  --lit: rgb(255 255 255 / 0.62);
+  --shade: rgb(64 82 92 / 0.24);
   --ink: #0d1113;
   --ink-2: #2b3438;
   --muted: #55626a;
@@ -122,6 +132,8 @@
   --paper: #2f5042;
   --paper-2: #254337;
   --paper-3: #1f392e;
+  --lit: rgb(150 205 160 / 0.13);
+  --shade: rgb(3 18 12 / 0.5);
   --ink: #f6eeda;
   --ink-2: #e2dcc6;
   --muted: #b9d0c1;
@@ -163,6 +175,8 @@
   --paper: #aa4b4b;
   --paper-2: #953e3e;
   --paper-3: #813636;
+  --lit: rgb(255 170 156 / 0.13);
+  --shade: rgb(48 8 14 / 0.44);
   --ink: #fff4e6;
   --ink-2: #ffebdd;
   --muted: #ffe4da;
@@ -219,6 +233,18 @@ body {
   font-weight: 400;
   -webkit-text-size-adjust: 100%;
   overscroll-behavior: none;
+}
+
+/* 地の明暗と紙の粒。文字や卓の後ろに 1 枚だけ敷く */
+body::before {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    url('../assets/paper/grain.png') 0 0 / 128px 128px,
+    var(--light);
+  pointer-events: none;
+  content: '';
 }
 
 #app {
