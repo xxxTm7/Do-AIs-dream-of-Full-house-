@@ -5,3 +5,4 @@ docs
 vendor
 .cache
 public/miai
+src/storage/samples/*.json
