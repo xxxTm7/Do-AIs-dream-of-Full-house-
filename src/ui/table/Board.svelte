@@ -220,13 +220,21 @@
     top: 50%;
     translate: -50% calc(-50% + var(--shift));
   }
-  /* 平面の卓: 羅紗の色の面だけ。枠も方眼も置かない */
+  /* 平面の卓: 羅紗に明かりを当て、細い漆の縁に線を 1 本埋める（立体の卓と同じ見立て）。縁は卓の寸法の外に描く */
   .board-frame {
+    --rim: 4px;
     position: relative;
     width: 100%;
     height: 100%;
-    background: var(--felt);
-    box-shadow: 0 10px 32px var(--cast);
+    background:
+      radial-gradient(76% 72% at 40% 30%, var(--felt-lit), transparent 72%),
+      radial-gradient(112% 112% at 44% 40%, transparent 42%, var(--felt-dim) 100%), var(--felt);
+    box-shadow:
+      inset 2px 3px 8px var(--felt-dim),
+      0 0 0 1px var(--table-rim),
+      0 0 0 2px var(--table-line),
+      0 0 0 var(--rim) var(--table-rim),
+      0 10px 32px var(--cast);
   }
   .board {
     position: absolute;
@@ -292,9 +300,9 @@
   .tilt .board-frame::after {
     content: '';
     position: absolute;
-    left: 0;
-    right: 0;
-    top: 100%;
+    left: calc(-1 * var(--rim));
+    right: calc(-1 * var(--rim));
+    top: calc(100% + var(--rim));
     height: 2.4%;
     transform-origin: top;
     transform: rotateX(-90deg);
@@ -437,6 +445,9 @@
   /* 中央の台も 3D で描くので、DOM の台の面は消す */
   .gl :global(.center) {
     background: none;
+  }
+  .gl :global(.center)::before {
+    display: none;
   }
   .gl :global(.center .stick) {
     display: none;

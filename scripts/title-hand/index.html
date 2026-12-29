@@ -1,0 +1,33 @@
+<!doctype html>
+<!-- タイトル画面に並べる役満の静止画を描くページ。開発用のサーバー（npm run dev）で開き、render.mjs から呼ぶ -->
+<html lang="ja">
+  <meta charset="utf-8" />
+  <title>title hand</title>
+  <canvas id="hand"></canvas>
+  <script type="module">
+    import { createHandStage } from '/src/ui/title/gl/hand-stage.ts';
+    import { BOX, ROW } from '/src/ui/title/stage.ts';
+    import { OPENING, titleHand } from '/src/ui/title/title-hands.ts';
+    import { tileImageUrl } from '/src/ui/table/tile-images.ts';
+    import { THEMES } from '/src/ui/theme/themes.ts';
+
+    /** theme の最初の役満を、幅 width の WebP（背景は透明）にして data: URL で返す。縦横 2 倍で描いて縮め、縁をなめらかにする */
+    window.poster = async (theme, width) => {
+      const canvas = document.getElementById('hand');
+      const height = Math.round((width * BOX.h) / BOX.w);
+      const faces = titleHand(OPENING[theme]).faces.map((f) => (f === 'haku' ? null : tileImageUrl(f)));
+      const stage = await createHandStage(canvas, THEMES[theme].stage, {
+        first: { faces },
+        facePx: Math.min(1024, (width / BOX.w) * ROW.scale * 2),
+      });
+      stage.resize(width, height, 2);
+      const out = document.createElement('canvas');
+      out.width = width;
+      out.height = height;
+      const g = out.getContext('2d');
+      g.imageSmoothingQuality = 'high';
+      g.drawImage(canvas, 0, 0, width, height);
+      return out.toDataURL('image/webp', 0.88);
+    };
+  </script>
+</html>

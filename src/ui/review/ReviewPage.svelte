@@ -113,7 +113,8 @@
 
   let boardW = $state(0);
   let boardH = $state(0);
-  const boardSize = $derived(Math.max(200, Math.min(boardW, boardH) - 4));
+  // 卓の縁（4px）は卓の寸法の外に描くので、まわりを空けておく
+  const boardSize = $derived(Math.max(200, Math.min(boardW, boardH) - 16));
 
   function onKey(e: KeyboardEvent): void {
     if (loading) return;

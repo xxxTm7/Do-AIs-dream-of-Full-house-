@@ -44,6 +44,7 @@
   data-tile={tile ?? undefined}
 >
   <img {src} alt="" draggable="false" />
+  <span class="light"></span>
 </span>
 
 <style>
@@ -56,23 +57,54 @@
     /* 画像の角丸（幅 300 に対して半径 40）に合わせる */
     border-radius: calc(var(--tile-w, 30px) * 0.133);
     /*
-     * 厚みと、地に落ちる影（--tile-cast、置く側が色を渡したときだけ）を描く。立体の卓では、どの席の牌も画面の手前側に厚みを出す（--side-x/-y）
+     * 厚み（表の層と裏の層の 2 段。--edge-1 が面に近いほう）と、地に落ちる影（--tile-cast、置く側が色を渡したときだけ）を描く。
+     * 立体の卓では、どの席の牌も画面の手前側に厚みを出す（--side-x/-y が 1 段の厚み）
      */
-    --drop: calc(var(--tile-w, 30px) * var(--side-x, 0) * 2.2)
-      calc(var(--tile-w, 30px) * var(--side-y, 0.06) * 2.2) calc(var(--tile-w, 30px) * 0.2)
-      var(--tile-cast, transparent);
+    --edge-1: var(--tile-side);
+    --edge-2: var(--tile-back-side);
+    --ex: calc(var(--tile-w, 30px) * var(--side-x, 0));
+    --ey: calc(var(--tile-w, 30px) * var(--side-y, 0.05));
+    --drop:
+      calc(var(--ex) * 2) calc(var(--ey) * 2 + var(--tile-w, 30px) * 0.03) calc(var(--tile-w, 30px) * 0.06)
+        var(--tile-cast, transparent),
+      calc(var(--ex) * 3.4) calc(var(--ey) * 3.4 + var(--tile-w, 30px) * 0.06)
+        calc(var(--tile-w, 30px) * 0.34) var(--tile-cast, transparent);
     box-shadow:
-      calc(var(--tile-w, 30px) * var(--side-x, 0)) calc(var(--tile-w, 30px) * var(--side-y, 0.06)) 0
-        var(--tile-side),
-      0 0 0 1px var(--tile-cast, transparent),
+      var(--ex) var(--ey) 0 var(--edge-1),
+      calc(var(--ex) * 2) calc(var(--ey) * 2) 0 var(--edge-2),
       var(--drop);
     transition: transform var(--dur-micro) var(--ease-out);
   }
   .tile.back {
+    --edge-1: var(--tile-back-side);
+    --edge-2: var(--tile-side);
+  }
+  /* 面に当たる明かり: 左上が明るく、右下の縁が陰になる */
+  .light {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(
+      160deg,
+      rgb(255 255 255 / 0.12),
+      transparent 38%,
+      rgb(96 74 44 / 0) 60%,
+      rgb(96 74 44 / 0.13)
+    );
     box-shadow:
-      calc(var(--tile-w, 30px) * var(--side-x, 0)) calc(var(--tile-w, 30px) * var(--side-y, 0.06)) 0
-        var(--tile-back-side),
-      var(--drop);
+      inset calc(var(--tile-w, 30px) * 0.018) calc(var(--tile-w, 30px) * 0.022)
+        calc(var(--tile-w, 30px) * 0.02) rgb(255 255 255 / 0.9),
+      inset calc(var(--tile-w, 30px) * -0.02) calc(var(--tile-w, 30px) * -0.032)
+        calc(var(--tile-w, 30px) * 0.05) rgb(110 86 52 / 0.34);
+    pointer-events: none;
+  }
+  .back .light {
+    background: linear-gradient(160deg, rgb(255 255 255 / 0.2), transparent 42%, rgb(0 0 0 / 0.12));
+    box-shadow:
+      inset calc(var(--tile-w, 30px) * 0.016) calc(var(--tile-w, 30px) * 0.02)
+        calc(var(--tile-w, 30px) * 0.02) rgb(255 255 255 / 0.42),
+      inset calc(var(--tile-w, 30px) * -0.02) calc(var(--tile-w, 30px) * -0.032)
+        calc(var(--tile-w, 30px) * 0.05) rgb(0 0 0 / 0.24);
   }
   .sideways {
     width: calc(var(--tile-w, 30px) * 4 / 3);
@@ -104,8 +136,8 @@
     box-shadow:
       0 0 0 calc(var(--tile-w, 30px) * 0.06 + 1px) var(--dora-gold),
       0 0 calc(var(--tile-w, 30px) * 0.35) oklch(82% 0.15 85 / 0.45),
-      calc(var(--tile-w, 30px) * var(--side-x, 0)) calc(var(--tile-w, 30px) * var(--side-y, 0.06)) 0
-        var(--tile-side),
+      var(--ex) var(--ey) 0 var(--edge-1),
+      calc(var(--ex) * 2) calc(var(--ey) * 2) 0 var(--edge-2),
       var(--drop);
   }
   .highlight {

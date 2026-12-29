@@ -103,7 +103,7 @@
   {@const res = view.pending.result}
   <div
     bind:this={overlayEl}
-    class="overlay"
+    class="overlay lit-paper"
     class:done={revealed}
     class:on-points={onPoints}
     class:win-colors={res.type === 'win'}
@@ -219,7 +219,7 @@
   </div>
 {:else if view.pending.kind === 'gameEnd'}
   {@const mine = view.pending.result.standings.find((st) => st.seat === view.seat)}
-  <div class="overlay" role="dialog" aria-modal="true" aria-labelledby="final-title">
+  <div class="overlay lit-paper" role="dialog" aria-modal="true" aria-labelledby="final-title">
     <div class="panel final-panel">
       <h2 id="final-title">
         対局終了{#if mine}<span class="rank">{mine.rank + 1}<small>位</small></span>{/if}
@@ -258,7 +258,6 @@
     inset: 0;
     z-index: 20;
     overflow: auto;
-    background: var(--paper);
     color: var(--ink);
     animation: fade var(--dur-long) var(--ease-out);
   }
@@ -271,9 +270,11 @@
     --rule: var(--win-ink);
     --rule-2: color-mix(in srgb, var(--win-ink) 26%, transparent);
     --surface: transparent;
-    --surface-2: color-mix(in srgb, var(--win-ink) 9%, transparent);
+    --surface-2: color-mix(in srgb, var(--win-ink) 6%, transparent);
     --accent: var(--win-ink);
     --accent-ink: var(--win);
+    --lit: var(--win-lit);
+    --shade: var(--win-shade);
   }
   .panel,
   .scene {

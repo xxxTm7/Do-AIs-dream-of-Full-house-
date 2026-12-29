@@ -1,7 +1,8 @@
 /**
  * 立体の卓を WebGL（three.js、MIT）で描く。
  *
- * 牌は角の丸い 2 層の箱（象牙色の表の層＋裏の色の層）。卓と裏の色はデザインごと（theme/themes.ts）で、表の絵柄は今の SVG を貼る。
+ * 卓は大きな明かり 1 つで照らす。牌は象牙色の表の層＋裏の色の層（gl/tile-geometry.ts）で、表には画像から取り出した絵柄を貼る。
+ * 縁は漆、中央の台は黒い硝子で、部屋の明かり（gl/environment.ts）が映る。色と光の強さはデザインごと（theme/themes.ts）。
  * カメラは CSS の perspective と同じ位置に置くので、DOM に残した点数・発声（Board.svelte）と卓がずれない。
  * 描くのは盤面が変わったときと大きさが変わったときだけ（毎フレームは描かない）。
  */
@@ -10,7 +11,9 @@ import {
   BackSide,
   BoxGeometry,
   BufferGeometry,
+  CanvasTexture,
   Color,
+  CustomToneMapping,
   DirectionalLight,
   DoubleSide,
   Float32BufferAttribute,
@@ -19,39 +22,46 @@ import {
   InstancedMesh,
   LineBasicMaterial,
   LineLoop,
+  type Material,
   Matrix4,
   Mesh,
   MeshBasicMaterial,
+  MeshLambertMaterial,
+  MeshPhysicalMaterial,
   MeshStandardMaterial,
   PCFShadowMap,
   PerspectiveCamera,
   PlaneGeometry,
   Quaternion,
   Scene,
-  ShadowMaterial,
   SRGBColorSpace,
-  CanvasTexture,
   Vector3,
   WebGLRenderer,
 } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { contactCanvas } from '../../gl/contact';
+import { installToneCurve, studioEnvironment } from '../../gl/environment';
+import { drawSymbol } from '../../gl/tile-art';
+import { BACK_T, FRONT_T, SEAM_Z, slabGeometry, TILE_H, TILE_T } from '../../gl/tile-geometry';
 import { TILE_IMAGE_NAMES, tileImageUrl } from '../tile-images';
 import { RIM_RATIO } from '../tilt';
 import { slotAt, type StickSpec, type TileSpec } from './collect';
+import { arcStrip, endOf, flatStrip, frameGeometry } from './frame-geometry';
+import { castCanvas, feltCanvas, stickCanvas } from './table-art';
 import { easeOut, type Motion } from '../board-motion';
 import type { TablePalette } from '../../theme/themes';
 
 const LOGICAL = 720;
-/** 牌の寸法（幅 1 に対して）。高さ 4/3、厚み 0.78（裏の層 0.32＋表の層 0.46） */
-const TILE_H = 4 / 3;
-const BACK_T = 0.32;
-const FRONT_T = 0.46;
-const TILE_T = BACK_T + FRONT_T;
+const HALF = LOGICAL / 2;
 const MAX_TILES = 200;
-/** 卓の縁の幅と高さ、中央の台の一辺（論理座標） */
+/** 卓の縁の幅、中央の台の一辺（論理座標） */
 const RIM = Math.round(RIM_RATIO * LOGICAL);
-const RIM_H = 16;
 const CONSOLE = 236;
+/** 明かり: 左奥の上に置いた面の明かりを、少しずつ離した数個の光で近似する（影の縁が、離れるほど柔らかくなる） */
+const KEY_AT = new Vector3(-560, 215, 700);
+const KEY_RADIUS = 92;
+/** 牌の足元の陰を、牌より外へ広げる幅（牌の幅に対する割合） */
+const CONTACT = 0.36;
 /** 中央の台の上面の高さと、リー棒置き場のくぼみの寸法 */
 const CONSOLE_TOP = 1.5;
 const SLOT_L = 104;
@@ -68,12 +78,11 @@ const GHOST_STEP = 8;
 const GHOST_ALPHA = 0.26;
 const MAX_GHOSTS = 240;
 
-/** 残像の材質: 元の材質を半透明にし、インスタンスごとの濃さ（aOpacity）を掛ける */
-function ghostMaterial(base: MeshStandardMaterial): MeshStandardMaterial {
-  const m = base.clone();
+/** 材質を半透明にし、インスタンスごとの濃さ（aOpacity）を掛ける（動く牌の残像と、足元の陰に使う） */
+function perInstanceOpacity<T extends Material>(base: T): T {
+  const m = base.clone() as T;
   m.transparent = true;
   m.depthWrite = false;
-  m.alphaTest = base.map ? 0.01 : 0;
   m.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nattribute float aOpacity;\nvarying float vOpacity;')
@@ -82,24 +91,23 @@ function ghostMaterial(base: MeshStandardMaterial): MeshStandardMaterial {
       .replace('#include <common>', '#include <common>\nvarying float vOpacity;')
       .replace('#include <alphatest_fragment>', 'diffuseColor.a *= vOpacity;\n#include <alphatest_fragment>');
   };
-  m.customProgramCacheKey = () => 'tile-ghost';
+  m.customProgramCacheKey = () => 'per-instance-opacity';
   return m;
 }
 
-/** 残像の InstancedMesh（形は元の牌と同じで、濃さの属性を持つ） */
-function ghostMesh(
-  geo: BufferGeometry,
-  base: MeshStandardMaterial,
-  max: number,
-  order: number,
-): InstancedMesh {
+/** 濃さの属性を持つ InstancedMesh（形は geo の写し） */
+function fadingMesh(geo: BufferGeometry, base: Material, max: number, order: number): InstancedMesh {
   const g = geo.clone();
   g.setAttribute('aOpacity', new InstancedBufferAttribute(new Float32Array(max), 1));
-  const mesh = new InstancedMesh(g, ghostMaterial(base), max);
+  const mesh = new InstancedMesh(g, perInstanceOpacity(base), max);
   mesh.count = 0;
   mesh.renderOrder = order;
   mesh.frustumCulled = false;
   return mesh;
+}
+
+function setFade(mesh: InstancedMesh, i: number, alpha: number): void {
+  (mesh.geometry.getAttribute('aOpacity') as InstancedBufferAttribute).setX(i, alpha);
 }
 
 /** 動いている牌 1 枚（始めの位置・向き・大きさと、時刻） */
@@ -115,67 +123,6 @@ interface Anim {
   lift: number;
   /** 倒牌（回る動き）。位置があまり変わらなくても残像を出す */
   spin: boolean;
-}
-
-/** 羅紗: デザインの地の色に細かな毛羽のむらと、中央を少し明るく */
-function feltCanvas(c: TablePalette): HTMLCanvasElement {
-  const cv = document.createElement('canvas');
-  cv.width = cv.height = 512;
-  const g = cv.getContext('2d');
-  if (!g) return cv;
-  g.fillStyle = c.felt;
-  g.fillRect(0, 0, 512, 512);
-  // 決まった乱数で毛羽を描く（再描画のたびに模様が変わらないように）
-  let seed = 12345;
-  const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
-  for (let i = 0; i < 26000; i++) {
-    const v = rnd();
-    g.fillStyle = v < 0.5 ? `rgba(0,0,0,${0.05 + rnd() * 0.07})` : `rgba(255,255,255,${0.02 + rnd() * 0.04})`;
-    g.fillRect(rnd() * 512, rnd() * 512, 1 + rnd() * 1.5, 1);
-  }
-  const glow = g.createRadialGradient(256, 236, 40, 256, 256, 380);
-  glow.addColorStop(0, `rgba(255,255,255,${c.glow})`);
-  glow.addColorStop(1, `rgba(0,0,0,${c.edge})`);
-  g.fillStyle = glow;
-  g.fillRect(0, 0, 512, 512);
-  return cv;
-}
-
-/** 卓が背景に落とす影: ぼかした四角。outer は画像の一辺、inner は卓の一辺（論理座標） */
-function castCanvas(outer: number, inner: number, blur: number): HTMLCanvasElement {
-  const cv = document.createElement('canvas');
-  cv.width = cv.height = 512;
-  const g = cv.getContext('2d');
-  if (!g) return cv;
-  const k = 512 / outer;
-  // ctx.filter は Safari で使えないため、画面の外に描いた四角の影だけを画像の中に落とす
-  g.shadowColor = '#000';
-  g.shadowBlur = blur * k;
-  g.shadowOffsetX = 1024;
-  const at = ((outer - inner) / 2) * k;
-  g.fillRect(at - 1024, at, inner * k, inner * k);
-  return cv;
-}
-
-/** 点棒の上面の点: 千点棒は中央に赤い点、百点棒は両端に黒い点 4 つずつ */
-function stickCanvas(kind: StickSpec['kind']): HTMLCanvasElement {
-  const cv = document.createElement('canvas');
-  cv.width = 512;
-  cv.height = 48;
-  const g = cv.getContext('2d');
-  if (!g) return cv;
-  const dot = (x: number, y: number, r: number, color: string) => {
-    g.beginPath();
-    g.arc(x, y, r, 0, Math.PI * 2);
-    g.fillStyle = color;
-    g.fill();
-  };
-  if (kind === 'k1000') {
-    dot(256, 24, 15, '#c8202a');
-  } else {
-    for (const x of [70, 104, 408, 442]) for (const y of [14, 34]) dot(x, y, 7, '#16181c');
-  }
-  return cv;
 }
 
 export interface Camera3D {
@@ -216,6 +163,8 @@ export function createTableScene(
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
+  installToneCurve();
+  renderer.toneMapping = CustomToneMapping;
   renderer.setClearColor(0x000000, 0);
 
   const scene = new Scene();
@@ -225,92 +174,177 @@ export function createTableScene(
   /** 卓（論理座標 720 を 1 単位 = 1px に縮める）。原点は卓の中心、z が卓の上向き */
   const table = new Group();
   scene.add(table);
-  const textures: CanvasTexture[] = [];
+  /** 片付けるときに dispose するもの（画像・形・材質） */
+  const owned: { dispose(): void }[] = [];
+  const own = <T extends { dispose(): void }>(x: T): T => (owned.push(x), x);
+  const picture = (cv: HTMLCanvasElement): CanvasTexture => {
+    const tex = own(new CanvasTexture(cv));
+    tex.colorSpace = SRGBColorSpace;
+    tex.anisotropy = 8;
+    return tex;
+  };
 
-  // 光: 全体を照らす光＋左奥の上からの光（影を落とす）
-  scene.add(new AmbientLight(0xffffff, colors.ambient));
-  const sun = new DirectionalLight(0xffffff, colors.sun);
-  sun.position.set(-260, 320, 760);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
-  sun.shadow.camera.left = -420;
-  sun.shadow.camera.right = 420;
-  sun.shadow.camera.top = 420;
-  sun.shadow.camera.bottom = -420;
-  sun.shadow.camera.near = 100;
-  sun.shadow.camera.far = 2000;
-  sun.shadow.bias = -0.0015;
-  sun.shadow.normalBias = 0.6;
-  table.add(sun);
-  table.add(sun.target);
+  // 映り込み: 左奥の面の明かりと、右の細い明かり。真上は暗くして、寝かせた牌の面が白く飛ばないようにする
+  const lamp = colors.lamp;
+  const room = own(
+    studioEnvironment(renderer, colors.room, [
+      { size: [8, 5], at: [-8, 5, 7], color: lamp, power: 9 },
+      { size: [12, 3], at: [-9, 11, 2], color: lamp, power: colors.sheen },
+      { size: [1.6, 12], at: [11, 2, 3], color: '#ffffff', power: 3.2 },
+      { size: [16, 5], at: [0, -7, 9], color: lamp, power: 0.6 },
+    ]),
+  );
+  scene.environment = room;
+  scene.environmentIntensity = colors.env;
 
-  // 卓: 羅紗の面、外側の縁（枠）、下の胴、中央の台（点数・局は DOM でこの上に重ねる）
-  const feltTex = new CanvasTexture(feltCanvas(colors));
-  feltTex.colorSpace = SRGBColorSpace;
-  feltTex.anisotropy = 4;
+  // 光: 部屋の明るさ＋面の明かり（影を落とす）
+  scene.add(new AmbientLight(0xffffff, colors.fill * Math.PI));
+  const across = new Vector3(0, 1, 0).cross(KEY_AT).normalize();
+  const along = KEY_AT.clone().normalize().cross(across);
+  const keys: DirectionalLight[] = [];
+  /** 面の明かりを count 個の光に分ける（画面の大きさで数を変える） */
+  function setKeys(count: number, map: number): void {
+    if (keys.length === count && keys[0]?.shadow.mapSize.x === map) return;
+    for (const l of keys) {
+      table.remove(l, l.target);
+      l.dispose();
+    }
+    keys.length = 0;
+    for (let i = 0; i < count; i++) {
+      const l = new DirectionalLight(new Color(lamp), (colors.key * Math.PI) / count);
+      const a = ((i + 0.5) / count) * Math.PI * 2;
+      l.position
+        .copy(KEY_AT)
+        .addScaledVector(across, Math.cos(a) * KEY_RADIUS)
+        .addScaledVector(along, Math.sin(a) * KEY_RADIUS);
+      l.castShadow = true;
+      l.shadow.mapSize.set(map, map);
+      const c = l.shadow.camera;
+      c.left = c.bottom = -HALF - RIM - 24;
+      c.right = c.top = HALF + RIM + 24;
+      c.near = 200;
+      c.far = 1500;
+      l.shadow.bias = -0.0012;
+      l.shadow.normalBias = 0.5;
+      l.shadow.radius = 1.6;
+      keys.push(l);
+      table.add(l, l.target);
+    }
+  }
+  setKeys(4, 1024);
+
+  // 羅紗。明かりの当たる所と、縁や台のきわの陰は絵に描いてある
   const felt = new Mesh(
-    new PlaneGeometry(LOGICAL, LOGICAL),
-    new MeshStandardMaterial({ map: feltTex, roughness: 1, metalness: 0 }),
+    own(new PlaneGeometry(LOGICAL + 2, LOGICAL + 2)),
+    own(new MeshLambertMaterial({ map: picture(feltCanvas(colors, HALF, CONSOLE / 2)) })),
   );
   felt.receiveShadow = true;
   table.add(felt);
-  // 羅紗に落ちた影だけをもう一段濃くする（光を弱めると牌の側面まで暗くなるので、影の所だけに重ねる）
-  const deepen = new Mesh(
-    new PlaneGeometry(LOGICAL, LOGICAL),
-    new ShadowMaterial({ color: 0x000000, opacity: colors.tileShadow, depthWrite: false }),
+
+  // 縁: 漆の額縁。内へ少し傾けた上面に、細い線を 1 本埋める。下は胴で、間に細い溝を入れる
+  const lacquer = own(
+    new MeshPhysicalMaterial({
+      color: new Color(colors.rim),
+      roughness: colors.rimRoughness,
+      clearcoat: 1,
+      clearcoatRoughness: 0.12,
+      envMap: room,
+      envMapIntensity: colors.gloss,
+    }),
   );
-  deepen.position.z = 0.1;
-  deepen.receiveShadow = true;
-  deepen.renderOrder = -3;
-  table.add(deepen);
-  const half = LOGICAL / 2;
-  const rimMat = new MeshStandardMaterial({
-    color: new Color(colors.rim),
-    roughness: colors.rimRoughness,
-    metalness: 0.15,
-  });
-  // 手前と奥の縁は角まで、左右の縁はその間（角で重ならないように）
-  const rimGeo = new RoundedBoxGeometry(LOGICAL + 2 * RIM, RIM, RIM_H, 3, 3);
-  const rimSideGeo = new RoundedBoxGeometry(LOGICAL + 2, RIM, RIM_H, 3, 3);
-  for (let i = 0; i < 4; i++) {
-    const rim = new Mesh(i % 2 === 0 ? rimGeo : rimSideGeo, rimMat);
-    const a = (i * Math.PI) / 2;
-    const d = half + RIM / 2;
-    rim.position.set(Math.sin(a) * d, -Math.cos(a) * d, RIM_H / 2 - 5);
-    rim.rotation.z = a;
-    rim.castShadow = true;
-    rim.receiveShadow = true;
-    table.add(rim);
-  }
-  const body = new Mesh(
-    new BoxGeometry(LOGICAL + 2 * RIM, LOGICAL + 2 * RIM, 40),
-    new MeshStandardMaterial({ color: new Color(colors.body), roughness: 0.6 }),
+  const inlay = own(
+    new MeshStandardMaterial({
+      color: new Color(colors.inlay),
+      roughness: 0.4,
+      metalness: colors.inlayMetal,
+      // 細い線なので、暗い部屋が映っても沈まないように少しだけ自分で光らせる
+      emissive: new Color(colors.inlay),
+      emissiveIntensity: colors.inlayMetal * 0.22,
+      envMap: room,
+      envMapIntensity: colors.gloss * 1.6,
+    }),
   );
-  body.position.z = -20.5;
-  table.add(body);
+  const bodyMat = own(new MeshStandardMaterial({ color: new Color(colors.body), roughness: 0.5 }));
+  // 内の縁は丸め、外の角は丸めてから斜めに落とす。横の縁の外の角を最後まで丸めると、
+  // 真横から見る所に暗い部屋の映り込みが点線になって出る
+  const lip = arcStrip(0, 2.4, 5.6, 2.4, 180, 96);
+  const shoulder = arcStrip(0, RIM - 4.5, 6.7, 4.5, 90, 45);
+  const rim = new Mesh(
+    own(
+      frameGeometry(HALF, [
+        ...flatStrip(0, [
+          [0, -1],
+          [0, 5.6],
+        ]),
+        lip,
+        ...flatStrip(0, [endOf(lip), [6.4, 8.7]]),
+        ...flatStrip(1, [
+          [6.4, 8.7],
+          [6.6, 9.1],
+          [7.7, 9.3],
+          [7.9, 8.95],
+        ]),
+        ...flatStrip(0, [
+          [7.9, 8.95],
+          [RIM - 4.5, 11.2],
+        ]),
+        shoulder,
+        ...flatStrip(0, [
+          endOf(shoulder),
+          [RIM, 11.2 - 2 * (4.5 - 4.5 * Math.SQRT1_2)],
+          [RIM, -8],
+          [RIM - 1.6, -9],
+        ]),
+        ...flatStrip(2, [
+          [RIM - 1.6, -9],
+          [RIM - 1.6, -11],
+          [RIM, -12],
+          [RIM, -38],
+        ]),
+        arcStrip(2, RIM - 3, -38, 3, 0, -90, 3),
+      ]),
+    ),
+    [lacquer, inlay, bodyMat],
+  );
+  rim.castShadow = true;
+  rim.receiveShadow = true;
+  table.add(rim);
   // 卓が背景に落とす影（光は左奥から来るので、右の手前へずらす）
   if (colors.shadow) {
     const inner = LOGICAL + 2 * RIM;
     const outer = inner + 320;
-    const castTex = new CanvasTexture(castCanvas(outer, inner, 90));
-    textures.push(castTex);
     const cast = new Mesh(
-      new PlaneGeometry(outer, outer),
-      new MeshBasicMaterial({
-        map: castTex,
-        color: 0x0d1113,
-        transparent: true,
-        opacity: colors.shadow,
-        depthWrite: false,
-      }),
+      own(new PlaneGeometry(outer, outer)),
+      own(
+        new MeshBasicMaterial({
+          map: picture(castCanvas(outer, inner, 90)),
+          color: 0x0d1113,
+          transparent: true,
+          opacity: colors.shadow,
+          depthWrite: false,
+          toneMapped: false,
+        }),
+      ),
     );
-    cast.position.set(14, -6, -41);
+    cast.position.set(14, -8, -41);
     cast.renderOrder = -10;
     table.add(cast);
   }
+
+  // 中央の台: 黒い硝子の板。縁に沿って細い線を埋める（点数・局は DOM でこの上に重ねる）
   const consoleTop = new Mesh(
-    new RoundedBoxGeometry(CONSOLE, CONSOLE, 6, 2, 2),
-    new MeshStandardMaterial({ color: new Color(colors.console), roughness: 0.28, metalness: 0.2 }),
+    own(new RoundedBoxGeometry(CONSOLE, CONSOLE, 6, 2, 1.2)),
+    own(
+      new MeshPhysicalMaterial({
+        color: new Color(colors.console),
+        roughness: 0.6,
+        specularIntensity: 0,
+        clearcoat: 1,
+        clearcoatRoughness: 0.08,
+        envMap: room,
+        envMapIntensity: colors.gloss * 0.8,
+      }),
+    ),
   );
   consoleTop.position.z = CONSOLE_TOP - 3;
   consoleTop.receiveShadow = true;
@@ -318,14 +352,15 @@ export function createTableScene(
   table.add(consoleTop);
   // リー棒置き場: 台の上面に掘ったくぼみ。箱の内側の面（BackSide）だけを、台の上面より奥でも見えるように描く
   // （凸な箱の内側の面は画面上で重ならないので、奥行きの判定なしで正しく描ける）
-  const slotGeo = new BoxGeometry(SLOT_L, SLOT_W, SLOT_D);
-  const slotMat = new MeshStandardMaterial({
-    color: new Color('#04060b'),
-    roughness: 0.7,
-    side: BackSide,
-    depthTest: false,
-    depthWrite: false,
-  });
+  const slotGeo = own(new BoxGeometry(SLOT_L, SLOT_W, SLOT_D));
+  const slotMat = own(
+    new MeshLambertMaterial({
+      color: new Color('#020304'),
+      side: BackSide,
+      depthTest: false,
+      depthWrite: false,
+    }),
+  );
   const slotMeshes = [0, 1, 2, 3].map((pos) => {
     const m = new Mesh(slotGeo, slotMat);
     const at = slotAt(pos);
@@ -336,50 +371,49 @@ export function createTableScene(
     table.add(m);
     return m;
   });
-  const c = CONSOLE / 2 - 5;
-  const consoleLine = new LineLoop(
-    new BufferGeometry().setAttribute(
-      'position',
-      new Float32BufferAttribute(
-        [
-          -c,
-          -c,
-          CONSOLE_TOP + 0.1,
-          c,
-          -c,
-          CONSOLE_TOP + 0.1,
-          c,
-          c,
-          CONSOLE_TOP + 0.1,
-          -c,
-          c,
-          CONSOLE_TOP + 0.1,
-        ],
-        3,
+  const consoleLine = new Mesh(
+    own(
+      frameGeometry(
+        CONSOLE / 2 - 5.4,
+        flatStrip(0, [
+          [0, CONSOLE_TOP + 0.08],
+          [0.75, CONSOLE_TOP + 0.08],
+        ]),
       ),
     ),
-    new LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.14 }),
+    inlay,
   );
+  consoleLine.receiveShadow = true;
   table.add(consoleLine);
 
   // 点棒（千点棒・百点棒）: 白い棒に、点を描いた板を上に貼る
-  const stickGeo = new RoundedBoxGeometry(STICK_L, STICK_W, STICK_T, 2, 1.3);
-  const stickMat = new MeshStandardMaterial({ color: new Color('#f2f0eb'), roughness: 0.3 });
+  const stickGeo = own(new RoundedBoxGeometry(STICK_L, STICK_W, STICK_T, 2, 1.3));
+  const stickMat = own(
+    new MeshPhysicalMaterial({
+      color: new Color('#f2f0eb'),
+      roughness: 0.35,
+      clearcoat: 0.6,
+      clearcoatRoughness: 0.12,
+    }),
+  );
   const stickMesh = new InstancedMesh(stickGeo, stickMat, MAX_STICKS * 2);
   stickMesh.castShadow = true;
   stickMesh.receiveShadow = true;
   stickMesh.count = 0;
   table.add(stickMesh);
-  const stickFaceGeo = new PlaneGeometry(STICK_L * 0.96, STICK_W * 0.86);
+  const stickFaceGeo = own(new PlaneGeometry(STICK_L * 0.96, STICK_W * 0.86));
   const stickFaces = new Map<StickSpec['kind'], InstancedMesh>();
   for (const kind of ['k1000', 'k100'] as const) {
-    const tex = new CanvasTexture(stickCanvas(kind));
-    tex.colorSpace = SRGBColorSpace;
-    tex.anisotropy = 4;
-    textures.push(tex);
     const mesh = new InstancedMesh(
       stickFaceGeo,
-      new MeshStandardMaterial({ map: tex, transparent: true, alphaTest: 0.3, roughness: 0.3 }),
+      own(
+        new MeshStandardMaterial({
+          map: picture(stickCanvas(kind)),
+          transparent: true,
+          depthWrite: false,
+          roughness: 0.35,
+        }),
+      ),
       MAX_STICKS,
     );
     mesh.count = 0;
@@ -387,15 +421,21 @@ export function createTableScene(
     table.add(mesh);
   }
 
-  // 牌の 2 層（全部の牌で 1 つずつの InstancedMesh）
-  const backGeo = new RoundedBoxGeometry(1, TILE_H, BACK_T, 3, 0.12);
-  const frontGeo = new RoundedBoxGeometry(1, TILE_H, FRONT_T, 3, 0.12);
-  const backMat = new MeshStandardMaterial({
-    color: new Color(colors.tileBack),
-    roughness: 0.38,
-    metalness: 0.02,
-  });
-  const frontMat = new MeshStandardMaterial({ color: new Color('#f4efe6'), roughness: 0.42 });
+  // 牌の 2 層（全部の牌で 1 つずつの InstancedMesh）。上に薄い透明の層を重ねて、縁に明かりを映す
+  const backGeo = own(slabGeometry({ t: BACK_T, dir: -1 }));
+  const frontGeo = own(slabGeometry({ t: FRONT_T, dir: 1 }));
+  const glazed = (color: string) =>
+    own(
+      new MeshPhysicalMaterial({
+        color: new Color(color),
+        roughness: 0.5,
+        specularIntensity: 0.35,
+        clearcoat: 0.55,
+        clearcoatRoughness: 0.16,
+      }),
+    );
+  const backMat = glazed(colors.tileBack);
+  const frontMat = glazed('#f6f1e8');
   const backMesh = new InstancedMesh(backGeo, backMat, MAX_TILES);
   const frontMesh = new InstancedMesh(frontGeo, frontMat, MAX_TILES);
   for (const m of [backMesh, frontMesh]) {
@@ -405,8 +445,24 @@ export function createTableScene(
     table.add(m);
   }
 
-  // 表の絵柄: 画像ごとに 1 つの InstancedMesh（板に SVG を貼る）
-  const faceGeo = new PlaneGeometry(0.98, TILE_H * 0.98);
+  // 牌の足元の陰: 羅紗に接する牌の下に、ぼかした暗い板を敷く
+  const contactMesh = fadingMesh(
+    own(new PlaneGeometry(1 + 2 * CONTACT, TILE_H + 2 * CONTACT)),
+    own(
+      new MeshBasicMaterial({
+        map: picture(contactCanvas(CONTACT, TILE_H)),
+        color: 0x000000,
+        toneMapped: false,
+      }),
+    ),
+    MAX_TILES,
+    -3,
+  );
+  table.add(contactMesh);
+
+  // 表の絵柄: 画像ごとに 1 つの InstancedMesh（絵柄だけを、牌の面のすぐ上の板に貼る）。
+  // 画像の字は上下の端まで届くので、角の丸みにかからないよう少し縮める
+  const faceGeo = own(new PlaneGeometry(0.93, TILE_H * 0.93));
   let pending = 0;
   const faces = new Map<string, InstancedMesh>();
   for (const name of TILE_IMAGE_NAMES) {
@@ -415,23 +471,34 @@ export function createTableScene(
     const pic = document.createElement('canvas');
     pic.width = 240;
     pic.height = 320;
-    const tex = new CanvasTexture(pic);
+    const tex = picture(pic);
     const img = new Image();
     img.decoding = 'async';
-    img.onload = img.onerror = () => {
-      pic.getContext('2d')?.drawImage(img, 0, 0, pic.width, pic.height);
-      tex.needsUpdate = true;
+    const settle = () => {
       pending--;
       if (pending === 0) {
         lastKey = '';
         onReady();
       }
     };
+    img.onload = () => {
+      drawSymbol(pic, img);
+      tex.needsUpdate = true;
+      settle();
+    };
+    img.onerror = settle;
     img.src = tileImageUrl(name);
-    tex.colorSpace = SRGBColorSpace;
-    tex.anisotropy = 4;
-    textures.push(tex);
-    const mat = new MeshStandardMaterial({ map: tex, roughness: 0.42, transparent: true, alphaTest: 0.4 });
+    const mat = own(
+      new MeshPhysicalMaterial({
+        map: tex,
+        roughness: 0.5,
+        specularIntensity: 0.35,
+        clearcoat: 0.55,
+        clearcoatRoughness: 0.16,
+        transparent: true,
+        depthWrite: false,
+      }),
+    );
     const mesh = new InstancedMesh(faceGeo, mat, 8);
     mesh.count = 0;
     mesh.receiveShadow = true;
@@ -440,12 +507,12 @@ export function createTableScene(
   }
 
   // モーションブラーの残像（裏の層・表の層・絵柄）
-  const ghostBack = ghostMesh(backGeo, backMat, MAX_GHOSTS, 1);
-  const ghostFront = ghostMesh(frontGeo, frontMat, MAX_GHOSTS, 1);
+  const ghostBack = fadingMesh(backGeo, backMat, MAX_GHOSTS, 1);
+  const ghostFront = fadingMesh(frontGeo, frontMat, MAX_GHOSTS, 1);
   table.add(ghostBack, ghostFront);
   const ghostFaces = new Map<string, InstancedMesh>();
   for (const [name, mesh] of faces) {
-    const g = ghostMesh(faceGeo, mesh.material as MeshStandardMaterial, 64, 2);
+    const g = fadingMesh(faceGeo, mesh.material as Material, 64, 2);
     ghostFaces.set(name, g);
     table.add(g);
   }
@@ -466,7 +533,6 @@ export function createTableScene(
   const q = new Quaternion();
   const v = new Vector3();
   const one = new Vector3(1, 1, 1);
-  const tmpColor = new Color();
   const DIM = new Color(0.66, 0.66, 0.7);
   const DORA = new Color(1.06, 0.96, 0.74);
   const WHITE = new Color(1, 1, 1);
@@ -510,6 +576,7 @@ export function createTableScene(
 
   const qFace = new Quaternion();
   const xAxis = new Vector3(1, 0, 0);
+  const zAxis = new Vector3(0, 0, 1);
 
   function startMotions(motions: readonly Motion[], now: number, tiltDeg: number): void {
     // 画面に正対する向き（卓の傾きの分だけ手前へ起こす）。自分の手牌（HTML）の牌と同じ見た目から動き始める
@@ -642,6 +709,22 @@ export function createTableScene(
     frame();
   }
 
+  const pC = new Vector3();
+  /** 牌の足元の陰を置く。m は今の牌の行列。牌が浮いている間は薄くする */
+  function placeContact(t: TileSpec, m: Matrix4, i: number): number {
+    pC.setFromMatrixPosition(m);
+    const w = t.w;
+    const lift = pC.z - (t.standing ? TILE_H * w : TILE_T * w) / 2;
+    const alpha = colors.contact * Math.max(0, 1 - lift / (0.7 * w));
+    if (alpha <= 0 || Math.abs(pC.x) > HALF || Math.abs(pC.y) > HALF) return i;
+    // 立てた牌の足元は、奥行きが牌の厚みになる
+    q.setFromAxisAngle(zAxis, (-t.rot * Math.PI) / 180);
+    part.compose(pC.setZ(0.25), q, v.set(w, t.standing ? (w * TILE_T) / TILE_H : w, 1));
+    contactMesh.setMatrixAt(i, part);
+    setFade(contactMesh, i, alpha);
+    return i + 1;
+  }
+
   /** 牌を置いて描く。動いている牌があれば、次の画面の更新でもう一度描く */
   function frame(): void {
     if (raf) cancelAnimationFrame(raf);
@@ -653,25 +736,26 @@ export function createTableScene(
     for (const f of faces.values()) f.count = 0;
     let n = 0;
     let ghosts = 0;
+    let contacts = 0;
     const ghostCounts = new Map<string, number>();
     let moving = false;
     lastMark.visible = false;
     const addGhost = (t: TileSpec, mat: Matrix4, alpha: number) => {
       if (ghosts >= MAX_GHOSTS) return;
-      part.compose(v.set(0, 0, -TILE_T / 2 + BACK_T / 2), q.identity(), one);
+      part.makeTranslation(0, 0, SEAM_Z);
       ghostBack.setMatrixAt(ghosts, part.premultiply(mat));
-      part.compose(v.set(0, 0, TILE_T / 2 - FRONT_T / 2), q.identity(), one);
+      part.makeTranslation(0, 0, SEAM_Z);
       ghostFront.setMatrixAt(ghosts, part.premultiply(mat));
-      (ghostBack.geometry.getAttribute('aOpacity') as InstancedBufferAttribute).setX(ghosts, alpha);
-      (ghostFront.geometry.getAttribute('aOpacity') as InstancedBufferAttribute).setX(ghosts, alpha);
+      setFade(ghostBack, ghosts, alpha);
+      setFade(ghostFront, ghosts, alpha);
       ghosts++;
       if (t.down || t.face === 'back') return;
       const gm = ghostFaces.get(t.face);
       const i = ghostCounts.get(t.face) ?? 0;
       if (!gm || i >= gm.instanceMatrix.count) return;
-      part.compose(v.set(0, 0, TILE_T / 2 + 0.004), q.identity(), one);
+      part.makeTranslation(0, 0, TILE_T / 2 + 0.004);
       gm.setMatrixAt(i, part.premultiply(mat));
-      (gm.geometry.getAttribute('aOpacity') as InstancedBufferAttribute).setX(i, alpha);
+      setFade(gm, i, alpha);
       ghostCounts.set(t.face, i + 1);
     };
     const gm4 = new Matrix4();
@@ -716,22 +800,25 @@ export function createTableScene(
         }
       }
       // 裏の層は局所 z の下側、表の層は上側
-      part.compose(v.set(0, 0, -TILE_T / 2 + BACK_T / 2), q.identity(), one);
+      part.makeTranslation(0, 0, SEAM_Z);
       backMesh.setMatrixAt(n, part.premultiply(m4));
-      part.compose(v.set(0, 0, TILE_T / 2 - FRONT_T / 2), q.identity(), one);
+      part.makeTranslation(0, 0, SEAM_Z);
       frontMesh.setMatrixAt(n, part.premultiply(m4));
+      // 暗くする牌・ドラの色は、象牙色の層に掛ける
+      frontMesh.setColorAt(n, t.dim ? DIM : t.dora ? DORA : WHITE);
       n++;
+      if (!t.upper) contacts = placeContact(t, m4, contacts);
       if (t.down || t.face === 'back') continue;
       const mesh = faces.get(t.face);
       if (!mesh) continue;
       const i = counts.get(t.face) ?? 0;
       if (i >= mesh.instanceMatrix.count) continue;
-      part.compose(v.set(0, 0, TILE_T / 2 + 0.004), q.identity(), one);
+      part.makeTranslation(0, 0, TILE_T / 2 + 0.004);
       mesh.setMatrixAt(i, part.premultiply(m4));
-      mesh.setColorAt(i, tmpColor.copy(t.dim ? DIM : t.dora ? DORA : WHITE));
+      mesh.setColorAt(i, t.dim ? DIM : WHITE);
       counts.set(t.face, i + 1);
       if (t.last) {
-        part.compose(v.set(0, 0, TILE_T / 2 + 0.01), q.identity(), one);
+        part.makeTranslation(0, 0, TILE_T / 2 + 0.01);
         lastMark.matrix.copy(part.premultiply(m4));
         lastMark.matrixAutoUpdate = false;
         lastMark.visible = true;
@@ -744,6 +831,9 @@ export function createTableScene(
         shown.delete(k);
       }
     }
+    contactMesh.count = contacts;
+    contactMesh.instanceMatrix.needsUpdate = true;
+    contactMesh.geometry.getAttribute('aOpacity').needsUpdate = true;
     ghostBack.count = ghosts;
     ghostFront.count = ghosts;
     for (const g of [ghostBack, ghostFront]) {
@@ -761,6 +851,7 @@ export function createTableScene(
     frontMesh.count = n;
     backMesh.instanceMatrix.needsUpdate = true;
     frontMesh.instanceMatrix.needsUpdate = true;
+    if (frontMesh.instanceColor) frontMesh.instanceColor.needsUpdate = true;
     for (const [name, mesh] of faces) {
       mesh.count = counts.get(name) ?? 0;
       mesh.instanceMatrix.needsUpdate = true;
@@ -780,28 +871,21 @@ export function createTableScene(
       viewH = Math.max(1, height);
       renderer.setPixelRatio(Math.min(dpr, 2));
       renderer.setSize(viewW, viewH, false);
-      // 小さな画面では影の解像度を下げて軽くする
-      const shadow = Math.max(viewW, viewH) < 900 ? 1024 : 2048;
-      if (sun.shadow.mapSize.x !== shadow) {
-        sun.shadow.mapSize.set(shadow, shadow);
-        sun.shadow.map?.dispose();
-        sun.shadow.map = null;
-      }
+      // 小さな画面では光の数と影の解像度を下げて軽くする
+      const small = Math.max(viewW, viewH) < 900;
+      setKeys(small ? 3 : 5, small ? 1024 : 1536);
       if (lastCam) update(lastTiles, lastSticks, lastSlots, lastCam, true);
     },
     update: (tiles, sticks, slots, cam, motions) => update(tiles, sticks, slots, cam, false, motions),
     dispose() {
       if (raf) cancelAnimationFrame(raf);
+      for (const l of keys) l.dispose();
+      for (const m of [contactMesh, ghostBack, ghostFront, ...ghostFaces.values()]) {
+        m.geometry.dispose();
+        (m.material as Material).dispose();
+      }
+      for (const x of owned) x.dispose();
       renderer.dispose();
-      for (const t of textures) t.dispose();
-      backGeo.dispose();
-      stickGeo.dispose();
-      stickFaceGeo.dispose();
-      rimGeo.dispose();
-      rimSideGeo.dispose();
-      slotGeo.dispose();
-      frontGeo.dispose();
-      faceGeo.dispose();
     },
   };
 }

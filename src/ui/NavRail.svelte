@@ -60,7 +60,7 @@
 </nav>
 
 <style>
-  /* 画面の端に付けた帯。今いるページは四角く塗る */
+  /* 画面の端に並べたアイコン。今いるページは端に太い線を付け、ほかは淡くする */
   .rail {
     position: fixed;
     top: 0;
@@ -71,10 +71,9 @@
     flex-direction: column;
     width: calc(var(--rail-w) + env(safe-area-inset-left));
     padding: env(safe-area-inset-top) 0 0 env(safe-area-inset-left);
-    background: var(--paper);
-    box-shadow: inset -1px 0 0 var(--rule-2);
   }
   .rail-btn {
+    position: relative;
     display: grid;
     place-items: center;
     align-content: center;
@@ -84,11 +83,11 @@
     padding: 0;
     border: 0;
     background: transparent;
-    color: var(--ink);
+    color: var(--muted);
     font-size: 11px;
     font-weight: 500;
     cursor: pointer;
-    transition: background-color var(--dur-short) var(--ease-out);
+    transition: color var(--dur-short) var(--ease-out);
   }
   .label {
     max-width: 100%;
@@ -103,16 +102,22 @@
     stroke-width: 1.6;
   }
   .rail-btn[aria-current='page'] {
-    background: var(--pop);
-    color: var(--pop-ink);
+    color: var(--ink);
     cursor: default;
+  }
+  .rail-btn[aria-current='page']::before {
+    position: absolute;
+    inset: 24% auto 24% 0;
+    width: 3px;
+    background: var(--mark);
+    content: '';
   }
   .rail-btn:focus-visible {
     outline-offset: -4px;
   }
   @media (hover: hover) {
     .rail-btn:not([aria-current]):hover {
-      background: var(--surface-2);
+      color: var(--ink);
     }
   }
   /* 縦長で幅の狭い画面: 下端に横に並べる */
@@ -124,6 +129,8 @@
       width: auto;
       height: calc(var(--rail-h) + env(safe-area-inset-bottom));
       padding: 0 0 env(safe-area-inset-bottom);
+      /* 下を中身が流れるので、地の色で隠す */
+      background: var(--paper-2);
       box-shadow: inset 0 1px 0 var(--rule-2);
     }
     .rail-btn {
@@ -131,6 +138,11 @@
       height: 100%;
       flex: 1;
       aspect-ratio: auto;
+    }
+    .rail-btn[aria-current='page']::before {
+      inset: 0 28% auto;
+      width: auto;
+      height: 3px;
     }
   }
   /* 背の低い横長: 少し小さく */

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { tick } from 'svelte';
+  import { fade } from 'svelte/transition';
   import { AI_LEVEL_NAMES, AI_LEVELS, type AiLevel } from '../ai/types';
   import { randomSeed } from '../engine/rng';
   import type { Seat } from '../engine/state';
@@ -7,8 +8,8 @@
   import type { GameSetup } from './game/controller.svelte';
   import { loadStats } from '../storage/stats';
   import HoldButton from './controls/HoldButton.svelte';
-  import TitleBackdrop from './title/TitleBackdrop.svelte';
-  import YakumanReel from './title/YakumanReel.svelte';
+  import TitleHeading from './title/TitleHeading.svelte';
+  import TitleStage from './title/TitleStage.svelte';
 
   interface Props {
     canResume: boolean;
@@ -62,7 +63,10 @@
     onStart({ rules: structuredClone(rules), seed, humanSeat, levels: seatLevels });
   }
 
-  // 右上の数字の列: 選んでいる人数の戦績
+  /** 並んでいる役満の名前 */
+  let handName = $state('');
+
+  // 左下の数字の列: 選んでいる人数の戦績
   const stats = loadStats();
   const figures = $derived.by(() => {
     const s = players === 4 ? stats.p4 : stats.p3;
@@ -86,9 +90,11 @@
   let fitEl = $state<HTMLElement>();
   let fits = $state(true);
 
+  /** 中身を s 倍にしたとき、画面からはみ出すか。スクロールにしている間は .fit が中身に合わせて伸びるので、画面と比べる */
   function overflows(el: HTMLElement, s: number): boolean {
+    const view = el.parentElement!;
     el.style.setProperty('--s', String(s));
-    return el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1;
+    return el.scrollHeight > view.clientHeight / s + 1 || el.scrollWidth > view.clientWidth / s + 1;
   }
 
   /** 収まる最大の倍率を二分探索で探す（幅が変わると折り返しも変わるため、毎回測る） */
@@ -122,10 +128,16 @@
   $effect(() => {
     const el = screenEl;
     if (!el) return;
-    const ro = new ResizeObserver(() => refit());
+    const ro = new ResizeObserver(refit);
     ro.observe(el);
-    void document.fonts?.ready.then(() => refit());
-    return () => ro.disconnect();
+    // 書体が届くと字の幅が変わるので、読み込みが終わるたびに測り直す
+    const fonts = document.fonts;
+    fonts?.addEventListener('loadingdone', refit);
+    void fonts?.ready.then(refit);
+    return () => {
+      ro.disconnect();
+      fonts?.removeEventListener('loadingdone', refit);
+    };
   });
   // 人数（AI の行数）・続きの有無・ルールの表示で中身の高さが変わる
   $effect(() => {
@@ -141,26 +153,26 @@
 {/snippet}
 
 <div class="screen" class:scroll={!fits} bind:this={screenEl}>
-  <TitleBackdrop />
+  <TitleStage onHand={(name) => (handName = name)} />
 
   <div class="fit" bind:this={fitEl}>
     <main class="panels">
       <section class="hero">
-        <h1>Do AIs <span class="dim">dream</span> of<br />Full house?</h1>
-        <p class="lead">A.I.は役満の夢を見るのか？</p>
-        <!-- 動画の下の無地の帯: 戦績の数字と役満の牌姿 -->
+        <div class="heading"><TitleHeading /></div>
+        <p class="lead">A.I.は役満の<wbr />夢を見るのか？</p>
+        <!-- 牌の手前の床: 並んでいる役満の名前と、戦績の数字 -->
         <div class="band">
-          <div class="band-in">
-            <dl class="figures">
-              {#each figures as f (f.label)}
-                <div>
-                  <dt>{f.label}</dt>
-                  <dd>{f.value}</dd>
-                </div>
-              {/each}
-            </dl>
-            <div class="reel"><YakumanReel /></div>
-          </div>
+          <p class="hand-name" aria-hidden="true">
+            {#key handName}<span transition:fade={{ duration: 500 }}>{handName}</span>{/key}
+          </p>
+          <dl class="figures">
+            {#each figures as f (f.label)}
+              <div>
+                <dt>{f.label}</dt>
+                <dd>{f.value}</dd>
+              </div>
+            {/each}
+          </dl>
         </div>
       </section>
 
@@ -255,13 +267,29 @@
 
 <style>
   /*
-   * 左に牌の波の動画と大見出し、右に無地の「対局の準備」。左の下は無地の帯（戦績と役満の牌姿）。
-   * 動画は画面に固定した層（TitleBackdrop）で、中身は --s 倍に縮む。両方の境目を揃えるため、
-   * 右の列の幅（--side）と帯の高さ（--band）は画面の大きさで決め、中身の側では --s で割る
+   * 左に大見出しと、その下に手前から奥へ並べた役満の 14 枚。右に無地の「対局の準備」。左の下は役の名前と戦績の数字。
+   *
+   * 牌（TitleStage）は画面に直に置いた層で、中身（.fit）は --s 倍に縮む。見出しと牌の位置を揃えるため、
+   * 構図は画面の大きさから決まる --u で組み、中身の側では --s で割る。
+   * --u は、幅 881・高さ 900 の構図（stage.ts。1440×900 の画面での左の列）を左の列に収めたときの 1 px の長さ
    */
   .screen {
-    --side: 38vw;
-    --band: 168px;
+    --side: 33vw;
+    --rail-x: calc(var(--rail-w) + env(safe-area-inset-left));
+    --hero-w: calc(100vw - var(--rail-x) - var(--side));
+    --u: min(var(--hero-w) / 881, 100dvh / 900);
+    /* 構図より横に長い分は左右の余白に、縦に長い分は見出しの上と、見出しと牌の間に分ける */
+    --indent: calc(0.4 * (var(--hero-w) - 881 * var(--u)));
+    --spare: calc(100dvh - 900 * var(--u));
+    --pad-x: max(20px, 44 * var(--u));
+    /* 見出しの字の大きさと上端、副題の字の大きさと見出しからの間 */
+    --h: calc(156 * var(--u));
+    --head-y: calc(46 * var(--u) + 0.3 * var(--spare));
+    --lead: max(15px, 19 * var(--u));
+    --lead-gap: calc(20 * var(--u));
+    /* 牌を描く範囲の左上（画面の座標） */
+    --stage-x: calc(var(--rail-x) - 84 * var(--u) + var(--indent));
+    --stage-y: calc(420 * var(--u) + 0.8 * var(--spare));
     position: relative;
     height: 100dvh;
     overflow: hidden;
@@ -282,7 +310,7 @@
   }
   .scroll .fit {
     height: auto;
-    min-height: 100%;
+    min-height: calc(100% / var(--s));
     overflow: visible;
   }
   .panels {
@@ -290,70 +318,50 @@
     grid-template-columns: minmax(0, 1fr) calc(var(--side) / var(--s));
   }
 
-  /* 左: 見出しと副題は動画の上、数字と役満は下の帯 */
+  /* 左: 見出しと副題は牌の上、役の名前と数字は牌の手前 */
   .hero {
-    --pad: 44px;
     display: grid;
     grid-template-rows: auto auto 1fr;
-    gap: 22px;
-    padding: 52px var(--pad) 0;
+    padding: calc(var(--head-y) / var(--s)) calc((var(--pad-x) + 1.5 * var(--indent)) / var(--s)) 0
+      calc((var(--pad-x) + var(--indent)) / var(--s));
   }
-  /* 縦長の太字を大文字で大きく置き、dream だけ輪郭にする。中を地の色で塗り、牌の上でも読めるようにする */
-  h1 {
-    margin: 0;
-    font-family: var(--font-poster);
-    font-weight: 900;
-    text-transform: uppercase;
-    font-size: min(9.4vw, 17vh);
-    line-height: 0.82;
-    letter-spacing: -0.005em;
-    color: var(--ink);
-    /*
-     * 開いたときに下から 1.8 秒かけて浮かび上がり、その後は見出し全体が 9 秒周期でゆっくり上下に漂う。
-     * 浮かび上がりは transform、漂いは translate と scale で書き、2 つの動きが打ち消し合わないようにする
-     */
-    transform-origin: 0 50%;
-    animation:
-      emerge 1.8s cubic-bezier(0.25, 0.6, 0.35, 1) 450ms both,
-      drift 9s ease-in-out 2.2s infinite;
+  .heading {
+    font-size: calc(var(--h) / var(--s));
   }
-  .dim {
-    color: var(--title-dream);
-    -webkit-text-stroke: 2px var(--ink);
-    paint-order: stroke fill;
-  }
+  /* 極太の見出しと対比させ、細い明朝を字間広めに置く */
   .lead {
     justify-self: start;
     margin: 0;
-    padding: 9px 12px 11px 18px;
-    background: var(--title-band);
-    color: var(--title-band-ink);
-    /* 極太の見出しと対比させ、細い明朝を字間広めに置く */
+    padding-top: calc(var(--lead-gap) / var(--s));
     font-family: var(--font-poster-ja);
-    font-size: clamp(16px, 1.5vw, 21px);
+    font-size: calc(var(--lead) / var(--s));
+    line-height: 1.5;
     letter-spacing: 0.32em;
+    white-space: nowrap;
   }
-  /*
-   * 帯: 上に戦績の数字、下に役満の牌姿を帯の幅いっぱいに置く。牌の大きさは、帯の幅と、
-   * 数字などを除いた残りの高さ（--reel-rest を引いた分）の小さいほうで決まるので、ほかの物に重ならない
-   */
   .band {
-    container: band / size;
+    --fig: calc(max(24px, 32 * var(--u)) / var(--s));
+    display: flex;
+    align-items: baseline;
     align-self: end;
-    height: calc(var(--band) / var(--s));
-    min-width: 0;
+    justify-content: space-between;
+    gap: 16px;
+    padding-bottom: calc(24 * var(--u) / var(--s));
   }
-  .band-in {
-    --fig: calc(clamp(22px, 6.4cqi, 36px) * var(--figure-scale));
-    --reel-rest: calc(var(--fig) + 10px + 20px + 14px);
+  .hand-name {
     display: grid;
-    align-content: center;
-    gap: 10px;
-    height: 100%;
+    margin: 0;
+    font-family: var(--font-poster-ja);
+    font-size: calc(0.48 * var(--fig));
+    letter-spacing: 0.2em;
+    white-space: nowrap;
+  }
+  .hand-name span {
+    grid-area: 1 / 1;
   }
   .figures {
     display: flex;
-    gap: clamp(14px, 5cqi, 34px);
+    gap: calc(0.8 * var(--fig));
     margin: 0;
   }
   .figures div {
@@ -366,29 +374,14 @@
     margin: 0;
     font-family: var(--font-figure);
     font-weight: var(--figure-weight);
-    font-size: var(--fig);
+    font-size: calc(var(--fig) * var(--figure-scale));
     line-height: 1;
     letter-spacing: var(--figure-tracking);
   }
   .figures dt {
-    font-size: clamp(12px, 2.4cqi, 13px);
+    font-size: calc(0.41 * var(--fig));
     white-space: nowrap;
     color: var(--muted);
-  }
-  .reel {
-    min-width: 0;
-  }
-  /* 幅があるとき: 役満の名前を数字の行の右端に置き、空いた高さを牌に使う */
-  @container band (min-width: 760px) {
-    .band-in {
-      --reel-rest: calc(var(--fig) + 10px + 16px);
-    }
-    .reel :global(figcaption) {
-      position: absolute;
-      right: 0;
-      bottom: calc(100% + 12px);
-      font-size: 15px;
-    }
   }
 
   /* 右: 対局の準備。大きな語を押して選ぶ。選んでいない語は斜線の後ろに小さく出す */
@@ -684,32 +677,14 @@
     cursor: pointer;
   }
 
-  @keyframes emerge {
-    from {
-      opacity: 0;
-      transform: translateY(12px);
-    }
-  }
   @keyframes word-in {
     from {
       opacity: 0.3;
       translate: 0 0.12em;
     }
   }
-  @keyframes drift {
-    0%,
-    100% {
-      translate: 0 0;
-      scale: 1;
-    }
-    50% {
-      translate: 0 -8px;
-      scale: 1.015;
-    }
-  }
   @media (prefers-reduced-motion: reduce) {
-    .word:has(input:checked),
-    h1 {
+    .word:has(input:checked) {
       animation: none;
     }
   }
@@ -729,6 +704,10 @@
     .line {
       font-size: min(14cqi, 64px);
     }
+    /* 押せる範囲の高さが行の高さを広げないよう、字より下にはみ出す分を次の行に重ねる */
+    .word:not(:has(input:checked)) {
+      margin-bottom: calc(1.1em - var(--hit));
+    }
     .ai {
       grid-template-columns: repeat(3, minmax(0, 1fr));
       margin-top: 6px;
@@ -740,7 +719,20 @@
       line-height: var(--hit);
     }
     .go-row {
+      position: relative;
       margin-top: 6px;
+    }
+    /* 中断した対局があるとき: Continue と New game を横に並べる */
+    .go-row:has(:global(.hold)) {
+      grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    }
+    /* 長押しの案内: ボタンの下に余白がないので、上の空きに右揃えで出す */
+    .go-row :global(.wrap) {
+      position: static;
+    }
+    .go-row :global(.hint) {
+      inset: auto 0 calc(100% - 2px) auto;
+      translate: none;
     }
     .go {
       --disc: 60px;
@@ -753,105 +745,83 @@
     .foot {
       display: none;
     }
+    /* 数字は見出し語の上に積み、奥へ遠ざかる牌の手前の空きに収める */
+    .band {
+      align-items: end;
+      padding-bottom: calc(10px / var(--s));
+    }
+    .hand-name {
+      font-size: calc(13px / var(--s));
+      line-height: 1;
+    }
+    .figures {
+      gap: calc(16px / var(--s));
+    }
+    .figures div {
+      flex-direction: column-reverse;
+      gap: calc(4px / var(--s));
+    }
+    .figures dt {
+      font-size: calc(11px / var(--s));
+      line-height: 1;
+    }
   }
-  /* 縦長: 上に動画と見出し、帯に戦績の数字、下に対局の準備 */
+  /* 縦長: 上に見出しと牌、下に対局の準備。上の段は、見出しを画面の幅いっぱいにした高さか、画面の 57% まで */
   @media (orientation: portrait) {
     .screen {
-      --band: 180px;
-      /* 動画の高さ。見出し 3 行と副題が入る */
-      --film: calc(min(18.6vw, 116px) * 2.46 + 104px);
+      --side: 0px;
+      --view-h: 100dvh;
+      --u: min(var(--hero-w) / 881, (0.57 * var(--view-h) - 80px) / 775);
+      --indent: 0px;
+      --h: min((var(--hero-w) - 2 * var(--pad-x)) / 4.66, 169 * var(--u));
+      --head-y: calc(12px + 0.1 * var(--h));
+      --lead: 15px;
+      --lead-gap: 10px;
+      --stage-y: calc(var(--head-y) + 2.49 * var(--h) + 36px - 75 * var(--u));
+      --hero-h: calc(var(--stage-y) + 412 * var(--u) + 32px);
     }
     .panels {
       grid-template-columns: minmax(0, 1fr);
       grid-template-rows: auto 1fr;
     }
     .hero {
-      --pad: 20px;
-      gap: 14px;
-      height: calc((var(--film) + var(--band)) / var(--s));
-      padding-top: 24px;
-    }
-    h1 {
-      font-size: calc(min(18.6vw, 116px) / var(--s));
-    }
-    .dim {
-      -webkit-text-stroke-width: 1.4px;
-    }
-    .lead {
-      font-size: 15px;
-      letter-spacing: 0.2em;
+      height: calc(var(--hero-h) / var(--s));
     }
     .setup {
       align-content: space-evenly;
       border-top: var(--rule-hair) solid var(--rule-2);
     }
   }
-  /* 背の高い大きな画面: 帯を高くして、牌を大きくする */
-  @media (orientation: landscape) and (min-height: 1200px) {
-    .screen {
-      --band: 230px;
-    }
-  }
-  /* 縦長のスマホ: 役満の牌姿を省く */
-  @media (orientation: portrait) and (max-width: 600px) {
-    .screen {
-      --band: 86px;
-    }
-    .reel {
-      display: none;
-    }
-    .band-in {
-      --fig: calc(30px * var(--figure-scale));
-    }
-    .figures {
-      justify-content: space-between;
-    }
-    .figures div {
-      flex-direction: column-reverse;
-      gap: 6px;
-    }
-  }
   /* 下端のアイコンの列の分を除いた高さに収める */
   @media (orientation: portrait) and (max-width: 760px) {
     .screen {
-      height: calc(100dvh - var(--rail-h) - env(safe-area-inset-bottom));
+      --rail-x: 0px;
+      --view-h: calc(100dvh - var(--rail-h) - env(safe-area-inset-bottom));
+      height: var(--view-h);
     }
   }
-  /* 背の低い縦長のスマホ（SE など）: 戦績の数字も省く */
+  /* 背の低い縦長（アドレス欄が出ているスマホなど）: 役の名前と戦績の数字を省き、上の段を画面の 52% にする */
   @media (orientation: portrait) and (max-height: 760px) {
     .screen {
-      --band: 0px;
+      --u: min(var(--hero-w) / 881, (0.52 * var(--view-h) - 48px) / 784);
+      --lead: 12px;
+      --lead-gap: 4px;
+      --stage-y: calc(var(--head-y) + 2.49 * var(--h) + 26px - 66 * var(--u));
+      --hero-h: calc(var(--stage-y) + 412 * var(--u) + 10px);
     }
     .band {
       display: none;
     }
-    /* 中断した対局があるとき: Continue と New game を横に並べて高さに収める */
-    .go-row:has(:global(.hold)) {
-      grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    .line {
+      font-size: min(14cqi, 52px);
     }
   }
-  /* 背の低い横長（スマホ横など）: 見出しと準備だけにする */
+  /* 背の低い横長（スマホ横など） */
   @media (orientation: landscape) and (max-height: 620px) {
     .screen {
       --side: 46vw;
-      --band: 0px;
-    }
-    .hero {
-      --pad: 20px;
-      align-content: center;
-      grid-template-rows: auto;
-      padding-top: 0;
-    }
-    h1 {
-      font-size: calc(min(9.4vw, 22vh) / var(--s));
-    }
-    .lead,
-    .band {
-      display: none;
-    }
-    /* 中断した対局があるとき: Continue と New game を横に並べて高さに収める */
-    .go-row:has(:global(.hold)) {
-      grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+      --lead: max(12px, 19 * var(--u));
+      --lead-gap: calc(8 * var(--u));
     }
   }
 </style>

@@ -8,7 +8,7 @@
 
 ## クレジット
 
-牌の画像は FluffyStuff の [riichi-mahjong-tiles](https://github.com/FluffyStuff/riichi-mahjong-tiles) を [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) で利用している。牌の表と絵柄を1枚に合成し、裏面の色を画面のデザインに合わせて変え、軽量化した（変更点は [src/assets/tiles/README.md](src/assets/tiles/README.md)）。
+牌の画像は FluffyStuff の [riichi-mahjong-tiles](https://github.com/FluffyStuff/riichi-mahjong-tiles) を [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) で利用している。牌の表と絵柄を1枚に合成し、裏面の色を画面のデザインに合わせて変え、軽量化した。立体の牌には絵柄だけを取り出して貼っている（変更点は [src/assets/tiles/README.md](src/assets/tiles/README.md)）。
 
 AI の Miai は Miai Mahjong by nanomena（https://riichi.miai.moe/）。推論エンジン [Mikiri](https://github.com/nanomena/mikiri)（MIT License）を Emscripten で WebAssembly にして `vendor/mikiri/` に置いている（Emscripten・musl の表記は `vendor/mikiri/THIRD-PARTY-NOTICES.txt`）。モデルの重みはビルド時に取得し、改変せずに Miai Model License 1.0 のもとで配布している（ライセンス文は `dist/miai/MODEL-LICENSE.txt`）。
 

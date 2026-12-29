@@ -138,7 +138,7 @@
     justify-content: center;
     align-items: flex-end;
     padding: 4px 8px 0;
-    min-height: calc(var(--tile-w) * 4 / 3 + 20px);
+    min-height: calc(var(--tile-w) * 1.42 + 20px);
   }
   .row {
     display: flex;
@@ -173,7 +173,8 @@
   }
   .slot::after {
     content: counter(tile, decimal-leading-zero);
-    margin-top: 3px;
+    /* 牌の厚み（2 段）の下に置く */
+    margin-top: calc(3px + var(--tile-w) * 0.08);
     font-family: var(--font-figure);
     font-size: 10px;
     line-height: 1;
