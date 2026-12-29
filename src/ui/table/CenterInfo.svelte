@@ -198,14 +198,16 @@
   .pos3 {
     left: 8px;
   }
+  /* 方角の字。隣の点数の数字と同じくらいの高さに見える大きさ */
   .wind {
     display: inline-grid;
     place-items: center;
-    width: 26px;
-    height: 26px;
+    width: 28px;
+    height: 28px;
     font-family: var(--font-display);
-    font-size: 16px;
+    font-size: 24px;
     font-weight: 900;
+    line-height: 1;
     color: var(--muted);
   }
   /* 親の方角は色の付いた字で示す */
@@ -248,12 +250,15 @@
     position: relative;
     display: inline-flex;
   }
-  /* 上下の席は点数の内側（卓の中央寄り） */
+  /* 上下の席は点数の内側（卓の中央寄り）で、台の幅の中央に置く（点数に揃えると、右の席の増減と重なる） */
+  .pos0 .score-wrap,
+  .pos2 .score-wrap {
+    position: static;
+  }
   .pos0 .gain,
   .pos2 .gain {
-    left: 50%;
-    margin-left: -50%;
-    width: 100%;
+    left: 0;
+    right: 0;
     text-align: center;
   }
   .pos0 .gain {
