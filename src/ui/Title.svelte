@@ -163,12 +163,7 @@
         <!-- 牌の手前の床: 並んでいる役満の名前（牌と同じく、押すと次の役満へ。ボタンは TitleStage）と、戦績の数字 -->
         <div class="band">
           <label class="hand-name" class:tappable={hand.tappable} for="next-hand" aria-hidden="true">
-            {#if hand.tappable}
-              <svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 3v4.5h-4.5" /></svg>
-            {/if}
-            <span class="names">
-              {#key hand.name}<span transition:fade={{ duration: 500 }}>{hand.name}</span>{/key}
-            </span>
+            {#key hand.name}<span transition:fade={{ duration: 500 }}>{hand.name}</span>{/key}
           </label>
           <dl class="figures">
             {#each figures as f (f.label)}
@@ -355,11 +350,9 @@
   }
   .hand-name {
     position: relative;
-    display: flex;
-    gap: 0.6em;
-    align-items: center;
+    display: grid;
     font-family: var(--font-poster-ja);
-    font-size: calc(0.48 * var(--fig));
+    font-size: calc(0.66 * var(--fig));
     letter-spacing: 0.2em;
     white-space: nowrap;
     user-select: none;
@@ -375,25 +368,12 @@
     content: '';
   }
   @media (hover: hover) {
-    .hand-name.tappable:hover .names {
+    .hand-name.tappable:hover {
       text-decoration: underline;
       text-underline-offset: 5px;
     }
   }
-  .hand-name svg {
-    width: 1.1em;
-    height: 1.1em;
-    margin-block: -0.1em;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.8;
-  }
-  .names {
-    display: grid;
-    /* 印ではなく字を、右の数字と同じ線にそろえる */
-    align-self: baseline;
-  }
-  .names span {
+  .hand-name span {
     grid-area: 1 / 1;
   }
   .figures {
@@ -783,16 +763,18 @@
       display: none;
     }
     /* 数字は見出し語の上に積み、奥へ遠ざかる牌の手前の空きに収める */
+    /* いちばん長い「純正九蓮宝燈」でも数字が右の列に重ならないよう、左の列が狭いときは名前も数字も小さくする */
     .band {
+      --fig: calc(max(clamp(20px, 0.065 * var(--hero-w), 24px), 32 * var(--u)) / var(--s));
       align-items: end;
       padding-bottom: calc(10px / var(--s));
     }
     .hand-name {
-      font-size: calc(13px / var(--s));
+      font-size: calc(clamp(13px, 0.0435 * var(--hero-w), 17px) / var(--s));
       line-height: 1;
     }
     .figures {
-      gap: calc(16px / var(--s));
+      gap: calc(min(16px, 0.04 * var(--hero-w)) / var(--s));
     }
     .figures div {
       flex-direction: column-reverse;
