@@ -1,6 +1,6 @@
 import { STANDARD_3P, STANDARD_4P } from './presets';
 import type { RuleConfig } from './types';
-import { checkRules, isPlainObject } from './validate';
+import { checkRules, isPlainObject, overlay } from './validate';
 
 export const RULES_FILE_FORMAT = 'daidfh-rules';
 /** 読み込む JSON の上限 */
@@ -48,7 +48,13 @@ export function importRulesJson(
   }
   if (isPlainObject(data) && data['format'] === RULES_FILE_FORMAT) {
     if (data['version'] !== 1) return { rules: null, errors: ['対応していない版のファイルです'] };
-    return checkRules(data['rules']);
+    return checkRules(fillMissing(data['rules']));
   }
   return checkRules(data);
+}
+
+/** ルールの項目が増える前の版で書き出したファイルも読めるよう、足りない項目を標準の値で補う */
+function fillMissing(rules: unknown): unknown {
+  if (!isPlainObject(rules)) return rules;
+  return overlay(rules['players'] === 3 ? STANDARD_3P : STANDARD_4P, rules);
 }

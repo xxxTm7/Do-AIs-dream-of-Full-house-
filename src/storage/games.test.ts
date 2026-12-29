@@ -50,4 +50,46 @@ describe('終わった対局の牌譜', () => {
     removeGame('ok');
     expect(listGames()).toEqual([]);
   });
+
+  it('読めない牌譜も、次の対局を残すときに消さない（読める版に直せば戻る）', () => {
+    storeFinishedGame({ ...saved, levels: [...saved.levels] }, standings, 1000, 'old');
+    const [entry] = JSON.parse(store.get('daidfh.games.v1')!) as [{ paifu: object }];
+    const unreadable = { ...entry, paifu: { ...entry.paifu, version: 2 } };
+    store.set('daidfh.games.v1', JSON.stringify([unreadable]));
+    expect(listGames()).toEqual([]);
+
+    storeFinishedGame({ ...saved, levels: [...saved.levels] }, standings, 2000, 'new');
+    removeGame('other');
+    expect(JSON.parse(store.get('daidfh.games.v1')!)).toEqual([
+      expect.objectContaining({ id: 'new' }),
+      unreadable,
+    ]);
+  });
+
+  it('読めない牌譜も数に入れ、古いものから捨てる', () => {
+    const unreadable = (at: number) => ({ id: `u${at}`, finishedAt: at, paifu: null });
+    store.set('daidfh.games.v1', JSON.stringify([unreadable(5000), unreadable(1)]));
+    for (let i = 0; i < GAMES_MAX - 1; i++) {
+      storeFinishedGame({ ...saved, levels: [...saved.levels] }, standings, 1000 + i, `g${i}`);
+    }
+    const ids = (JSON.parse(store.get('daidfh.games.v1')!) as { id: string }[]).map((g) => g.id);
+    expect(ids).toHaveLength(GAMES_MAX);
+    expect(ids).toContain('u5000');
+    expect(ids).not.toContain('u1');
+  });
+
+  it('ルールの項目が増える前・AI の強さが変わる前の牌譜も一覧に出す', () => {
+    storeFinishedGame({ ...saved, levels: [...saved.levels] }, standings, 1000, 'old');
+    const [entry] = JSON.parse(store.get('daidfh.games.v1')!) as [
+      { paifu: { rules: Record<string, unknown> } },
+    ];
+    delete entry.paifu.rules['kuitan'];
+    store.set(
+      'daidfh.games.v1',
+      JSON.stringify([{ ...entry, levels: ['removed', null, 'beginner', 'beginner'] }]),
+    );
+    const back = findGame('old');
+    expect(back?.paifu.rules).toEqual(STANDARD_4P);
+    expect(back?.levels).toEqual(['advanced', null, 'beginner', 'beginner']);
+  });
 });

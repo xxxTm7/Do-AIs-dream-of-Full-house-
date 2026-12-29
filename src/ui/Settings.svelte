@@ -1,7 +1,6 @@
 <script lang="ts">
   import {
     display,
-    saveDisplay,
     type AiSpeed,
     type EffectLevel,
     type MotionLevel,
@@ -41,11 +40,6 @@
     { value: 'tilt', label: '立体' },
     { value: 'flat', label: '平面' },
   ];
-  $effect(() => {
-    // 変更のたびに保存する
-    JSON.stringify(display);
-    saveDisplay();
-  });
 </script>
 
 <main class="ch-page settings">

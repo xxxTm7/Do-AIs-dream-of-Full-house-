@@ -6,6 +6,11 @@ export type AiLevel = 'intro' | 'beginner' | 'intermediate' | 'advanced';
 
 export const AI_LEVELS: readonly AiLevel[] = ['intro', 'beginner', 'intermediate', 'advanced'];
 
+/** 保存してある強さ。この版にない名前なら初期値の上級にする */
+export function restoreLevel(x: unknown): AiLevel {
+  return AI_LEVELS.find((l) => l === x) ?? 'advanced';
+}
+
 /** 画面に出す名前（2026-12-21 Tm）。上級は Miai が打つので名前もそのまま */
 export const AI_LEVEL_NAMES: Record<AiLevel, string> = {
   intro: 'Low',

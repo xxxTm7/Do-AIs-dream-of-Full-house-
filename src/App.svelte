@@ -2,7 +2,8 @@
   import type { AiLevel } from './ai/types';
   import type { RuleConfig } from './rules/types';
   import { clearSave, hasSave, loadGame } from './storage/save';
-  import { loadPrefs, loadRules, storePrefs, storeRules } from './storage/settings';
+  import { pinDisplay } from './storage/display';
+  import { loadPrefs, loadRules, pinPrefs, pinRules, storePrefs, storeRules } from './storage/settings';
   import GameScreen from './ui/game/GameScreen.svelte';
   import { GameController, type GameSetup } from './ui/game/controller.svelte';
   import RuleEditor from './ui/RuleEditor.svelte';
@@ -11,6 +12,7 @@
   import Stats from './ui/Stats.svelte';
   import Help from './ui/help/Help.svelte';
   import NavRail from './ui/NavRail.svelte';
+  import { display } from './ui/display.svelte';
   import { unlockAudio } from './ui/sound';
   import ReviewPage from './ui/review/ReviewPage.svelte';
   import { findGame, type FinishedGame } from './storage/games';
@@ -42,6 +44,10 @@
   }
 
   function start(setup: GameSetup) {
+    // 一度も変えていない設定もここで残す。後の更新で初期値を変えても、遊んでいる人の設定は変わらない
+    pinRules(rules);
+    pinPrefs({ players: rules.players, levels });
+    pinDisplay(display);
     clearSave();
     message = '';
     ctrl = new GameController(setup);

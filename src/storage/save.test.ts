@@ -74,4 +74,19 @@ describe('保存と再開', () => {
     store.set('daidfh.save.v1', '{not json');
     expect(loadGame()).toBeNull();
   });
+
+  it('ルールの項目が増える前・AI の強さが変わる前に中断した対局も再開できる', async () => {
+    const data = await partialGame();
+    const rules: Record<string, unknown> = { ...data.paifu.rules };
+    delete rules['kuitan'];
+    const old = {
+      ...data,
+      paifu: { ...data.paifu, rules },
+      levels: ['removed', 'beginner', null, 'beginner'],
+    };
+    store.set('daidfh.save.v1', JSON.stringify(old));
+    const loaded = loadGame();
+    expect(loaded?.saved.paifu.rules).toEqual(STANDARD_4P);
+    expect(loaded?.saved.levels).toEqual(['advanced', 'beginner', null, 'beginner']);
+  });
 });

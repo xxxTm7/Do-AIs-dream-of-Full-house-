@@ -1,79 +1,22 @@
 /**
- * 表示・演出・音の設定。localStorage に保存し、画面全体で共有する。
+ * 表示・演出・音の設定。画面全体で共有する今の値を持つ。保存の形と初期値は storage/display.ts
  */
-import { THEME_CHOICES, type ThemeChoice } from './theme/themes';
+import { loadDisplay, storeDisplay, type DisplaySettings, type EffectLevel } from '../storage/display';
 
-export type EffectLevel = 'off' | 'subtle' | 'standard';
-export type MotionLevel = 'normal' | 'short' | 'off';
-export type AiSpeed = 'slow' | 'normal' | 'fast';
-export type TableView = 'flat' | 'tilt';
+export type { AiSpeed, EffectLevel, MotionLevel, TableView } from '../storage/display';
 
-export interface DisplaySettings {
-  /** 画面全体のデザイン（白・發・中）。random はページを開くたびに選ぶ */
-  theme: ThemeChoice;
-  /** 光・粒子などのエフェクト（立直・和了・役満のみ） */
-  effects: EffectLevel;
-  /** 牌の動きのアニメーション */
-  motion: MotionLevel;
-  sound: boolean;
-  /** 0〜1 */
-  volume: number;
-  aiSpeed: AiSpeed;
-  /** 待ち・フリテンの表示 */
-  showWaits: boolean;
-  /** 手牌を自動で並べ替える（オフのときは、残した牌の並びを保ち、新しく入った牌を右端に置く） */
-  autoSort: boolean;
-  /** 対局の卓: 真上から見る平面か、奥に傾けた立体か */
-  table: TableView;
-}
+export const display: DisplaySettings = $state(loadDisplay());
 
-const KEY = 'daidfh.display.v1';
-
-export const DEFAULT_DISPLAY: DisplaySettings = {
-  theme: 'random',
-  effects: 'standard',
-  motion: 'normal',
-  sound: true,
-  volume: 0.6,
-  aiSpeed: 'slow',
-  showWaits: true,
-  autoSort: true,
-  table: 'tilt',
-};
-
-function load(): DisplaySettings {
-  try {
-    const raw = globalThis.localStorage?.getItem(KEY);
-    if (!raw || raw.length > 10_000) return { ...DEFAULT_DISPLAY };
-    const x = JSON.parse(raw) as Partial<Record<keyof DisplaySettings, unknown>>;
-    const pick = <T>(v: unknown, allowed: readonly T[], d: T): T => (allowed.includes(v as T) ? (v as T) : d);
-    return {
-      theme: pick(x.theme, THEME_CHOICES, DEFAULT_DISPLAY.theme),
-      effects: pick(x.effects, ['off', 'subtle', 'standard'] as const, DEFAULT_DISPLAY.effects),
-      motion: pick(x.motion, ['normal', 'short', 'off'] as const, DEFAULT_DISPLAY.motion),
-      sound: typeof x.sound === 'boolean' ? x.sound : DEFAULT_DISPLAY.sound,
-      volume:
-        typeof x.volume === 'number' && Number.isFinite(x.volume)
-          ? Math.min(1, Math.max(0, x.volume))
-          : DEFAULT_DISPLAY.volume,
-      aiSpeed: pick(x.aiSpeed, ['slow', 'normal', 'fast'] as const, DEFAULT_DISPLAY.aiSpeed),
-      showWaits: typeof x.showWaits === 'boolean' ? x.showWaits : DEFAULT_DISPLAY.showWaits,
-      autoSort: typeof x.autoSort === 'boolean' ? x.autoSort : DEFAULT_DISPLAY.autoSort,
-      table: pick(x.table, ['flat', 'tilt'] as const, DEFAULT_DISPLAY.table),
-    };
-  } catch {
-    return { ...DEFAULT_DISPLAY };
-  }
-}
-
-export const display: DisplaySettings = $state(load());
-
-export function saveDisplay(): void {
-  try {
-    globalThis.localStorage?.setItem(KEY, JSON.stringify(display));
-  } catch {
-    /* 保存できなくても続ける */
-  }
+/** どの画面で変えても、変わるたびに保存する。main.ts から 1 回呼ぶ */
+export function keepDisplaySaved(): void {
+  let opened = false;
+  $effect.root(() => {
+    $effect(() => {
+      const now = $state.snapshot(display);
+      if (opened) storeDisplay(now);
+      opened = true;
+    });
+  });
 }
 
 const prefersReduced = (): boolean =>

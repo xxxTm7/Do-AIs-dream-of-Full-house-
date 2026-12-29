@@ -8,13 +8,10 @@ import backChun from '../../assets/tiles/back/chun.svg?url';
 import posterHaku from '../../assets/title/hand-haku.webp';
 import posterHatsu from '../../assets/title/hand-hatsu.webp';
 import posterChun from '../../assets/title/hand-chun.webp';
+import { THEME_IDS, type ThemeChoice, type ThemeId } from '../../storage/display';
 import type { StagePalette } from '../title/stage';
 
-export const THEME_IDS = ['haku', 'hatsu', 'chun'] as const;
-export type ThemeId = (typeof THEME_IDS)[number];
-/** 設定で選ぶ値。random は開くたびに 3 つから選ぶ */
-export type ThemeChoice = 'random' | ThemeId;
-export const THEME_CHOICES: readonly ThemeChoice[] = ['random', ...THEME_IDS];
+export { THEME_CHOICES, THEME_IDS, type ThemeChoice, type ThemeId } from '../../storage/display';
 
 /** 立体の卓（gl/scene.ts）の色と光 */
 export interface TablePalette {

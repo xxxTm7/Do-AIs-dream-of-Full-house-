@@ -7,12 +7,11 @@ import type { Paifu } from '../engine/paifu';
 import type { Seat } from '../engine/state';
 import { isPlainObject } from '../rules/validate';
 import { parseSaved, type SavedGame } from './save';
+import { readJson, removeKey, writeJson } from './store';
 
 const KEY = 'daidfh.games.v1';
 /** 残す対局の数 */
 export const GAMES_MAX = 20;
-/** これより大きい保存データは読まない */
-const MAX_BYTES = 4_000_000;
 /**
  * 牌譜を記録した engine の版。engine の進行（山の作り方・合法手）を変えて古い牌譜が同じ局面にならなくなったら上げる。
  * 違う版の牌譜は一覧に出すが開けない
@@ -30,14 +29,6 @@ export interface FinishedGame {
   /** 席ごとの最終の点数と順位（一覧の表示用。再生しなくても並べられる） */
   scores: number[];
   ranks: number[];
-}
-
-function storage(): Storage | null {
-  try {
-    return globalThis.localStorage ?? null;
-  } catch {
-    return null;
-  }
 }
 
 function parseEntry(x: unknown): FinishedGame | null {
@@ -69,50 +60,35 @@ function parseEntry(x: unknown): FinishedGame | null {
   };
 }
 
-/** 残っている対局（新しい順）。壊れた項目は飛ばす */
+/** 残っている対局（新しい順）。この版で読めない項目は飛ばす */
 export function listGames(): FinishedGame[] {
-  let raw: string | null;
-  try {
-    raw = storage()?.getItem(KEY) ?? null;
-  } catch {
-    return [];
-  }
-  if (raw === null || raw.length > MAX_BYTES) return [];
-  try {
-    const list = JSON.parse(raw) as unknown;
-    if (!Array.isArray(list)) return [];
-    return list
-      .map(parseEntry)
-      .filter((g): g is FinishedGame => g !== null)
-      .sort((a, b) => b.finishedAt - a.finishedAt);
-  } catch {
-    return [];
-  }
+  return stored()
+    .map(parseEntry)
+    .filter((g): g is FinishedGame => g !== null)
+    .sort((a, b) => b.finishedAt - a.finishedAt);
 }
 
 export function findGame(id: string): FinishedGame | null {
   return listGames().find((g) => g.id === id) ?? null;
 }
 
-function write(list: FinishedGame[]): boolean {
-  const s = storage();
-  if (!s) return false;
+/** 保存してある並びそのまま。書き直すときは、この版で読めない牌譜も一緒に残す（読める版に直せば戻る） */
+function stored(): unknown[] {
+  const list = readJson(KEY);
+  return Array.isArray(list) ? list : [];
+}
+
+const field = (x: unknown, key: string): unknown => (isPlainObject(x) ? x[key] : undefined);
+const endedAt = (x: unknown): number => Number(field(x, 'finishedAt')) || 0;
+
+function write(list: unknown[]): boolean {
   if (list.length === 0) {
-    try {
-      s.removeItem(KEY);
-    } catch {
-      /* 無視 */
-    }
+    removeKey(KEY);
     return true;
   }
   // 入りきらなければ古いものから減らす
   for (let n = list.length; n > 0; n--) {
-    try {
-      s.setItem(KEY, JSON.stringify(list.slice(0, n)));
-      return true;
-    } catch {
-      /* 容量超過。1 つ減らして試す */
-    }
+    if (writeJson(KEY, list.slice(0, n))) return true;
   }
   return false;
 }
@@ -141,12 +117,14 @@ export function storeFinishedGame(
     scores,
     ranks,
   };
-  const list = [game, ...listGames().filter((g) => g.id !== id)].slice(0, GAMES_MAX);
-  return write(list) ? game : null;
+  const others = stored()
+    .filter((g) => field(g, 'id') !== id)
+    .sort((a, b) => endedAt(b) - endedAt(a));
+  return write([game, ...others].slice(0, GAMES_MAX)) ? game : null;
 }
 
 export function removeGame(id: string): void {
-  write(listGames().filter((g) => g.id !== id));
+  write(stored().filter((g) => field(g, 'id') !== id));
 }
 
 function newId(now: number): string {
