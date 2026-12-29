@@ -1,7 +1,8 @@
 import { type BufferGeometry, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { coveGeometry } from '../title/gl/ground-shadow';
-import { BACK_T, FRONT_T, slabGeometry, TILE_H } from './tile-geometry';
+import { slabGeometry } from './tile-geometry';
+import { BACK_T, FRONT_T, TILE_H } from './tile-size';
 
 /** すべての三角形の表が、頂点の法線と同じ側を向いているか */
 function facesOut(g: BufferGeometry): boolean {

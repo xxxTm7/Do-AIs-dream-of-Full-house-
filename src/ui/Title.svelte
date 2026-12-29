@@ -63,8 +63,8 @@
     onStart({ rules: structuredClone(rules), seed, humanSeat, levels: seatLevels });
   }
 
-  /** 並んでいる役満の名前 */
-  let handName = $state('');
+  /** 並んでいる役満の名前と、押して次の役満に替えられるか */
+  let hand = $state({ name: '', tappable: true });
 
   // 左下の数字の列: 選んでいる人数の戦績
   const stats = loadStats();
@@ -153,18 +153,18 @@
 {/snippet}
 
 <div class="screen" class:scroll={!fits} bind:this={screenEl}>
-  <TitleStage onHand={(name) => (handName = name)} />
+  <TitleStage onHand={(name, tappable) => (hand = { name, tappable })} />
 
   <div class="fit" bind:this={fitEl}>
     <main class="panels">
       <section class="hero">
         <div class="heading"><TitleHeading /></div>
         <p class="lead">A.I.は役満の<wbr />夢を見るのか？</p>
-        <!-- 牌の手前の床: 並んでいる役満の名前と、戦績の数字 -->
+        <!-- 牌の手前の床: 並んでいる役満の名前（牌と同じく、押すと次の役満へ。ボタンは TitleStage）と、戦績の数字 -->
         <div class="band">
-          <p class="hand-name" aria-hidden="true">
-            {#key handName}<span transition:fade={{ duration: 500 }}>{handName}</span>{/key}
-          </p>
+          <label class="hand-name" class:tappable={hand.tappable} for="next-hand" aria-hidden="true">
+            {#key hand.name}<span transition:fade={{ duration: 500 }}>{hand.name}</span>{/key}
+          </label>
           <dl class="figures">
             {#each figures as f (f.label)}
               <div>
@@ -349,12 +349,29 @@
     padding-bottom: calc(24 * var(--u) / var(--s));
   }
   .hand-name {
+    position: relative;
     display: grid;
-    margin: 0;
     font-family: var(--font-poster-ja);
-    font-size: calc(0.48 * var(--fig));
+    font-size: calc(0.66 * var(--fig));
     letter-spacing: 0.2em;
     white-space: nowrap;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .hand-name.tappable {
+    cursor: pointer;
+  }
+  /* 指で押しやすいよう、字の周りまで押せる範囲を広げる。下は .band の余白の中に収める（はみ出すと画面が縮む） */
+  .hand-name.tappable::before {
+    position: absolute;
+    inset: calc(-22px / var(--s)) calc(-12px / var(--s)) calc(-10px / var(--s));
+    content: '';
+  }
+  @media (hover: hover) {
+    .hand-name.tappable:hover {
+      text-decoration: underline;
+      text-underline-offset: 5px;
+    }
   }
   .hand-name span {
     grid-area: 1 / 1;
@@ -746,16 +763,18 @@
       display: none;
     }
     /* 数字は見出し語の上に積み、奥へ遠ざかる牌の手前の空きに収める */
+    /* いちばん長い「純正九蓮宝燈」でも数字が右の列に重ならないよう、左の列が狭いときは名前も数字も小さくする */
     .band {
+      --fig: calc(max(clamp(20px, 0.065 * var(--hero-w), 24px), 32 * var(--u)) / var(--s));
       align-items: end;
       padding-bottom: calc(10px / var(--s));
     }
     .hand-name {
-      font-size: calc(13px / var(--s));
+      font-size: calc(clamp(13px, 0.0435 * var(--hero-w), 17px) / var(--s));
       line-height: 1;
     }
     .figures {
-      gap: calc(16px / var(--s));
+      gap: calc(min(16px, 0.04 * var(--hero-w)) / var(--s));
     }
     .figures div {
       flex-direction: column-reverse;

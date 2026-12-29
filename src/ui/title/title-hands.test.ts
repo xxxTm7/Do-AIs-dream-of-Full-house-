@@ -14,13 +14,25 @@ describe('タイトルに並べる役満', () => {
   });
 
   it('流し続ける手は、どれも 14 枚で役の名前があり、手前に字牌が来る', () => {
-    const hands = titleHands();
+    const hands = titleHands(titleHand(OPENING.haku));
     for (let i = 0; i < 60; i++) {
       const { faces, name } = hands.next().value;
       expect(faces).toHaveLength(14);
       expect(name).not.toBe('');
       const honors = faces.slice(0, 13).map((f) => HONORS.some((h) => f.startsWith(h)));
       expect(honors).toEqual([...honors].sort((a, b) => Number(b) - Number(a)));
+    }
+  });
+
+  it('最初の手とも、直前の手とも違う役になる', () => {
+    for (const id of THEME_IDS) {
+      let last = titleHand(OPENING[id]);
+      const hands = titleHands(last);
+      for (let i = 0; i < 60; i++) {
+        const next = hands.next().value;
+        expect(next.name).not.toBe(last.name);
+        last = next;
+      }
     }
   });
 });

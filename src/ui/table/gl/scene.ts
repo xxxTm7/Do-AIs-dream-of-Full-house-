@@ -42,7 +42,8 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { contactCanvas } from '../../gl/contact';
 import { installToneCurve, studioEnvironment } from '../../gl/environment';
 import { drawSymbol } from '../../gl/tile-art';
-import { BACK_T, FRONT_T, SEAM_Z, slabGeometry, TILE_H, TILE_T } from '../../gl/tile-geometry';
+import { slabGeometry } from '../../gl/tile-geometry';
+import { BACK_T, FRONT_T, SEAM_Z, TILE_H, TILE_T } from '../../gl/tile-size';
 import { TILE_IMAGE_NAMES, tileImageUrl } from '../tile-images';
 import { RIM_RATIO } from '../tilt';
 import { slotAt, type StickSpec, type TileSpec } from './collect';
