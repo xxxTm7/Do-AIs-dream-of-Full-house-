@@ -137,8 +137,15 @@
     --ink: #ffffff;
     --ink-2: #ffffffd9;
     --muted: #ffffffa6;
-    background: #0b0d0e;
+    background: linear-gradient(160deg, #1b2022, #0b0d0e 46%);
     color: var(--ink);
+  }
+  /* 台の縁に沿う細い線 */
+  .center::before {
+    position: absolute;
+    inset: 5px;
+    border: 1px solid color-mix(in srgb, var(--table-line) 72%, transparent);
+    content: '';
   }
   .round {
     position: absolute;

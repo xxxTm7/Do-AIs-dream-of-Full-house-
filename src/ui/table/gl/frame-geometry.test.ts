@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { arcStrip, flatStrip, frameGeometry } from './frame-geometry';
+import { arcStrip, endOf, flatStrip, frameGeometry } from './frame-geometry';
 
 describe('四角い枠の形', () => {
   it('内側の半辺から断面の幅だけ外へ広がり、四辺が揃う', () => {
@@ -37,5 +37,11 @@ describe('四角い枠の形', () => {
     const { points } = arcStrip(1, 5, 5, 2, 90, 0);
     expect(points[0]![1]).toBeCloseTo(7);
     expect(points.at(-1)![0]).toBeCloseTo(7);
+  });
+
+  it('帯の終わりから次の帯を始めると、つなぎ目の点が重なる', () => {
+    const arc = arcStrip(0, 2.4, 5.6, 2.4, 180, 96);
+    const [next] = flatStrip(0, [endOf(arc), [6.4, 8.7]]);
+    expect(next!.points[0]!.slice(0, 2)).toEqual(arc.points.at(-1)!.slice(0, 2));
   });
 });

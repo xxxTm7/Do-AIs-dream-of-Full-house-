@@ -52,6 +52,12 @@ export function arcStrip(
   return { material, points };
 }
 
+/** 帯の終わりの点。次の帯をここから始めると、つなぎ目に隙間ができない */
+export function endOf(strip: Strip): readonly [d: number, z: number] {
+  const [d, z] = strip.points.at(-1)!;
+  return [d, z];
+}
+
 /** 内側の半辺 inner の正方形に沿って、断面 strips を 1 周させる */
 export function frameGeometry(inner: number, strips: readonly Strip[]): BufferGeometry {
   const position: number[] = [];

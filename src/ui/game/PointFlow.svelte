@@ -308,6 +308,10 @@
     font-size: clamp(11px, 3.4cqi, 15px);
     color: var(--muted);
   }
+  /* 自分の席は地が少し濃いので、名前も濃い字にする */
+  .me .name {
+    color: var(--ink);
+  }
   .wind {
     margin-right: 4px;
     color: var(--ink-2);

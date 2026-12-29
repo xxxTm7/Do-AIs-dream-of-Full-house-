@@ -46,7 +46,7 @@ import { BACK_T, FRONT_T, SEAM_Z, slabGeometry, TILE_H, TILE_T } from '../../gl/
 import { TILE_IMAGE_NAMES, tileImageUrl } from '../tile-images';
 import { RIM_RATIO } from '../tilt';
 import { slotAt, type StickSpec, type TileSpec } from './collect';
-import { arcStrip, flatStrip, frameGeometry } from './frame-geometry';
+import { arcStrip, endOf, flatStrip, frameGeometry } from './frame-geometry';
 import { castCanvas, feltCanvas, stickCanvas } from './table-art';
 import { easeOut, type Motion } from '../board-motion';
 import type { TablePalette } from '../../theme/themes';
@@ -265,6 +265,10 @@ export function createTableScene(
     }),
   );
   const bodyMat = own(new MeshStandardMaterial({ color: new Color(colors.body), roughness: 0.5 }));
+  // 内の縁は丸め、外の角は丸めてから斜めに落とす。横の縁の外の角を最後まで丸めると、
+  // 真横から見る所に暗い部屋の映り込みが点線になって出る
+  const lip = arcStrip(0, 2.4, 5.6, 2.4, 180, 96);
+  const shoulder = arcStrip(0, RIM - 4.5, 6.7, 4.5, 90, 45);
   const rim = new Mesh(
     own(
       frameGeometry(HALF, [
@@ -272,11 +276,8 @@ export function createTableScene(
           [0, -1],
           [0, 5.6],
         ]),
-        arcStrip(0, 2.4, 5.6, 2.4, 180, 96),
-        ...flatStrip(0, [
-          [2.2, 8],
-          [6.4, 8.7],
-        ]),
+        lip,
+        ...flatStrip(0, [endOf(lip), [6.4, 8.7]]),
         ...flatStrip(1, [
           [6.4, 8.7],
           [6.6, 9.1],
@@ -287,9 +288,10 @@ export function createTableScene(
           [7.9, 8.95],
           [RIM - 4.5, 11.2],
         ]),
-        arcStrip(0, RIM - 4.5, 6.7, 4.5, 90, 0, 6),
+        shoulder,
         ...flatStrip(0, [
-          [RIM, 6.7],
+          endOf(shoulder),
+          [RIM, 11.2 - 2 * (4.5 - 4.5 * Math.SQRT1_2)],
           [RIM, -8],
           [RIM - 1.6, -9],
         ]),
@@ -458,8 +460,9 @@ export function createTableScene(
   );
   table.add(contactMesh);
 
-  // 表の絵柄: 画像ごとに 1 つの InstancedMesh（絵柄だけを、牌の面のすぐ上の板に貼る）
-  const faceGeo = own(new PlaneGeometry(0.98, TILE_H * 0.98));
+  // 表の絵柄: 画像ごとに 1 つの InstancedMesh（絵柄だけを、牌の面のすぐ上の板に貼る）。
+  // 画像の字は上下の端まで届くので、角の丸みにかからないよう少し縮める
+  const faceGeo = own(new PlaneGeometry(0.93, TILE_H * 0.93));
   let pending = 0;
   const faces = new Map<string, InstancedMesh>();
   for (const name of TILE_IMAGE_NAMES) {

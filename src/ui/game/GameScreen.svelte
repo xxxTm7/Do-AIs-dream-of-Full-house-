@@ -74,6 +74,8 @@
   const boardSize = $derived(
     Math.max(240, tilt ? tiltFit(areaW - 8, areaH - reserve - 8) : Math.min(areaW, areaH - reserve) - 8),
   );
+  /** 卓の下に残る高さ。縦長の画面では、ここに局の大きな文字を置く */
+  const below = $derived((areaH - reserve - (tilt ? boardSize * tiltShape().height : boardSize)) / 2);
   /** 王牌の牌の幅。横長は卓の左の余白、縦長は画面の幅に収める */
   const deadW = $derived.by(() => {
     const stacks = deadWallSize(view.rules) / 2;
@@ -119,6 +121,7 @@
     class="area"
     class:flat={!tilt}
     style:padding-top={portrait ? `${reserve}px` : null}
+    style:--below="{below}px"
     bind:clientWidth={areaW}
     bind:clientHeight={areaH}
   >
@@ -249,6 +252,10 @@
     font-weight: 900;
     line-height: 0.8;
     white-space: nowrap;
+    /* 紙に押した字に見えるよう、左上（明かりの側）の縁に陰、右下の縁に照りを付ける */
+    text-shadow:
+      -1px -1.5px 0 var(--press-shade),
+      1px 1.5px 0 var(--press-light);
     pointer-events: none;
     user-select: none;
   }
@@ -295,6 +302,10 @@
     color: var(--paper-2);
     font-size: min(92cqh, 52cqw);
     letter-spacing: 0;
+    /* 点数表の後ろを通るので、縁は控えめにする */
+    text-shadow:
+      -1px -1.5px 0 color-mix(in srgb, var(--press-shade) 45%, transparent),
+      1px 1.5px 0 color-mix(in srgb, var(--press-light) 40%, transparent);
   }
   :global([data-theme='chun']) .giant span {
     position: absolute;
@@ -418,13 +429,14 @@
       top: auto;
       right: 14px;
       bottom: 10px;
-      font-size: 74px;
+      /* 卓に隠れない大きさ（字の高さは 0.8em）。空きがなければ 0 になって消える */
+      font-size: min(74px, calc((var(--below) - 16px) / 0.8));
     }
     :global([data-theme='hatsu']) .giant {
       top: auto;
       right: 14px;
       bottom: 10px;
-      font-size: 54px;
+      font-size: min(54px, calc(var(--below) - 16px));
       writing-mode: horizontal-tb;
     }
     :global([data-theme='chun']) .giant {
