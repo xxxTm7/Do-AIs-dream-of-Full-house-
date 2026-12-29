@@ -63,8 +63,8 @@
     onStart({ rules: structuredClone(rules), seed, humanSeat, levels: seatLevels });
   }
 
-  /** 並んでいる役満の名前 */
-  let handName = $state('');
+  /** 並んでいる役満の名前と、押して次の役満に替えられるか */
+  let hand = $state({ name: '', tappable: true });
 
   // 左下の数字の列: 選んでいる人数の戦績
   const stats = loadStats();
@@ -153,18 +153,23 @@
 {/snippet}
 
 <div class="screen" class:scroll={!fits} bind:this={screenEl}>
-  <TitleStage onHand={(name) => (handName = name)} />
+  <TitleStage onHand={(name, tappable) => (hand = { name, tappable })} />
 
   <div class="fit" bind:this={fitEl}>
     <main class="panels">
       <section class="hero">
         <div class="heading"><TitleHeading /></div>
         <p class="lead">A.I.は役満の<wbr />夢を見るのか？</p>
-        <!-- 牌の手前の床: 並んでいる役満の名前と、戦績の数字 -->
+        <!-- 牌の手前の床: 並んでいる役満の名前（牌と同じく、押すと次の役満へ。ボタンは TitleStage）と、戦績の数字 -->
         <div class="band">
-          <p class="hand-name" aria-hidden="true">
-            {#key handName}<span transition:fade={{ duration: 500 }}>{handName}</span>{/key}
-          </p>
+          <label class="hand-name" class:tappable={hand.tappable} for="next-hand" aria-hidden="true">
+            {#if hand.tappable}
+              <svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 3v4.5h-4.5" /></svg>
+            {/if}
+            <span class="names">
+              {#key hand.name}<span transition:fade={{ duration: 500 }}>{hand.name}</span>{/key}
+            </span>
+          </label>
           <dl class="figures">
             {#each figures as f (f.label)}
               <div>
@@ -349,14 +354,46 @@
     padding-bottom: calc(24 * var(--u) / var(--s));
   }
   .hand-name {
-    display: grid;
-    margin: 0;
+    position: relative;
+    display: flex;
+    gap: 0.6em;
+    align-items: center;
     font-family: var(--font-poster-ja);
     font-size: calc(0.48 * var(--fig));
     letter-spacing: 0.2em;
     white-space: nowrap;
+    user-select: none;
+    -webkit-user-select: none;
   }
-  .hand-name span {
+  .hand-name.tappable {
+    cursor: pointer;
+  }
+  /* 指で押しやすいよう、字の周りまで押せる範囲を広げる。下は .band の余白の中に収める（はみ出すと画面が縮む） */
+  .hand-name.tappable::before {
+    position: absolute;
+    inset: calc(-22px / var(--s)) calc(-12px / var(--s)) calc(-10px / var(--s));
+    content: '';
+  }
+  @media (hover: hover) {
+    .hand-name.tappable:hover .names {
+      text-decoration: underline;
+      text-underline-offset: 5px;
+    }
+  }
+  .hand-name svg {
+    width: 1.1em;
+    height: 1.1em;
+    margin-block: -0.1em;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+  }
+  .names {
+    display: grid;
+    /* 印ではなく字を、右の数字と同じ線にそろえる */
+    align-self: baseline;
+  }
+  .names span {
     grid-area: 1 / 1;
   }
   .figures {

@@ -79,7 +79,11 @@ export const OPENING: Record<ThemeId, YakumanHand> = {
   ),
 };
 
-/** 開いたときの手の後に、ランダムな役満を流し続ける */
-export function* titleHands(): Generator<TitleHand, never> {
-  for (;;) for (const h of yakumanSequence(9)) yield titleHand(h);
+/** last（開いたときの手）の後に、ランダムな役満を流し続ける。押しても替わらなかったように見えないよう、同じ役は続けない */
+export function* titleHands(last: TitleHand): Generator<TitleHand, never> {
+  for (;;)
+    for (const h of yakumanSequence(9)) {
+      const next = titleHand(h);
+      if (next.name !== last.name) yield (last = next);
+    }
 }

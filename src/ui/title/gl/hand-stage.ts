@@ -5,7 +5,8 @@
  * 構図は幅 1440・高さ 900 の画面で決め、その中の BOX の範囲だけを canvas いっぱいに描く。
  * canvas の縦横比を BOX に合わせておけば、画面の大きさによらず同じ絵になる。長さの単位は牌の幅。
  *
- * しばらくすると、手前から順に牌が列の軸のまわりを 1 回転し、裏を向いた瞬間に表の絵が次の役満に替わる。
+ * しばらくするか、押されると（change）、牌が順に列の軸のまわりを 1 回転し、裏を向いた瞬間に表の絵が
+ * 次の役満に替わる。いつどの牌が回るかは turns.ts が決める。
  */
 import {
   Color,
@@ -29,8 +30,10 @@ import {
 } from 'three';
 import { engrave, engravedFace } from '../../gl/engraving';
 import { installToneCurve, studioEnvironment, type Softbox } from '../../gl/environment';
-import { BACK_T, FRONT_T, SEAM_Z, slabGeometry, TILE_H, TILE_T } from '../../gl/tile-geometry';
-import { BOX, FRAME, HAND_SIZE, ROW, type StagePalette, tileAlong, TURN, TURN_TOTAL, turnAt } from '../stage';
+import { slabGeometry } from '../../gl/tile-geometry';
+import { BACK_T, FRONT_T, SEAM_Z, TILE_H, TILE_T } from '../../gl/tile-size';
+import { BOX, FRAME, HAND_SIZE, ROW, type StagePalette, tileAlong } from '../stage';
+import { AUTO, type Pace, REST, TAP, Turns } from '../turns';
 import { coveGeometry, groundShadow } from './ground-shadow';
 
 /** 壁の奥行きと、床とのつなぎの丸み */
@@ -80,8 +83,11 @@ export interface HandStage {
   resize(width: number, height: number, density: number): void;
   /** ポインタの位置（画面の左上 -1、中央 0、右下 1） */
   point(x: number, y: number): void;
+  /** 動かし始める。動かしている間は、しばらくするとひとりでに次の役満に替わる */
   start(): void;
   stop(): void;
+  /** すぐに次の役満に替える。from 枚目の牌から回り始める。動かしていないときは、回さずに絵だけを替える */
+  change(from: number): void;
   /** 今の姿を 1 枚描く */
   draw(): void;
   dispose(): void;
@@ -89,10 +95,10 @@ export interface HandStage {
 
 export interface HandStageOptions {
   first: StageHand;
-  /** 次の役満。表の絵を先に用意しておくため、回り始める前に呼ぶ */
+  /** 次の役満。表の絵を先に用意しておくため、替わる前に呼ぶ */
   next?: () => StageHand;
-  /** next で受け取った役満に替わり始めた */
-  onTurn?: () => void;
+  /** 最後に next で受け取った役満に替わり始めた */
+  onChange?: () => void;
   /** 手前の牌の表の絵の幅（px） */
   facePx: number;
 }
@@ -281,11 +287,19 @@ export async function createHandStage(
   const now = { x: 0, y: 0 };
   /** 揺れと、役満を替える動きの時計（ミリ秒）。止めている間は進めない */
   let clock = 0;
-  let sinceTurn = 0;
-  let turning = false;
-  /** 次の役満の表の絵（用意できるまで null） */
+  const turns = new Turns<DataTexture>();
+  /** 次の役満の表の絵（用意できるまで null）と、それを作っている処理 */
   let coming: DataTexture[] | null = null;
+  let preparing: Promise<void> | null = null;
+  /** 絵を作れなかったとき（通信が切れたときなど）に、次に試す時刻 */
+  let retryAt = 0;
+  /** 押された牌。次の役満の絵ができしだい、ここから回し始める */
+  let tapped: number | null = null;
   let gone = false;
+
+  const show = (i: number, map: DataTexture) => {
+    tiles[i]!.front.map = map;
+  };
 
   const across = new Vector3(0, 1, 0).cross(KEY_FROM).normalize();
   const from = new Vector3();
@@ -300,9 +314,10 @@ export async function createHandStage(
       .addScaledVector(across, now.x * 0.1)
       .normalize();
     lamp.position.copy(aim).addScaledVector(from, KEY_DISTANCE);
+    const turned = turns.step(clock, show);
     tiles.forEach(({ tile }, i) => {
       // 後ろへ 1 回転。角が床に当たらない高さまで中心を上げる
-      const a = turning ? -turnAt(i, sinceTurn) * Math.PI * 2 : 0;
+      const a = -turned[i]! * Math.PI * 2;
       const cos = Math.cos(a);
       const sin = Math.sin(a);
       const y = (TILE_H * Math.abs(cos) + TILE_T * Math.abs(sin)) / 2;
@@ -311,54 +326,54 @@ export async function createHandStage(
       tile.rotation.x = a;
       tile.position.y = y;
     });
-    shadow.set(from, turning);
+    shadow.set(from, clock < turns.end);
   }
 
-  /** 次の役満の絵を、1 コマに 1 枚ずつ作る */
-  async function prepare(): Promise<void> {
-    if (!o.next) return;
+  /** 次の役満の絵を作る。描くのを長く止めないよう、数ミリ秒ごとに次のコマを待つ */
+  async function makeNext(): Promise<void> {
+    if (!o.next || coming) return;
     const hand = o.next();
     const list: DataTexture[] = [];
+    let began = performance.now();
     for (let i = 0; i < HAND_SIZE; i++) {
       list.push(await faceOf(hand.faces[i] ?? null, i));
+      if (performance.now() - began > 5) {
+        await new Promise(requestAnimationFrame);
+        began = performance.now();
+      }
       if (gone) return;
-      await new Promise(requestAnimationFrame);
     }
     coming = list;
   }
-  /** 使い終わった絵を捨てる */
-  function tidy(): void {
-    const used = new Set(tiles.map(({ front }) => front.map));
+  const prepare = () =>
+    (preparing ??= makeNext()
+      .catch(() => {
+        retryAt = clock + REST;
+        tapped = null;
+      })
+      .finally(() => (preparing = null)));
+
+  /** 用意した役満に替える */
+  function turnTo(next: DataTexture[], pace: Pace): void {
+    if (raf) turns.start(next, tapped ?? 0, pace, clock);
+    else next.forEach((map, i) => show(i, map));
+    coming = tapped = null;
+    // 出ている絵とこれから出す絵のほかは捨てる
+    const used = new Set([...tiles.map(({ front }) => front.map), ...turns.pending()]);
     for (const [key, tex] of faces) {
       if (used.has(tex)) continue;
       tex.dispose();
       faces.delete(key);
     }
+    o.onChange?.();
   }
 
   function advance(dt: number): void {
     clock += dt;
-    sinceTurn += dt;
-    if (!turning) {
-      if (sinceTurn >= TURN.rest && coming) {
-        turning = true;
-        sinceTurn = 0;
-        o.onTurn?.();
-      }
-      return;
-    }
-    if (coming) {
-      tiles.forEach(({ front }, i) => {
-        if (turnAt(i, sinceTurn) >= 0.5) front.map = coming![i]!;
-      });
-    }
-    if (sinceTurn >= TURN_TOTAL) {
-      turning = false;
-      sinceTurn = 0;
-      coming = null;
-      tidy();
-      void prepare();
-    }
+    if (coming && tapped !== null) turnTo(coming, TAP);
+    else if (coming && clock >= turns.end + REST) turnTo(coming, AUTO);
+    // 絵を作る手間で回転がかくつかないよう、次の絵は回り終えてから作る。続けて押されたときは待たずに作る
+    if (!coming && (tapped !== null || clock >= Math.max(turns.end, retryAt))) void prepare();
   }
 
   pose();
@@ -371,7 +386,8 @@ export async function createHandStage(
     raf = requestAnimationFrame(frame);
     const dt = t - last;
     // ゆっくりした揺れだけのときは 1 秒に 30 枚で足りる
-    const lively = turning || Math.abs(goal.x - now.x) + Math.abs(goal.y - now.y) > 0.004;
+    const still = Math.abs(goal.x - now.x) + Math.abs(goal.y - now.y) < 0.004;
+    const lively = !still || tapped !== null || clock < turns.end;
     if (!lively && dt < 30) return;
     last = t;
     const step = Math.min(dt, 100);
@@ -398,11 +414,20 @@ export async function createHandStage(
       if (raf) return;
       last = performance.now();
       raf = requestAnimationFrame(frame);
-      if (!coming && !turning) void prepare();
     },
     stop() {
       cancelAnimationFrame(raf);
       raf = 0;
+    },
+    async change(from) {
+      tapped = from;
+      if (raf) return;
+      await prepare();
+      if (!coming || gone) return;
+      turnTo(coming, TAP);
+      pose();
+      draw();
+      void prepare();
     },
     dispose() {
       gone = true;

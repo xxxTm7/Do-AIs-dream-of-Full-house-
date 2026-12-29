@@ -17,7 +17,7 @@ import {
   Vector3,
   Vector4,
 } from 'three';
-import { TILE_H, TILE_T } from '../../gl/tile-geometry';
+import { TILE_H, TILE_T } from '../../gl/tile-size';
 import { HAND_SIZE, PITCH, tileAlong } from '../stage';
 
 /** 床から壁へなだらかにつながる面。床は y = 0、壁は z = wall、つなぎの丸みは高さ up・奥行き out */
