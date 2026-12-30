@@ -32,7 +32,7 @@ import { engrave, engravedFace } from '../../gl/engraving';
 import { installToneCurve, studioEnvironment, type Softbox } from '../../gl/environment';
 import { slabGeometry } from '../../gl/tile-geometry';
 import { BACK_T, FRONT_T, SEAM_Z, TILE_H, TILE_T } from '../../gl/tile-size';
-import { BOX, FRAME, HAND_SIZE, ROW, type StagePalette, tileAlong } from '../stage';
+import { BOX, FRAME, HAND_SIZE, ROW, sizeAt, type StagePalette, tileAlong } from '../stage';
 import { AUTO, type Pace, REST, TAP, Turns } from '../turns';
 import { coveGeometry, groundShadow } from './ground-shadow';
 
@@ -41,21 +41,22 @@ const WALL = -15.5;
 const COVE = { up: 1.6, out: 4 };
 
 /** 明かりの向き（右上の手前。牌の表がこちらを向いている）と、列からの距離、見かけの半径（ラジアン） */
-const KEY_FROM = new Vector3(0.42, 0.56, 0.72).normalize();
-const KEY_DISTANCE = 11;
+const KEY_FROM = new Vector3(0.34, 0.56, 0.76).normalize();
+const KEY_DISTANCE = 13;
 const KEY_SPREAD = 0.11;
-/** 明かりを向ける所（列に沿った位置） */
-const KEY_AIM = 2.4;
+/** 明かりを向ける所（列に沿った位置）。奥の牌が暗く沈まないよう、手前から 5 枚目の辺りに向ける */
+const KEY_AIM = 4.4;
 /** 左の手前から当てる弱い光の、主な明かりに対する強さ */
-const CARD = 0.24;
+const CARD = 0.42;
 
 /**
- * 牌に映り込む部屋。視点から見て、表の面には右奥が、手前の側面には左が、上の面には奥の壁が映る。
- * 1 つめが主な明かり。2 つめの細い面は、表の面を縦に横切る淡い艶になる
+ * 牌に映り込む部屋。視点から見て、表の面には右の低い所が、手前の側面には左奥が、上の面には奥の壁が映る。
+ * 1 つめが主な明かり。2 つめの細い面は、手前の牌の表の上の方に淡い艶を入れる。
+ * 絵柄が白くかすまないよう、表の面に映る所にはほかに明るい面を置かない
  */
 const DARK_ROOM = (lamp: string): Softbox[] => [
   { size: [7, 5], at: [6, 9, 5], color: lamp, power: 9 },
-  { size: [1.7, 12], at: [11.4, 3.4, -3.6], color: lamp, power: 6 },
+  { size: [1.7, 12], at: [11.5, 3.6, 3.5], color: lamp, power: 6 },
   { size: [9, 9], at: [8.4, 3, -8.6], color: lamp, power: 1.1 },
   { size: [26, 5], at: [0, 3, -13], color: lamp, power: 1.3 },
   { size: [3, 12], at: [-11, 2, 3.4], color: lamp, power: 2.4 },
@@ -63,15 +64,16 @@ const DARK_ROOM = (lamp: string): Softbox[] => [
 const BRIGHT_ROOM = (lamp: string): Softbox[] => [
   { size: [30, 20], at: [0, 9, 4], color: '#ffffff', power: 1.1 },
   { size: [9, 9], at: [7, 7, 6], color: lamp, power: 6 },
-  { size: [1.7, 12], at: [11.4, 3.4, -3.6], color: '#ffffff', power: 4 },
+  { size: [1.7, 12], at: [11.5, 3.6, 3.5], color: '#ffffff', power: 4 },
   { size: [9, 9], at: [8.4, 3, -8.6], color: '#ffffff', power: 1.2 },
   { size: [26, 5], at: [0, 3, -13], color: '#ffffff', power: 1.4 },
   { size: [3, 12], at: [-11, 1, 3.4], color: '#ffffff', power: 2 },
   { size: [30, 6], at: [0, -8, 4], color: '#ffffff', power: 0.7 },
 ];
 
-/** 表の絵の幅（px）。手前の牌ほど大きく映る */
-const FACE_PX = (i: number, scale: number) => Math.round(Math.max(96, scale / (1 + 0.21 * i)) / 32) * 32;
+/** 表の絵の幅（px）。near は手前の牌の幅。奥の牌は小さく写るので、その分だけ小さくする */
+const FACE_PX = (i: number, near: number) =>
+  Math.round(Math.max(96, (near * sizeAt(tileAlong(i))) / ROW.scale) / 32) * 32;
 
 /** 役満の 1 手。faces は牌の画像の URL（手前から奥へ。null は白） */
 export interface StageHand {
@@ -137,6 +139,12 @@ const PLACED_SHADE = `#include <aomap_fragment>
 	#endif
 }`;
 
+/**
+ * 面の向き。角の丸みの縁では画素の中心が三角形の外に出ることがあり、そのままだと外へ延ばした向きで
+ * 計算されて、縁に沿って暗い点が並ぶ。三角形の中の点で求めさせる
+ */
+const EDGE_NORMAL = 'centroid varying vec3 vNormal;';
+
 /** 1 枚の牌の回転と位置（材質と影で共有する）: cos, sin, 中心の高さ, あるか */
 type Spin = Vector4;
 const NOBODY: Spin = new Vector4(1, 0, 0, 0);
@@ -172,8 +180,8 @@ export async function createHandStage(
   function look(dx: number, dy: number): void {
     const { corner, center, scale, eye } = ROW;
     camera.position.set((center.x - corner.x) / scale + dx, (corner.y - center.y) / scale + dy, eye);
-    // 手前から 3 枚目の辺りが動かないように、写す範囲を合わせてずらす
-    const hold = focal / (eye + 2.2);
+    // 手前から 3 枚目が動かないように、写す範囲を合わせてずらす
+    const hold = sizeAt(tileAlong(2));
     camera.setViewOffset(
       FRAME.w,
       FRAME.h,
@@ -231,9 +239,11 @@ export async function createHandStage(
           '#include <common>',
           '#include <common>\nvarying vec3 vSpot;\nvarying vec2 vSection;\nuniform vec4 uSelf;',
         )
+        .replace('#include <normal_pars_vertex>', EDGE_NORMAL)
         .replace('#include <begin_vertex>', PLACED_VERTEX);
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', PLACED_PARS)
+        .replace('#include <normal_pars_fragment>', EDGE_NORMAL)
         .replace('#include <lights_fragment_begin>', PLACED_LIGHT)
         .replace('#include <aomap_fragment>', PLACED_SHADE);
       if (params.map) engrave(sh);
@@ -305,9 +315,10 @@ export async function createHandStage(
   const from = new Vector3();
   function pose(): void {
     const t = clock / 1000;
+    // 視点の動く幅は、牌までの奥行きに対する割合で決める（見る向きで 2 度ほどの揺れと、ポインタに付いて動く 3 度ほど）
     look(
-      0.13 * Math.sin((t / 19) * Math.PI * 2) + now.x * 0.2,
-      0.05 * Math.sin((t / 13) * Math.PI * 2) - now.y * 0.09,
+      ROW.eye * (0.03 * Math.sin((t / 19) * Math.PI * 2) + now.x * 0.045),
+      ROW.eye * (0.011 * Math.sin((t / 13) * Math.PI * 2) - now.y * 0.02),
     );
     from
       .copy(KEY_FROM)
