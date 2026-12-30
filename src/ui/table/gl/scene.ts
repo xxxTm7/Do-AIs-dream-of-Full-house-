@@ -49,6 +49,7 @@ import { RIM_RATIO } from '../tilt';
 import { slotAt, type StickSpec, type TileSpec } from './collect';
 import { arcStrip, endOf, flatStrip, frameGeometry } from './frame-geometry';
 import { castCanvas, feltCanvas, stickCanvas } from './table-art';
+import { ivoryTint, symbolTint } from './tile-tint';
 import { easeOut, type Motion } from '../board-motion';
 import type { TablePalette } from '../../theme/themes';
 
@@ -534,9 +535,6 @@ export function createTableScene(
   const q = new Quaternion();
   const v = new Vector3();
   const one = new Vector3(1, 1, 1);
-  const DIM = new Color(0.66, 0.66, 0.7);
-  const DORA = new Color(1.06, 0.96, 0.74);
-  const WHITE = new Color(1, 1, 1);
 
   /** 牌 1 枚の向き（局所座標: x が幅、y が上辺の向き、z が表の向き）と中心 */
   function tileMatrix(t: TileSpec, out: Matrix4): void {
@@ -805,8 +803,7 @@ export function createTableScene(
       backMesh.setMatrixAt(n, part.premultiply(m4));
       part.makeTranslation(0, 0, SEAM_Z);
       frontMesh.setMatrixAt(n, part.premultiply(m4));
-      // 暗くする牌・ドラの色は、象牙色の層に掛ける
-      frontMesh.setColorAt(n, t.dim ? DIM : t.dora ? DORA : WHITE);
+      frontMesh.setColorAt(n, ivoryTint(t));
       n++;
       if (!t.upper) contacts = placeContact(t, m4, contacts);
       if (t.down || t.face === 'back') continue;
@@ -816,7 +813,7 @@ export function createTableScene(
       if (i >= mesh.instanceMatrix.count) continue;
       part.makeTranslation(0, 0, TILE_T / 2 + 0.004);
       mesh.setMatrixAt(i, part.premultiply(m4));
-      mesh.setColorAt(i, t.dim ? DIM : WHITE);
+      mesh.setColorAt(i, symbolTint(t));
       counts.set(t.face, i + 1);
       if (t.last) {
         part.makeTranslation(0, 0, TILE_T / 2 + 0.01);
