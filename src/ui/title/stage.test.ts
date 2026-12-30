@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { TILE_H, TILE_T } from '../gl/tile-size';
-import { BOX, HAND_SIZE, OUTLINE, PITCH, project, ROW, tileAlong, tileAt, WIN_GAP } from './stage';
+import { BOX, HAND_SIZE, OUTLINE, PITCH, project, ROW, sizeAt, tileAlong, tileAt, WIN_GAP } from './stage';
 
 const TILES = Array.from({ length: HAND_SIZE }, (_, i) => i);
 
@@ -8,6 +8,19 @@ describe('タイトルの 14 枚の並び', () => {
   it('13 枚は等間隔に並び、和了牌だけ離れる', () => {
     for (let i = 1; i < HAND_SIZE - 1; i++) expect(tileAlong(i) - tileAlong(i - 1)).toBeCloseTo(PITCH);
     expect(tileAlong(HAND_SIZE - 1) - tileAlong(HAND_SIZE - 2)).toBeCloseTo(PITCH + WIN_GAP);
+  });
+});
+
+describe('牌の見え方', () => {
+  const wide = (i: number) => project(tileAlong(i) + 0.5, 0, 0).x - project(tileAlong(i) - 0.5, 0, 0).x;
+  const tall = (i: number) => project(tileAlong(i), 0, 0).y - project(tileAlong(i), TILE_H, 0).y;
+
+  it('いちばん奥の牌まで、正面から見たときの半分より広く見える', () => {
+    for (const i of TILES) expect((wide(i) * TILE_H) / tall(i)).toBeGreaterThan(0.5);
+  });
+
+  it('奥の牌ほど小さく写る割合が、画面での高さと合う', () => {
+    for (const i of TILES) expect(sizeAt(tileAlong(i)) * TILE_H).toBeCloseTo(tall(i));
   });
 });
 
@@ -47,10 +60,11 @@ describe('押せる範囲の輪郭', () => {
           for (const deep of [0, TILE_T]) expect(inside(project(tileAlong(i) + side, up, deep))).toBe(true);
   });
 
-  it('見出しの下に離れて置いた、牌を描く範囲からはみ出さない', () => {
+  it('見出しの下に離れて置いた、牌を描く範囲からはみ出さない。右の列にもかからない', () => {
+    // 幅 1440 の画面で、左の列は 84 から 965 まで（Title.svelte）
     for (const { x, y } of OUTLINE) {
       expect(x).toBeGreaterThanOrEqual(BOX.x);
-      expect(x).toBeLessThanOrEqual(BOX.x + BOX.w);
+      expect(x).toBeLessThanOrEqual(965);
       expect(y).toBeGreaterThanOrEqual(BOX.y);
       expect(y).toBeLessThanOrEqual(BOX.y + BOX.h);
     }

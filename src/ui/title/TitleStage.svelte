@@ -34,11 +34,12 @@
 
   /**
    * CSS の 1 px を何画素で描くか。彫りの縁の細い照りがぎざぎざに見えないよう、画素の粗い画面でも 2 倍で描いて縮める。
+   * 牌の小さいスマホでは、奥の牌の細い線がつぶれないよう、画面の画素の数に合わせる。
    * 大きな画面では、描く画素が多くなりすぎない所で止める
    */
   function density(): number {
     const area = Math.max(1, canvas.clientWidth * canvas.clientHeight);
-    return Math.min(2, Math.max(1, Math.sqrt(MAX_PIXELS / area)));
+    return Math.min(Math.max(2, devicePixelRatio), Math.max(1, Math.sqrt(MAX_PIXELS / area)));
   }
   function fit(): void {
     stage?.resize(canvas.clientWidth, canvas.clientHeight, density());

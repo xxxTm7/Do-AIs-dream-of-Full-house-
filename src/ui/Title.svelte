@@ -785,19 +785,23 @@
       line-height: 1;
     }
   }
-  /* 縦長: 上に見出しと牌、下に対局の準備。上の段は、見出しを画面の幅いっぱいにした高さか、画面の 57% まで */
+  /* 縦長: 上に見出しと牌、下に対局の準備。上の段は、見出しと牌を画面の幅いっぱいにした高さか、画面の 57% まで */
   @media (orientation: portrait) {
     .screen {
       --side: 0px;
       --view-h: 100dvh;
-      --u: min(var(--hero-w) / 881, (0.57 * var(--view-h) - 80px) / 775);
+      --u: min(var(--hero-w) / 881, (0.57 * var(--view-h) - 88px) / 669, (0.57 * var(--view-h) - 48px) / 759);
       --indent: 0px;
       --h: min((var(--hero-w) - 2 * var(--pad-x)) / 4.66, 169 * var(--u));
-      --head-y: calc(12px + 0.1 * var(--h));
       --lead: 15px;
       --lead-gap: 10px;
-      --stage-y: calc(var(--head-y) + 2.49 * var(--h) + 36px - 75 * var(--u));
-      --hero-h: calc(var(--stage-y) + 412 * var(--u) + 32px);
+      /* 見出しの下端から牌を描く範囲の上端まで。右上がりの列が、副題の右の端にも見出しの右下にもかからない所まで上げる */
+      --rise: max(40px - 151 * var(--u), -65 * var(--u));
+      /* 上の段が画面の 54% に足りない分は、見出しの上・見出しと牌の間・牌の下に分ける */
+      --spare: max(0px, 0.54 * var(--view-h) - (48px + 2.59 * var(--h) + var(--rise) + 386 * var(--u)));
+      --head-y: calc(12px + 0.1 * var(--h) + 0.25 * var(--spare));
+      --stage-y: calc(var(--head-y) + 2.49 * var(--h) + var(--rise) + 0.4 * var(--spare));
+      --hero-h: calc(var(--stage-y) + 386 * var(--u) + 36px + 0.35 * var(--spare));
     }
     .panels {
       grid-template-columns: minmax(0, 1fr);
@@ -819,14 +823,20 @@
       height: var(--view-h);
     }
   }
-  /* 背の低い縦長（アドレス欄が出ているスマホなど）: 役の名前と戦績の数字を省き、上の段を画面の 52% にする */
+  /*
+   * 背の低い縦長（アドレス欄が出ているスマホなど）: 役の名前と戦績の数字を省き、上の段を画面の 52% にする。
+   * 牌が小さくなりすぎないよう、列を先に画面の幅いっぱいにとり、見出しは残りの高さに合わせる
+   */
   @media (orientation: portrait) and (max-height: 760px) {
     .screen {
-      --u: min(var(--hero-w) / 881, (0.52 * var(--view-h) - 48px) / 784);
+      --room: calc(0.52 * var(--view-h) - 54px);
+      --u: min(var(--hero-w) / 881, var(--room) / 584);
+      --h: min((var(--hero-w) - 2 * var(--pad-x)) / 4.66, (var(--room) - 221 * var(--u)) / 2.59);
       --lead: 12px;
       --lead-gap: 4px;
-      --stage-y: calc(var(--head-y) + 2.49 * var(--h) + 26px - 66 * var(--u));
-      --hero-h: calc(var(--stage-y) + 412 * var(--u) + 10px);
+      --spare: 0px;
+      --rise: calc(30px - 165 * var(--u));
+      --hero-h: calc(var(--stage-y) + 386 * var(--u) + 12px);
     }
     .band {
       display: none;
