@@ -23,7 +23,7 @@ export function wallLayout(view: PlayerView): WallStack[][] {
   return buildWall(view).sides;
 }
 
-/** 王牌の幢。嶺上牌の側から順に並べる（ドラ表示牌は嶺上牌の幢の次から） */
+/** 王牌の幢。切れ目に接する嶺上牌の幢から海底の側へ順に並べる（ドラ表示牌は嶺上牌の幢の次から） */
 export function deadWallStacks(view: PlayerView): WallStack[] {
   return buildWall(view).dead;
 }
@@ -78,15 +78,16 @@ function buildWall(view: PlayerView): { sides: WallStack[][]; dead: WallStack[] 
     if (i % 2 === 0) s.top = true;
     else s.bottom = true;
   }
-  // 王牌（切れ目の手前の幢）。ドラ表示牌は嶺上牌の幢の次から
-  for (let k = 0; k < deadStacks; k++) {
-    const s = at(start - deadStacks + k);
+  // 王牌（切れ目の手前の幢）。切れ目に接する幢から海底の側へ順に並べる。
+  // 作法（最高位戦 競技規定 第12条・WRC Rules 2022 7.5/8.13）: 嶺上牌は切れ目の側の端の幢から
+  // 上段→下段の順に取り、ドラ表示牌はその端から3幢目の上段、槓ドラは海底の側へ進む
+  for (let j = 0; j < deadStacks; j++) {
+    const s = at(start - 1 - j);
     s.top = true;
     s.bottom = true;
     s.dead = true;
     dead.push(s);
   }
-  // 嶺上牌は王牌の端（山の最後に接する幢）の上段から順に取る
   const rinshanStacks = view.rules.rinshanCount / 2;
   for (let d = 0; d < Math.min(rinshanDraws, rinshanStacks * 2); d++) {
     const s = dead[Math.floor(d / 2)]!;
@@ -94,7 +95,7 @@ function buildWall(view: PlayerView): { sides: WallStack[][]; dead: WallStack[] 
     else s.bottom = false;
   }
   r.doraIndicators.forEach((tile, i) => {
-    at(start - deadStacks + rinshanStacks + i).indicator = tile;
+    dead[rinshanStacks + i]!.indicator = tile;
   });
   return { sides, dead };
 }

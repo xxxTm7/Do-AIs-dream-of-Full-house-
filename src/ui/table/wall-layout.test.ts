@@ -58,6 +58,23 @@ describe('牌山の表示', () => {
     expect(deadWallStacks(kan2)[0]).toMatchObject({ top: false, bottom: false });
   });
 
+  it.each([
+    ['四麻', STANDARD_4P],
+    ['三麻', STANDARD_3P],
+  ])('%s: 嶺上牌の幢は切れ目（配牌を取り始めた側）に接し、反対の端は山の最後に接する', (_, rules) => {
+    const s = apply(newGame(rules, 'wall'), { by: 'system', act: { type: 'startRound' } }).state;
+    const v = toPlayerView(s, 0);
+    const byRing = new Map(wallLayout(v).flat().map((x) => [x.ring, x]));
+    const ringSize = byRing.size;
+    const dead = deadWallStacks(v);
+    const next = (ring: number, d: number) => byRing.get((((ring + d) % ringSize) + ringSize) % ringSize)!;
+    // 切れ目の先は配牌で取られて空、王牌の反対の端の隣は山の最後（まだ残っている）
+    expect(next(dead[0]!.ring, 1)).toMatchObject({ top: false, bottom: false, dead: false });
+    expect(next(dead.at(-1)!.ring, -1)).toMatchObject({ top: true, bottom: true, dead: false });
+    // 王牌は輪の上で切れ目から逆向きに続く
+    dead.forEach((x, j) => expect(x.ring).toBe(next(dead[0]!.ring, -j).ring));
+  });
+
   it('幢ごとに輪の通し番号が付き、重ならない', () => {
     const s = apply(newGame(STANDARD_4P, 'wall'), { by: 'system', act: { type: 'startRound' } }).state;
     const rings = wallLayout(toPlayerView(s, 0))
