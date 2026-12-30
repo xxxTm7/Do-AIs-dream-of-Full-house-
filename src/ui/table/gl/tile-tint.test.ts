@@ -17,10 +17,11 @@ describe('立体の牌の表に掛ける色', () => {
     expect(yellow(dora) - yellow(other)).toBeGreaterThan(0.25);
   });
 
+  // 明かりの当たる面は階調を圧縮して描くので、半分より明るい色では画面でほとんど差が出ない
   it.each([
     ['ドラ', true],
     ['ドラでない牌', false],
-  ])('%sも、ツモ切りは手出しより暗い', (_, dora) => {
-    expect(luma(ivoryTint({ dim: true, dora }))).toBeLessThan(0.8 * luma(ivoryTint({ dim: false, dora })));
+  ])('%sも、ツモ切りの明るさは手出しの半分より低い', (_, dora) => {
+    expect(luma(ivoryTint({ dim: true, dora }))).toBeLessThan(0.5 * luma(ivoryTint({ dim: false, dora })));
   });
 });

@@ -747,6 +747,7 @@ export function createTableScene(
       ghostFront.setMatrixAt(ghosts, part.premultiply(mat));
       setFade(ghostBack, ghosts, alpha);
       setFade(ghostFront, ghosts, alpha);
+      ghostFront.setColorAt(ghosts, ivoryTint(t));
       ghosts++;
       if (t.down || t.face === 'back') return;
       const gm = ghostFaces.get(t.face);
@@ -755,6 +756,7 @@ export function createTableScene(
       part.makeTranslation(0, 0, TILE_T / 2 + 0.004);
       gm.setMatrixAt(i, part.premultiply(mat));
       setFade(gm, i, alpha);
+      gm.setColorAt(i, symbolTint(t));
       ghostCounts.set(t.face, i + 1);
     };
     const gm4 = new Matrix4();
@@ -837,12 +839,14 @@ export function createTableScene(
     for (const g of [ghostBack, ghostFront]) {
       g.visible = ghosts > 0;
       g.instanceMatrix.needsUpdate = true;
+      if (g.instanceColor) g.instanceColor.needsUpdate = true;
       g.geometry.getAttribute('aOpacity').needsUpdate = true;
     }
     for (const [name, g] of ghostFaces) {
       g.count = ghostCounts.get(name) ?? 0;
       g.visible = g.count > 0;
       g.instanceMatrix.needsUpdate = true;
+      if (g.instanceColor) g.instanceColor.needsUpdate = true;
       g.geometry.getAttribute('aOpacity').needsUpdate = true;
     }
     backMesh.count = n;
