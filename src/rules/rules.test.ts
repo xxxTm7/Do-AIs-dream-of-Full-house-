@@ -45,6 +45,14 @@ describe('ルール設定', () => {
     ).toContain('版');
   });
 
+  it('項目が増える前の版で書き出したファイルは、足りない項目を標準の値で補って読む', () => {
+    const r = setPath(setPath(STANDARD_3P, 'minHan', 2), 'sanma.tsumoLoss', false);
+    const file = JSON.parse(exportRulesJson(r)) as { rules: Record<string, unknown> };
+    delete file.rules['kuitan'];
+    file.rules['sanma'] = { tsumoLoss: false };
+    expect(importRulesJson(JSON.stringify(file)).rules).toEqual(r);
+  });
+
   it('setPath は元のルールを変更しない', () => {
     const r = setPath(STANDARD_4P, 'pao.daisangen', false);
     expect(r.pao.daisangen).toBe(false);

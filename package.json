@@ -15,7 +15,8 @@
     "format": "prettier --write .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "selfplay": "tsx scripts/selfplay.ts"
+    "selfplay": "tsx scripts/selfplay.ts",
+    "storage:sample": "tsx scripts/storage-sample.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

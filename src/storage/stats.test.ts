@@ -60,3 +60,37 @@ describe('戦績の対局ごとの記録', () => {
     expect(loadStats().p4.games).toBe(RECENT_MAX + 5);
   });
 });
+
+describe('戦績を更新の後も残す', () => {
+  it('足りない項目と読めない項目だけ 0 から始め、残りは引き継ぐ', () => {
+    const p4: Record<string, unknown> = { ...old(4) };
+    delete p4['bestWin'];
+    store.set(KEY, JSON.stringify({ version: 1, p4, p3: { ...old(3), riichi: 'x' } }));
+    expect(loadStats().p4).toEqual({ ...old(4), bestWin: 0, recent: [] });
+    expect(loadStats().p3).toEqual({ ...old(3), riichi: 0, recent: [] });
+  });
+
+  it('片方の人数の記録が読めなくても、もう片方は残る', () => {
+    store.set(KEY, JSON.stringify({ version: 1, p4: old(4) }));
+    expect(loadStats().p4.games).toBe(2);
+    expect(loadStats().p3.games).toBe(0);
+  });
+
+  it('この版が知らない項目は、対局を加えて保存しても消さない', () => {
+    store.set(KEY, JSON.stringify({ version: 1, p4: { ...old(4), added: 5 }, p3: old(3), added: 6 }));
+    recordGame(ended(0, 10), [], 0, 1);
+    const raw = JSON.parse(store.get(KEY)!) as { p4: object };
+    expect(raw).toMatchObject({ added: 6, p4: { added: 5, games: 3 }, p3: { games: 2 } });
+  });
+
+  it('大きくなった記録も読み捨てない', () => {
+    const recent = Array.from({ length: 100 }, (_, at) => ({
+      rank: 0,
+      points: 1,
+      at,
+      note: 'x'.repeat(1000),
+    }));
+    store.set(KEY, JSON.stringify({ version: 1, p4: { ...old(4), recent }, p3: old(3) }));
+    expect(loadStats().p4.recent).toHaveLength(100);
+  });
+});

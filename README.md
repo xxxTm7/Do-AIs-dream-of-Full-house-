@@ -29,6 +29,7 @@ npm run lint       # Lint
 npm run build      # 本番ビルド（dist/）
 npm run selfplay -- --games 1000 --players 4 --length tonpuu   # AI 同士の自動対局と検査
 npm run selfplay -- --games 100 --players 4 --levels miai,advanced,advanced,advanced   # Miai と従来の上級
+npm run storage:sample -- pr43   # 保存データの見本を足す（docs/design.md の「保存データ」）
 ```
 
 上級の AI（Miai）の重みは `npm run dev`・`npm run build` の前に `scripts/fetch-miai-models.mjs` が GitHub の release から取得し、SHA-256 を確かめて `public/miai/` に 20MiB ずつ分けて置く（どちらも Git の管理外）。

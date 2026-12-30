@@ -1,5 +1,7 @@
 import type { Action } from '../engine/actions';
 import type { GameState, Seat } from '../engine/state';
+import { isPlainObject } from '../rules/validate';
+import { mergeJson, readJson, removeKey } from './store';
 
 const KEY = 'daidfh.stats.v1';
 
@@ -63,46 +65,29 @@ const isRecord = (x: unknown, players: number): x is GameRecord => {
   );
 };
 
-/** 古い形式（recent なし）は空の履歴として読む。壊れた項目は捨てる */
-function withRecent(s: PlayerStats, players: number): PlayerStats {
-  const raw = (s as { recent?: unknown }).recent;
-  const recent = Array.isArray(raw) ? raw.filter((r) => isRecord(r, players)).slice(-RECENT_MAX) : [];
-  return { ...s, recent };
+const isNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+
+/** 読める項目だけを取り、足りない・読めない項目は空から始める。項目が増えても、それまでの戦績は残る */
+function restore(x: unknown, players: 3 | 4): PlayerStats {
+  const s = empty(players);
+  if (!isPlainObject(x)) return s;
+  // 数の項目は empty から拾う（項目を足したときに、ここへ書き足し忘れて毎回 0 に戻ることがないように）
+  const counts = Object.entries(s).filter(([k, v]) => isNumber(v) && isNumber(x[k]));
+  Object.assign(s, Object.fromEntries(counts.map(([k]) => [k, x[k]])));
+  const { ranks, recent } = x;
+  if (Array.isArray(ranks) && ranks.length === players && ranks.every(isNumber)) s.ranks = [...ranks];
+  if (Array.isArray(recent)) s.recent = recent.filter((r) => isRecord(r, players)).slice(-RECENT_MAX);
+  return s;
 }
 
-const isStats = (x: unknown, players: number): x is PlayerStats => {
-  if (typeof x !== 'object' || x === null) return false;
-  const s = x as Record<string, unknown>;
-  const nums = ['games', 'points', 'rounds', 'wins', 'dealIns', 'riichi', 'bestWin'];
-  return (
-    nums.every((k) => typeof s[k] === 'number' && Number.isFinite(s[k])) &&
-    Array.isArray(s['ranks']) &&
-    s['ranks'].length === players &&
-    s['ranks'].every((v) => typeof v === 'number' && Number.isFinite(v))
-  );
-};
-
 export function loadStats(): AllStats {
-  try {
-    const raw = globalThis.localStorage?.getItem(KEY);
-    if (raw && raw.length < 60_000) {
-      const x = JSON.parse(raw) as Record<string, unknown>;
-      if (x['version'] === 1 && isStats(x['p4'], 4) && isStats(x['p3'], 3)) {
-        return { version: 1, p4: withRecent(x['p4'], 4), p3: withRecent(x['p3'], 3) };
-      }
-    }
-  } catch {
-    /* 読めなければ空から */
-  }
-  return { version: 1, p4: empty(4), p3: empty(3) };
+  const x = readJson(KEY);
+  const saved = isPlainObject(x) ? x : {};
+  return { version: 1, p4: restore(saved['p4'], 4), p3: restore(saved['p3'], 3) };
 }
 
 export function clearStats(): void {
-  try {
-    globalThis.localStorage?.removeItem(KEY);
-  } catch {
-    /* 無視 */
-  }
+  removeKey(KEY);
 }
 
 /** 終局した対局を戦績に加える */
@@ -136,10 +121,6 @@ export function recordGame(
   s.riichi += actions.filter(
     (a) => a.by === seat && a.act.type === 'discard' && a.act.riichi === true,
   ).length;
-  try {
-    globalThis.localStorage?.setItem(KEY, JSON.stringify(all));
-  } catch {
-    /* 保存できなくても続ける */
-  }
+  mergeJson(KEY, all);
   return all;
 }

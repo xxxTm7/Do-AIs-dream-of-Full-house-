@@ -30,7 +30,7 @@ AI(Web Worker) ──┼─ PlayerView・合法手 ─▶ runner ─ Action ─�
 - `runner/`: 対局進行。`pending` を読み、該当席の Player に `PlayerView` と合法手を渡し、返った Action が合法手に含まれるか検証してから engine に渡す。将来オンライン化するときは runner と engine をサーバーに移す
 - `ai/`: Web Worker 上で動く。受け取るのは `PlayerView`（その席から見える情報）だけで、GameState への参照を持たない
 - `rules/`: `RuleConfig` 型・プリセット・バリデーション
-- `storage/`: localStorage ラッパ（名前空間とスキーマ版数付き）
+- `storage/`: localStorage の読み書き。鍵に名前空間とスキーマの版数を付ける（決まりは「保存データ」）
 - `ui/`, `assets/`: 画面・演出・牌SVG・効果音
 
 ### 牌の表現
@@ -56,6 +56,36 @@ AI(Web Worker) ──┼─ PlayerView・合法手 ─▶ runner ─ Action ─�
 - AI の思考は計算量（シャンテン数の評価回数）で打ち切る。500ms の壁時計制限は安全装置のみ（Worker の起動待ちは含めない）。打ち切りや時間切れは牌譜の `notes` に記録する
 - 上級は Miai（Mikiri の WebAssembly 版と Miai の重み。2026-12-19 作成者の決定で従来の上級から置き換え、AI の初期値も上級×3 にした）。Miai は対局の流れを自分で追うので、runner は行動のたびに各席へ伏せたイベントと視点を渡す（`Player.observe`）。`src/ai/miai/mjai.ts` がイベントを MJAI 形式にし、Worker（`src/ai/miai/worker.ts`）の Mikiri に席ごとのセッションで送る。判断は Miai の候補を確率の高い順に見て、最初に合法手と一致したもの。読み込みの失敗・エンジンのエラー・合法手のない場面（ルールの違い）・アガリやめは従来の上級 AI が代打ちし、牌譜の `notes` に記録する。Miai の思考は打ち切らない（1 フレーム約 0.1 秒で、全イベントが 1 フレーム）
 - 牌譜の検討（review、2026-12-19）。終局した対局の牌譜を新しい順に 20 局まで localStorage（`src/storage/games.ts`）に残し、記録の画面と終局の画面から開く。`src/runner/review.ts` が牌譜を再生し、指定した席の判断ごとに Miai の候補（確率）・局面の評価（value の期待値、pt）・候補ごとの評価（probe で仮に送った後の局面）を集める。局ごとにセッションを開き直し、見ている局から順に裏で検討して IndexedDB（`src/storage/review-cache.ts`）に残す。区分は一致（Miai の 1 位）／次点（確率 5% 以上）／悪手（5% 未満）で、合法手が実質 1 つの場面は数えない。engine の進行を変えて古い牌譜が同じ局面にならなくなったら `ENGINE_VERSION` を上げる（違う版の牌譜は開けない）
+
+### 保存データ
+
+更新（デプロイ）しても、設定と戦績をリセットしない（2026-12-30 作成者の決定）。
+
+| localStorage の鍵 | 中身 | 読み書きする場所 |
+| --- | --- | --- |
+| `daidfh.rules.v1.4`・`daidfh.rules.v1.3` | 四人・三人のルール | `src/storage/settings.ts` |
+| `daidfh.prefs.v1` | 人数と AI の強さ | `src/storage/settings.ts` |
+| `daidfh.display.v1` | 表示・演出・音の設定 | `src/storage/display.ts` |
+| `daidfh.stats.v1` | 戦績 | `src/storage/stats.ts` |
+| `daidfh.games.v1` | 終わった対局の牌譜 | `src/storage/games.ts` |
+| `daidfh.save.v1` | 途中の対局 | `src/storage/save.ts` |
+
+- 読むとき: 1 項目ずつ確かめ、足りない項目と使えない値だけを初期値にする。1 項目が読めないことを理由に全体を捨てない
+- 書くとき: この版が知らない項目と、読めない牌譜をそのまま残す。前の版に戻したときや、更新の前に開いたタブが残っているときに、新しい版のデータを消さないため
+- 対局を始めたときに、一度も変えていない設定もその時の値で保存する。初期値を変える更新は、まだ対局を始めていない人だけに効く
+- IndexedDB の `daidfh-review`（検討の結果）は牌譜から作り直せるので、この決まりの対象にしない
+
+形を変えるとき:
+
+- 項目を足す: 初期値（標準ルール・`DEFAULT_DISPLAY`・戦績の `empty`）に足し、表示の設定なら `loadDisplay` にも足す。標準ルールに足す値は、それまでの動きと同じにする（昔の牌譜と途中の対局は、足りない項目を標準の値で補って再生するため）
+- 項目や選択肢をなくす・名前を変える: 前の値を今の値に読み替える処理を、読み込みに書く。なくした名前を別の意味で使い回さない
+- 同じ鍵では表せない形に変える: 新しい鍵（`v2`）に書き、`v2` がなければ `v1` から移す。前の版に戻せるよう、`v1` は消さない
+- `src/storage/samples/` に、過去の版が実際に保存したデータの見本がある。`samples.test.ts` が、すべての見本をいまの版で読めることと、いまの版が保存する項目がどれも見本に入っていることを確かめる。保存する項目を足すとこのテストが落ちるので、`npm run storage:sample -- pr<番号>` で見本を足す。前の見本は、プレイヤーのブラウザに残っているデータの写しなので、消さず、書き換えない
+
+更新とは別の理由で残らない場合:
+
+- localStorage は URL のオリジンごとに分かれる。別のブラウザ・端末や、PR の確認用 URL では空から始まり、公開 URL を変えると前のデータは読めなくなる
+- Safari は、サイトを操作しないまま Safari を 7 日使うと、スクリプトが保存したデータを消す（[WebKit の説明](https://webkit.org/tracking-prevention/)。ホーム画面に追加したものは対象外）。ページの側からは防げない
 
 ## 決定済みのルール事項（指示書の【】【要確認】への回答）
 

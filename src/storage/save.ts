@@ -1,15 +1,13 @@
-import type { AiLevel } from '../ai/types';
-import { AI_LEVELS } from '../ai/types';
+import { restoreLevel, type AiLevel } from '../ai/types';
 import type { Action } from '../engine/actions';
 import type { Paifu } from '../engine/paifu';
 import { replay } from '../engine/paifu';
 import type { GameState, Seat } from '../engine/state';
-import { isPlainObject, parseRules } from '../rules/validate';
+import { isPlainObject, restoreRules } from '../rules/validate';
 import type { RunnerNote } from '../runner/runner';
+import { readJson, removeKey, writeJson } from './store';
 
 const KEY = 'daidfh.save.v1';
-/** 保存データの上限（これより大きいものは読まない） */
-const MAX_BYTES = 2_000_000;
 
 export interface SavedGame {
   version: 1;
@@ -26,53 +24,23 @@ export interface LoadedGame {
   notes: RunnerNote[];
 }
 
-function storage(): Storage | null {
-  try {
-    return globalThis.localStorage ?? null;
-  } catch {
-    return null;
-  }
-}
-
+/** 保存できなければ false（容量超過・プライベートモードなど。対局は続けられる） */
 export function saveGame(data: SavedGame): boolean {
-  const s = storage();
-  if (!s) return false;
-  try {
-    s.setItem(KEY, JSON.stringify(data));
-    return true;
-  } catch {
-    // 容量超過・プライベートモードなど。対局は続けられる
-    return false;
-  }
+  return writeJson(KEY, data);
 }
 
 export function clearSave(): void {
-  try {
-    storage()?.removeItem(KEY);
-  } catch {
-    /* 無視 */
-  }
+  removeKey(KEY);
 }
 
 export function hasSave(): boolean {
-  try {
-    return storage()?.getItem(KEY) != null;
-  } catch {
-    return false;
-  }
+  return readJson(KEY) !== null;
 }
 
 /** 保存データを読み、検査し、牌譜を再生して局面を復元する。壊れていれば null */
 export function loadGame(): LoadedGame | null {
-  let raw: string | null;
   try {
-    raw = storage()?.getItem(KEY) ?? null;
-  } catch {
-    return null;
-  }
-  if (raw === null || raw.length > MAX_BYTES) return null;
-  try {
-    const saved = parseSaved(JSON.parse(raw) as unknown);
+    const saved = parseSaved(readJson(KEY));
     if (!saved) return null;
     const state = replay(saved.paifu);
     const notes: RunnerNote[] = (saved.paifu.notes ?? []).map((n) => ({
@@ -91,7 +59,7 @@ export function parseSaved(x: unknown): SavedGame | null {
   if (!isPlainObject(x) || x['version'] !== 1) return null;
   const p = x['paifu'];
   if (!isPlainObject(p) || p['version'] !== 1) return null;
-  const rules = parseRules(p['rules']);
+  const rules = restoreRules(p['rules']);
   if (!rules) return null;
   const seed = p['seed'];
   if (typeof seed !== 'string' || seed.length > 200) return null;
@@ -122,7 +90,7 @@ export function parseSaved(x: unknown): SavedGame | null {
   if (
     !Array.isArray(levels) ||
     levels.length !== rules.players ||
-    !levels.every((l, i) => (i === humanSeat ? l === null : AI_LEVELS.includes(l as AiLevel)))
+    !levels.every((l, i) => (i === humanSeat ? l === null : typeof l === 'string'))
   )
     return null;
   const savedAt = typeof x['savedAt'] === 'number' ? x['savedAt'] : 0;
@@ -130,7 +98,7 @@ export function parseSaved(x: unknown): SavedGame | null {
     version: 1,
     paifu: { version: 1, rules, seed, actions: actions as Action[], ...(notes.length > 0 ? { notes } : {}) },
     humanSeat: humanSeat as Seat,
-    levels: levels as (AiLevel | null)[],
+    levels: levels.map((l, i) => (i === humanSeat ? null : restoreLevel(l))),
     savedAt,
   };
 }
