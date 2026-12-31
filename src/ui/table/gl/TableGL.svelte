@@ -16,10 +16,12 @@
     stage: HTMLElement | undefined;
     /** 卓の一辺（傾ける前、CSS px） */
     size: number;
+    /** 牌の絵まで揃った卓を描いたとき（描く準備に時間がかかる） */
+    onDrawn: () => void;
     /** WebGL が使えなかったとき */
     onFail: () => void;
   }
-  let { view, board, stage, size, onFail }: Props = $props();
+  let { view, board, stage, size, onDrawn, onFail }: Props = $props();
 
   let canvas: HTMLCanvasElement;
   let scene: TableScene | null = null;
@@ -86,7 +88,10 @@
     void import('./scene')
       .then(({ createTableScene }) => {
         if (disposed) return;
-        scene = createTableScene(canvas, themeAssets().table, draw);
+        scene = createTableScene(canvas, themeAssets().table, () => {
+          draw();
+          onDrawn();
+        });
         resize();
         ro = new ResizeObserver(resize);
         ro.observe(canvas);

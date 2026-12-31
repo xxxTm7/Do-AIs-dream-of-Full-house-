@@ -11,12 +11,24 @@ export const MIAI_BOT = 'B';
 /** 候補の数。こちらのルールで反則になる候補を飛ばせるよう多めにもらう */
 const TOP_K = 32;
 
+/** 対局の再開: 途中の局を Miai に伝え直すのに要るもの */
+export interface MiaiResume {
+  /** その局のそれまでのイベント（paifuToMjai の結果を currentRound で切ったもの） */
+  round: MjaiEvent[];
+  /** 再開した時点の視点（槍槓などの判断の途中で保存されていたときに、宣言を二重に送らないため） */
+  view: PlayerView | null;
+  /** round を 1 件伝え終えるたびに呼ぶ（1 件に 0.1 秒ほどかかり、局の終盤では 100 件近くになる） */
+  onSent?: () => void;
+}
+
 /**
  * 上級の AI。Miai（Mikiri）に対局のイベントを逐次送り、判断のときは候補から合法手を選ぶ。
  * 読み込みに失敗したとき、セッションが壊れたとき、Miai が判断しない場面（アガリやめ、ルールの違い）は
  * fallback（従来の上級 AI）が打つ。
  */
 export class MiaiPlayer implements Player {
+  /** 打てるようになったら解決する（再開では途中の局を伝え終えたとき）。Miai を使えず代打ちになるときも解決する */
+  readonly ready: Promise<void>;
   private readonly conv: MjaiConverter;
   /** 送ったイベントの処理の連なり。判断はこれが終わるのを待つ */
   private queue: Promise<void>;
@@ -32,28 +44,28 @@ export class MiaiPlayer implements Player {
     rules: RuleConfig,
     private readonly pool: MiaiPool,
     private readonly fallback: Player,
-    /**
-     * 対局の再開時。round はその局のそれまでのイベント（paifuToMjai の結果を currentRound で切ったもの）、
-     * view は再開した時点の視点（槍槓などの判断の途中で保存されていたときに、宣言を二重に送らないため）
-     */
-    resume: { round: MjaiEvent[]; view: PlayerView | null } = { round: [], view: null },
+    resume: MiaiResume = { round: [], view: null },
   ) {
     this.conv = new MjaiConverter(seat, rules.players, rules.redFives);
-    const restore = resume.round;
-    if (resume.view && restore.length > 0) this.conv.declare(resume.view);
+    if (resume.view && resume.round.length > 0) this.conv.declare(resume.view);
     this.eastOnly = rules.length === 'tonpuu';
     this.queue = (async () => {
       this.usable = await pool.ready;
       if (!this.usable || this.disposed) return;
-      await this.reopen(restore);
+      await this.reopen([]);
+      for (const ev of resume.round) {
+        await this.send([ev]);
+        resume.onSent?.();
+      }
     })().catch(() => {
       this.usable = false;
     });
+    this.ready = this.queue;
   }
 
   private readonly eastOnly: boolean;
 
-  /** セッションを開き直し、対局の始まりと（あれば）局の途中までを送る */
+  /** セッションを開き直し、対局の始まりと（あれば）局のここまでを送る */
   private async reopen(round: MjaiEvent[]): Promise<void> {
     await this.pool.open(this.seat, { seat: this.seat, eastOnly: this.eastOnly, bot: MIAI_BOT, topK: TOP_K });
     this.broken = false;

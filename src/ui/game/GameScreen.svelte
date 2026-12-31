@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy, onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import type { PlayerAction } from '../../engine/actions';
   import type { TileId } from '../../engine/tile';
   import Board from '../table/Board.svelte';
@@ -22,11 +22,13 @@
 
   interface Props {
     ctrl: GameController;
+    /** ロード画面の下で用意している間は true。見えるようになってから対局を始める */
+    covered?: boolean;
     onExit: () => void;
     /** 終局後、残した牌譜の検討を開く */
     onReview?: (id: string) => void;
   }
-  let { ctrl, onExit, onReview }: Props = $props();
+  let { ctrl, covered = false, onExit, onReview }: Props = $props();
 
   const view = $derived(ctrl.view);
   const doraKinds = $derived(
@@ -93,27 +95,41 @@
     act(riichi ? { type: 'discard', tile, riichi: true } : { type: 'discard', tile });
   }
 
-  onMount(() => {
-    void ctrl.start();
+  $effect(() => {
+    if (!covered) untrack(() => void ctrl.start());
   });
-  onDestroy(() => ctrl.dispose());
+
+  const drawn = () => (ctrl.drawn = true);
+  /** 牌の絵がなかなか届かないときも、ロード画面のまま止まらないようにする（ms） */
+  const DRAW_LIMIT = 5000;
+  onMount(() => {
+    const t = setTimeout(drawn, DRAW_LIMIT);
+    return () => clearTimeout(t);
+  });
+  $effect(() => {
+    // 平面の卓と CSS の立体は DOM なので、待たなくてよい
+    if (!gl) drawn();
+  });
 </script>
 
-<div class="screen">
+<div class="screen" inert={covered}>
   <!-- 立体の卓は画面全体の canvas に描く。倒牌で自分の手牌（下の HandBar）から卓へ牌を動かすため -->
   {#if gl && areaW > 0}
     <div class="gl-layer">
-      <TableGL {view} board={boardEl} stage={stageEl} size={boardSize} onFail={() => (glFailed = true)} />
+      <TableGL
+        {view}
+        board={boardEl}
+        stage={stageEl}
+        size={boardSize}
+        onDrawn={drawn}
+        onFail={() => (glFailed = true)}
+      />
     </div>
   {/if}
   <header class="top">
     <button class="btn btn-quiet menu" onclick={onExit}>中断してタイトルへ</button>
     {#if ctrl.saveFailed}<span class="warn" role="status">この端末に途中経過を保存できません</span>{/if}
-    {#if ctrl.miai?.phase === 'loading'}
-      <span class="warn" role="status">
-        Miai 読込中{ctrl.miai.total ? ` ${Math.floor((100 * ctrl.miai.loaded) / ctrl.miai.total)}%` : ''}
-      </span>
-    {:else if ctrl.miai?.phase === 'failed'}
+    {#if ctrl.miai?.phase === 'failed'}
       <span class="warn" role="status" title={ctrl.miai.error}>Miai を読み込めません</span>
     {/if}
   </header>
