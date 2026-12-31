@@ -23,6 +23,7 @@ import type { Paifu } from '../../engine/paifu';
 import type { Action, GameEvent } from '../../engine/actions';
 import { aiPaceFactor, motionMs } from '../display.svelte';
 import { TILE_MOVE_MS } from '../motion';
+import { loadingProgress } from './loading-progress';
 import { AUTO_OFF, autoAction, type AutoPlay } from './auto-play';
 import { playCall, playRiichi, playTile, playWin } from '../sound';
 import { clearSave, saveGame } from '../../storage/save';
@@ -134,20 +135,45 @@ export class GameController {
   private readonly miaiPool: MiaiPool | null;
   /** Miai（上級）の読み込みの状況。上級の席がなければ null */
   miai = $state.raw<MiaiStatus | null>(null);
+  /** 途中の局からの再開で、それまでの進行を Miai の席に伝え終えた数と、伝える数（席の合計） */
+  private told = $state(0);
+  private toTell = 0;
+  private miaiSeats = 0;
+  /** AI の用意ができたか。Miai の席があるときは、モデルを読み込み、途中の局を伝え終えるまで false（ロード画面を出す） */
+  ready = $state(false);
+  /** 対局画面の卓を描き終えたか（GameScreen が立てる） */
+  drawn = $state(false);
+  /** ロード画面の進み具合（0〜1）。ready と drawn の両方が揃うと 1 */
+  readonly progress = $derived.by(() => {
+    const m = this.miai;
+    const engine = m?.phase === 'ready';
+    return loadingProgress({
+      model: m?.phase === 'loading' ? m.loaded / (m.total ?? Infinity) : Number(engine),
+      engine,
+      sent: this.told / this.miaiSeats,
+      events: this.toTell / this.miaiSeats,
+      done: this.ready && this.drawn,
+    });
+  });
+  private readonly stopLoading = new AbortController();
   private disposed = false;
 
-  constructor(setup: GameSetup, resume?: ResumeData) {
+  constructor(
+    setup: GameSetup,
+    readonly resume?: ResumeData,
+  ) {
     this.setup = setup;
     this.humanSeat = setup.humanSeat;
     const initial = resume?.state ?? newGame(setup.rules, setup.seed);
     this.state = initial;
     this.bankMs = (setup.rules.timeLimit?.bankSec ?? 0) * 1000;
     const useWorker = typeof Worker !== 'undefined';
-    const miaiSeats = setup.levels.filter((l) => l === 'advanced').length;
-    this.miaiPool = useWorker && miaiSeats > 0 ? this.startMiai(miaiSeats) : null;
+    this.miaiSeats = setup.levels.filter((l) => l === 'advanced').length;
+    this.miaiPool = useWorker && this.miaiSeats > 0 ? this.startMiai(this.miaiSeats) : null;
     const resumeRound = resume
       ? (seat: Seat) => currentRound(paifuToMjai(this.resumePaifu(resume), seat).events)
       : null;
+    const preparing: Promise<void>[] = [];
     this.players = setup.levels.map((level, seat) => {
       if (level === null) return new HumanPlayer(this);
       const seed = aiSeatSeed(setup.seed, seat);
@@ -155,13 +181,18 @@ export class GameController {
       if (level !== 'advanced' || !this.miaiPool) return new PacedAiPlayer(ai);
       // 上級は Miai。従来の上級 AI は読み込みに失敗したときなどの代打ち
       const s = seat as Seat;
-      return new PacedAiPlayer(
-        new MiaiPlayer(s, setup.rules, this.miaiPool, ai, {
-          round: resumeRound?.(s) ?? [],
-          view: resume ? toPlayerView(initial, s) : null,
-        }),
-      );
+      const round = resumeRound?.(s) ?? [];
+      this.toTell += round.length;
+      const miai = new MiaiPlayer(s, setup.rules, this.miaiPool, ai, {
+        round,
+        view: resume ? toPlayerView(initial, s) : null,
+        onSent: () => this.told++,
+      });
+      preparing.push(miai.ready);
+      return new PacedAiPlayer(miai);
     });
+    if (this.miaiPool) void Promise.all(preparing).then(() => (this.ready = this.miai?.phase === 'ready'));
+    else this.ready = true;
     this.runner = new GameRunner(initial, {
       players: this.players,
       ...(resume ? { actions: resume.actions, notes: resume.notes } : {}),
@@ -202,7 +233,12 @@ export class GameController {
     const backends = Array.from({ length: workerCount(seats) }, () => new WorkerBackend());
     return new MiaiPool(
       backends,
-      () => loadModel(players, (loaded, total) => (this.miai = { phase: 'loading', loaded, total })),
+      () =>
+        loadModel(
+          players,
+          (loaded, total) => (this.miai = { phase: 'loading', loaded, total }),
+          this.stopLoading.signal,
+        ),
       (s) => (this.miai = s),
     );
   }
@@ -212,6 +248,8 @@ export class GameController {
   }
 
   async start(): Promise<void> {
+    // 途中の対局は、新しい対局が始まるときに消す（ロード画面でやめたら、まだ続きから打てる）
+    if (!this.resume) clearSave();
     await this.runner.run();
     if (!this.disposed) {
       this.state = this.runner.state;
@@ -351,6 +389,7 @@ export class GameController {
 
   dispose(): void {
     this.disposed = true;
+    this.stopLoading.abort();
     this.stopClock();
     this.runner.stop();
     this.players.forEach((p) => p.dispose?.());

@@ -1,7 +1,8 @@
 import { asKind, tileId, type TileId, type TileKind } from '../../engine/tile';
+import { buildTileSet } from '../../engine/wall';
 
 /**
- * タイトル画面で流す役満の牌姿をランダムに作る。
+ * タイトル画面で流す役満と、ロード画面でめくれる役満の牌姿をランダムに作る。
  * 返すのは門前の 14 枚で、最後の 1 枚が和了牌。役満になることは yakuman-hands.test.ts で点数計算に通して確かめる。
  */
 export interface YakumanHand {
@@ -128,6 +129,15 @@ export function randomYakumanHand(kind: string, r: Rand = Math.random): YakumanH
   const gen = GENERATORS[kind];
   if (!gen) throw new Error(`未知の役満: ${kind}`);
   return toHand(gen(r));
+}
+
+/** 役満を 1 手。三麻では、使わない牌（二萬〜八萬）の入らない手が出るまで作り直す */
+export function yakumanFor(players: 3 | 4, r: Rand = Math.random): YakumanHand {
+  const used = new Set(buildTileSet({ players }));
+  for (;;) {
+    const h = randomYakumanHand(pick(YAKUMAN_KINDS, r), r);
+    if ([...h.hand, h.winning].every((t) => used.has(t))) return h;
+  }
 }
 
 /** 流す順番。役満の種類を毎回ランダムな順に並べる（同じ種類が続かない） */

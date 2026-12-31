@@ -2,8 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { scoreWin } from '../../engine/hand/score';
 import { kindOf } from '../../engine/tile';
 import { createRng } from '../../engine/rng';
+import { buildTileSet } from '../../engine/wall';
 import { STANDARD_4P } from '../../rules/presets';
-import { randomYakumanHand, YAKUMAN_KINDS, yakumanSequence, type YakumanHand } from './yakuman-hands';
+import {
+  randomYakumanHand,
+  YAKUMAN_KINDS,
+  yakumanFor,
+  yakumanSequence,
+  type YakumanHand,
+} from './yakuman-hands';
 
 function score(h: YakumanHand) {
   return scoreWin(
@@ -58,5 +65,14 @@ describe('タイトルの役満の牌姿', () => {
         .join('+'),
     );
     for (let i = 1; i < names.length; i++) expect(names[i]).not.toBe(names[i - 1]);
+  });
+
+  it('三麻では、使わない牌（二萬〜八萬）の入らない役満にする', () => {
+    const r = seeded('sanma');
+    const used = new Set(buildTileSet({ players: 3 }));
+    for (let i = 0; i < 200; i++) {
+      const h = yakumanFor(3, r);
+      expect([...h.hand, h.winning].every((t) => used.has(t))).toBe(true);
+    }
   });
 });

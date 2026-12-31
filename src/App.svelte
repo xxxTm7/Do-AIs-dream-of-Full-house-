@@ -4,8 +4,9 @@
   import { clearSave, hasSave, loadGame } from './storage/save';
   import { pinDisplay } from './storage/display';
   import { loadPrefs, loadRules, pinPrefs, pinRules, storePrefs, storeRules } from './storage/settings';
+  import GameLoading from './ui/game/GameLoading.svelte';
   import GameScreen from './ui/game/GameScreen.svelte';
-  import { GameController, type GameSetup } from './ui/game/controller.svelte';
+  import { GameController, type GameSetup, type ResumeData } from './ui/game/controller.svelte';
   import RuleEditor from './ui/RuleEditor.svelte';
   import Title from './ui/Title.svelte';
   import Settings from './ui/Settings.svelte';
@@ -19,6 +20,8 @@
 
   const prefs = loadPrefs();
   let ctrl = $state<GameController | null>(null);
+  /** 対局画面に移ったか。Miai の席があるときは、読み込みが終わるまでロード画面を出す */
+  let playing = $state(false);
   let screen = $state<'title' | 'rules' | 'settings' | 'stats' | 'help' | 'review'>('title');
   /** 検討している対局（screen が review のとき） */
   let reviewing = $state.raw<FinishedGame | null>(null);
@@ -43,14 +46,19 @@
     storePrefs({ players: rules.players, levels: l });
   }
 
+  function openGame(setup: GameSetup, resume?: ResumeData) {
+    ctrl?.dispose();
+    ctrl = new GameController(setup, resume);
+    playing = ctrl.ready;
+  }
+
   function start(setup: GameSetup) {
     // 一度も変えていない設定もここで残す。後の更新で初期値を変えても、遊んでいる人の設定は変わらない
     pinRules(rules);
     pinPrefs({ players: rules.players, levels });
     pinDisplay(display);
-    clearSave();
     message = '';
-    ctrl = new GameController(setup);
+    openGame(setup);
   }
 
   function resume() {
@@ -62,21 +70,21 @@
       return;
     }
     const { saved, state, notes } = loaded;
-    ctrl = new GameController(
+    openGame(
       { rules: saved.paifu.rules, seed: saved.paifu.seed, humanSeat: saved.humanSeat, levels: saved.levels },
       { state, actions: saved.paifu.actions, notes },
     );
   }
 
   function exit() {
+    ctrl?.dispose();
     ctrl = null;
     canResume = hasSave();
   }
 
   function openReview(id: string, from: 'title' | 'stats') {
     const g = findGame(id);
-    ctrl = null;
-    canResume = hasSave();
+    exit();
     if (!g) {
       message = '牌譜が見つかりません';
       screen = 'title';
@@ -98,7 +106,18 @@
 
 {#if ctrl}
   {#key ctrl}
-    <GameScreen {ctrl} onExit={exit} onReview={(id) => openReview(id, 'title')} />
+    <!-- 立体の卓は描く準備に時間がかかるので、ロード画面の下で描き終えてから見せる -->
+    {#if playing || ctrl.ready}
+      <GameScreen {ctrl} covered={!playing} onExit={exit} onReview={(id) => openReview(id, 'title')} />
+    {/if}
+    {#if !playing}
+      <GameLoading
+        {ctrl}
+        onDone={() => (playing = true)}
+        onRetry={() => ctrl && openGame(ctrl.setup, ctrl.resume)}
+        onExit={exit}
+      />
+    {/if}
   {/key}
 {:else}
   <!-- 対局画面以外: 左（縦長の狭い画面では下）のアイコンの列でページを行き来する -->
